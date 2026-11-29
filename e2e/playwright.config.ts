@@ -39,6 +39,7 @@ const captureProjects = sides.length ? [
 
 const DESKTOP: PlaywrightTestConfig['use'] = { browserName: 'chromium', viewport: { width: 1440, height: 1000 } };
 const MOBILE: PlaywrightTestConfig['use'] = { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const WEBKIT_MOBILE: PlaywrightTestConfig['use'] = { browserName: 'webkit', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 // Tests tagged @write change staging, and @rate-limited ones spend a per-IP budget; see lib/run-mode.ts.
 const journeys = (name: string, use: PlaywrightTestConfig['use']) => ({
   name, testMatch: /journeys\/.*\.spec\.ts/, grepInvert: journeyGrepInvert(), dependencies: ['setup'], use,
@@ -72,6 +73,9 @@ export default defineConfig({
     { name: 'setup', testMatch: /setup\/.*\.setup\.ts/ },
     journeys('desktop', DESKTOP),
     journeys('mobile', MOBILE),
+    // Read-only member journeys on WebKit. Run only by journeys:webkit, whose failures are warnings until
+    // [PROD-09] (Home and Standings stuck loading in Safari Private mode) is understood.
+    { name: 'webkit-mobile', testMatch: /journeys\/.*\.spec\.ts/, grep: /@member/, grepInvert: /@write/, dependencies: ['setup'], use: WEBKIT_MOBILE },
     // Proofs that the harness itself works. testDir, not a testMatch regex: regexes see the absolute
     // path, and the worktree folder lol-e2e-harness/ would make every spec match.
     { name: 'harness', testDir: './harness', dependencies: ['setup'], use: DESKTOP },

@@ -4,7 +4,7 @@ import { getDoc, uidOf } from '../lib/staging-admin.ts';
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('unpaid member sees what they owe and the payment memo, from League and from Profile', async ({ memberPage: page, requires }) => {
+test('unpaid member sees what they owe and the payment memo, from League and from Profile', { tag: '@member' }, async ({ memberPage: page, requires }) => {
   test.setTimeout(60_000);
   await requires('maintenance-off', 'calendar-present', 'member-dues-unpaid');
 

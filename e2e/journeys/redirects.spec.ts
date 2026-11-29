@@ -19,7 +19,7 @@ const SHOWS: Record<string, Marker> = {
 };
 
 for (const [from, to] of Object.entries(REDIRECTS)) {
-  test(`${from} lands on ${to}`, async ({ memberPage, requires }) => {
+  test(`${from} lands on ${to}`, { tag: '@member' }, async ({ memberPage, requires }) => {
     // Only the dues sheet depends on dues status; the other redirects must not fail on it.
     await requires('maintenance-off', 'calendar-present', 'member-is-not-admin', ...(to === '/league?dues=1' ? ['member-dues-unpaid' as const] : []));
     await memberPage.goto(from);

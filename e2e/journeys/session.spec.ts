@@ -29,7 +29,7 @@ for (const role of ['member', 'admin'] as const) {
 }
 
 test.describe('idle session', () => {
-  test('after 10 idle minutes the member is asked, and Continue Session keeps them in', async ({ memberPage: page, requires }) => {
+  test('after 10 idle minutes the member is asked, and Continue Session keeps them in', { tag: '@member' }, async ({ memberPage: page, requires }) => {
     await requires('maintenance-off', 'calendar-present');
     await page.goto('/');
     await signedIn(page);
@@ -48,7 +48,7 @@ test.describe('idle session', () => {
     await expect(stagingBadge(page)).toBeVisible();
   });
 
-  test('after 15 idle minutes the member is signed out with a notice', async ({ memberPage: page, requires }) => {
+  test('after 15 idle minutes the member is signed out with a notice', { tag: '@member' }, async ({ memberPage: page, requires }) => {
     await requires('maintenance-off', 'calendar-present');
     await page.goto('/');
     await signedIn(page);

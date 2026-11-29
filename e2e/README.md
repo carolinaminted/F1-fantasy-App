@@ -32,6 +32,7 @@ Google access impersonates `e2e-harness@formula-fantasy-staging` as `carolinamin
 npm run e2e:unit                                   # pure unit tests, no network
 npm run e2e:journeys                               # read-only journeys, local Vite (--mode staging) on :3100
 E2E_BUILD=1 npm run e2e:journeys                   # same, against a --mode staging production build (vite build, then vite preview)
+npm --prefix e2e run journeys:webkit               # @member journeys on WebKit mobile; always exits 0 (warnings until [PROD-09])
 E2E_BASE_URL=https://f1.staging.carolinaminted.net npm run e2e:journeys
 npm --prefix e2e run harness                       # proofs that guards, error checks, gates and restoring work
 npm --prefix e2e run spikes -- spikes/<file>       # open questions; may be slow or fail
@@ -61,6 +62,9 @@ npm run e2e:teardown -- --email=<run address>      # delete one run's account, i
 | `journeys/admin-tour` | admin opens each tool from its dashboard tile and returns |
 | `journeys/session` | sign out stays signed out; idle warning and idle sign-out under a fixed clock |
 | `journeys/password-reset` (`@write`, needs `E2E_REAL_MAIL=1`) | reset link by real mail on a throwaway account, new password works |
+
+Tests tagged `@member` are read-only and use only a member or no session: they are what
+`journeys:webkit` runs. Tag a new test `@member` only if it writes nothing and opens no admin page.
 
 A journey calls `requires(...)` first and fails naming any staging precondition that is not met
 (`lib/preconditions.ts`). Those checks read staging through `gcloud` impersonation of the harness

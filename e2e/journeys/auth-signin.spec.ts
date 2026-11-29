@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures.ts';
 import { adminEntry, stagingBadge } from '../lib/app.ts';
 import { NO_ACCOUNT_EMAIL } from '../lib/identities.ts';
 
-test('member lands signed in, with no Admin entry', async ({ memberPage, requires }) => {
+test('member lands signed in, with no Admin entry', { tag: '@member' }, async ({ memberPage, requires }) => {
   await requires('maintenance-off', 'calendar-present', 'member-is-not-admin');
   await memberPage.goto('/');
   await expect(stagingBadge(memberPage)).toBeVisible();
