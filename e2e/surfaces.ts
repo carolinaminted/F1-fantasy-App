@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { openAccountMenu, openEditProfile, openLineupReview, openOptionSheet } from './lib/capture-steps.ts';
 
 export type Role = 'member' | 'admin' | 'anon';
 
@@ -8,6 +9,7 @@ export type Surface = {
   role: Role;
   entries: string[];     // repo-relative components; selection follows their imports
   ready?: (page: Page) => Locator;   // an element to wait for after the default settle
+  steps?: (page: Page) => Promise<void>;  // clicks after sign-in, before ready; must never confirm or save
   mask?: (page: Page) => Locator[];  // regions that differ between two runs of identical code (say why)
   overflowAllowancePx?: number;      // a known app overflow, tolerated up to this width until fixed (say why)
 };
@@ -38,6 +40,8 @@ export const SURFACES: Surface[] = [
   { id: 'race-picks', path: '/race?view=picks', role: 'member', entries: [RACE] },
   { id: 'race-weekend', path: '/race?view=weekend', role: 'member', entries: [RACE] },
   { id: 'race-results', path: '/race?view=results', role: 'member', entries: [RACE] },
+  { id: 'race-picks-sheet', path: '/race?view=picks', role: 'member', entries: [RACE], steps: openOptionSheet, ready: (p) => p.getByRole('dialog') },
+  { id: 'race-picks-review', path: '/race?view=picks', role: 'member', entries: [RACE], steps: openLineupReview, ready: (p) => p.getByRole('dialog').filter({ hasText: 'Review Lineup' }) },
   // 'popular' is left out until fix/leaderboard-picks-fetch [H-3] merges. On staging the league's
   // picks come back empty, and LeaderboardPage's fetch effect re-runs on every empty result, so
   // getDocs(userPicks) loops ~15 times a second and the spinner never settles. Re-add it then, with
@@ -55,6 +59,8 @@ export const SURFACES: Surface[] = [
   { id: 'league', path: '/league', role: 'member', entries: [LEAGUE] },
   { id: 'league-dues', path: '/league?dues=1', role: 'member', entries: [LEAGUE] },
   { id: 'profile', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'] },
+  { id: 'profile-account-menu', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'], steps: openAccountMenu, ready: (p) => p.getByRole('button', { name: 'Edit Details', exact: true }) },
+  { id: 'profile-edit', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'], steps: openEditProfile, ready: (p) => p.getByText('Display Name (Max 20)', { exact: true }) },
   { id: 'admin', path: '/admin', role: 'admin', entries: ['components/AdminPage.tsx'] },
   ...ADMIN_TOOLS.map((t): Surface => ({ id: `admin-${t}`, path: `/admin?tool=${t}`, role: 'admin', entries: [ADMIN_TOOL_ENTRY[t]] })),
 ];

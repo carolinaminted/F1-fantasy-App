@@ -140,9 +140,11 @@ Before moving the clock far ahead, store the latest fake time in `localStorage` 
 
 ## Capture and compare
 
-Capture is read-only: it aborts every write the app makes, never clicks, and fails on a console
-error, a page that scrolls sideways, a missing STAGING badge or a guard trip. Visual differences
-never fail a run.
+Capture is read-only: it aborts every write the app makes, and fails on a console error, a page
+that scrolls sideways, a missing STAGING badge or a guard trip. Four surfaces are reached by clicks
+(`steps` in `surfaces.ts`, from `lib/capture-steps.ts`): the option sheet, the lineup review, the
+account menu and the edit-profile form. A step opens something and stops; it never confirms or saves.
+Visual differences never fail a run.
 
 "Scrolls sideways" covers the app shell's main scroller, not only the document: the shell is
 fixed and overflow-hidden, so in-app overflow never reaches the document. Elements marked
@@ -167,8 +169,8 @@ npm run e2e:compare -- --prune-bases                          # remove the base 
   Head is served on 3100 and base on 3101, always with `--mode staging`, and only on a free port.
 - **Same moment.** One frozen timestamp (`page.clock.setFixedTime`) is shared by both sides, and
   the base and head shots of each surface are taken back to back. `Math.random` is seeded.
-- **Matrix.** 25 surfaces (`surfaces.ts`) × dark and light × Chromium desktop (1440×1000) and
-  mobile (390×844), so 100 rows. `--full` adds WebKit mobile, whose failures are warnings.
+- **Matrix.** 29 surfaces (`surfaces.ts`) × dark and light × Chromium desktop (1440×1000) and
+  mobile (390×844), so 116 rows. `--full` adds WebKit mobile, whose failures are warnings.
   `standings-popular` is left out until `fix/leaderboard-picks-fetch` [H-3] merges: on staging its
   picks fetch loops and the view never settles (see the comment in `surfaces.ts`).
 - **Selection.** A changed file selects the surfaces whose entry component imports it, directly or

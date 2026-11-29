@@ -10,8 +10,8 @@ import { REPO_ROOT } from './paths.ts';
 const appSource = (rel: string) => readFileSync(join(REPO_ROOT, rel), 'utf8');
 const block = (src: string, start: string, end: string) => { const i = src.indexOf(start); return src.slice(i, src.indexOf(end, i)); };
 
-test('there are 25 surfaces with unique kebab-case ids and app-relative paths', () => {
-  assert.equal(SURFACES.length, 25);
+test('there are 29 surfaces with unique kebab-case ids and app-relative paths', () => {
+  assert.equal(SURFACES.length, 29);
   assert.equal(new Set(SURFACES.map((s) => s.id)).size, SURFACES.length);
   for (const s of SURFACES) {
     assert.match(s.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -40,4 +40,10 @@ test('closures follow real imports and stop at shared files', () => {
   assert.ok(closure('race-results').has('components/SchedulePage.tsx'));
   // Dashboard imports ../App; App.tsx is shared, so its lazy imports must not leak into home.
   assert.ok(!closure('home').has('components/LeaderboardPage.tsx'));
+});
+
+test('a surface reached by clicks waits for what its clicks open', () => {
+  const clicked = SURFACES.filter((s) => s.steps);
+  assert.deepEqual(clicked.map((s) => s.id).sort(), ['profile-account-menu', 'profile-edit', 'race-picks-review', 'race-picks-sheet']);
+  for (const s of clicked) assert.ok(s.ready, `${s.id} has steps but no ready`);
 });

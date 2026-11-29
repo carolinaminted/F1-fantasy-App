@@ -18,13 +18,14 @@ export const DETERMINISM_INIT = `(() => {
 // animate-pulse alone also marks live dots and badges that never go away.
 export const LOADING_PLACEHOLDER = '.animate-pulse.bg-pure-white\\/5, .animate-pulse:has(.bg-pure-white\\/10)';
 
-export async function settle(page: Page, surface: Pick<Surface, 'role' | 'ready'>): Promise<void> {
+export async function settle(page: Page, surface: Pick<Surface, 'role' | 'ready' | 'steps'>): Promise<void> {
   await expect(stagingBadge(page), 'the STAGING badge must render on every surface').toBeVisible({ timeout: 20_000 });
   if (surface.role === 'anon') await expect(page.locator('#login-email')).toBeVisible({ timeout: 20_000 });
   else {
     await expect(signedInMarker(page, surface.role), `a ${surface.role} surface must render signed in`).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#login-email')).toBeHidden();
   }
+  if (surface.steps) await surface.steps(page);
   if (surface.ready) await expect(surface.ready(page)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(LOADING_PLACEHOLDER).filter({ visible: true }), 'loading skeletons still visible').toHaveCount(0, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
