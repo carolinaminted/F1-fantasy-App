@@ -31,6 +31,7 @@ Google access impersonates `e2e-harness@formula-fantasy-staging` as `carolinamin
 ```bash
 npm run e2e:unit                                   # pure unit tests, no network
 npm run e2e:journeys                               # read-only journeys, local Vite (--mode staging) on :3100
+E2E_BUILD=1 npm run e2e:journeys                   # same, against a --mode staging production build (vite build, then vite preview)
 E2E_BASE_URL=https://f1.staging.carolinaminted.net npm run e2e:journeys
 npm --prefix e2e run harness                       # proofs that guards, error checks, gates and restoring work
 npm --prefix e2e run spikes -- spikes/<file>       # open questions; may be slow or fail

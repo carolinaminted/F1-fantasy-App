@@ -44,6 +44,13 @@ const journeys = (name: string, use: PlaywrightTestConfig['use']) => ({
   name, testMatch: /journeys\/.*\.spec\.ts/, grepInvert: journeyGrepInvert(), dependencies: ['setup'], use,
 });
 
+// E2E_BUILD=1 serves a --mode staging production build (vite build, then vite preview) instead of the dev server.
+const built = process.env.E2E_BUILD === '1';
+const BUILD_DIR = join(RESULTS_DIR, 'build');
+const devServer = `npm --prefix .. run dev -- --mode staging --host 127.0.0.1 --port ${port} --strictPort`;
+const builtServer = `npm --prefix .. run build -- --mode staging --outDir ${BUILD_DIR} --emptyOutDir`
+  + ` && npm --prefix .. run preview -- --mode staging --outDir ${BUILD_DIR} --host 127.0.0.1 --port ${port} --strictPort`;
+
 export default defineConfig({
   testDir: '.',
   globalSetup: './global-setup.ts',
@@ -74,6 +81,6 @@ export default defineConfig({
   ],
   // reuseExistingServer is false on purpose: a stray Vite on this port in another mode could point at production.
   webServer: local && !managed
-    ? { command: `npm --prefix .. run dev -- --mode staging --host 127.0.0.1 --port ${port} --strictPort`, url: baseURL, reuseExistingServer: false, timeout: 90_000 }
+    ? { command: built ? builtServer : devServer, url: baseURL, reuseExistingServer: false, timeout: built ? 240_000 : 90_000 }
     : undefined,
 });
