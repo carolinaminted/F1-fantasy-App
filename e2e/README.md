@@ -50,6 +50,7 @@ npm run e2e:teardown -- --email=<run address>      # delete one run's account, i
 | `journeys/picks` (`@write`) | member makes picks, sees them on Profile and Home, edits them |
 | `journeys/pick-locks` | J1–J3 with the clock half a day either side of the first lock: a member sees the race locked, the lock passing mid-edit locks the form, the admin can still edit |
 | `journeys/pick-saves` | J4 confirm while offline (message, draft kept); J5 a save the guard aborts ("Still waiting", Confirm stays disabled). Read-only |
+| `journeys/pick-persistence` (`@write`) | J6: a submitted lineup carries `submittedAt` and reads the same after a reload and in a second session |
 | `journeys/profile` (`@write`) | member edits their display name |
 | `journeys/dues` | unpaid member sees what they owe (read-only); admin toggles e2e-member's dues (`@write`) |
 | `journeys/invitations` (`@write`) | admin creates an invite code and deletes it |
@@ -69,6 +70,7 @@ session tokens: do not share them.
 | Spec | What it writes | Restored by |
 |---|---|---|
 | `journeys/picks.spec.ts` | e2e-member's `userPicks` | `restoring` fixture: lossless snapshot (`lib/snapshot.ts`), put back in teardown |
+| `journeys/pick-persistence.spec.ts` | e2e-member's `userPicks` (one save) | `restoring` fixture |
 | `journeys/profile.spec.ts` | e2e-member's `users` and `public_users` display name | `restoring` fixture |
 | `journeys/dues.spec.ts` (admin test) | e2e-member's `users.duesPaidStatus`, through the admin UI | the UI sets it back, then the `restoring` fixture |
 | `journeys/invitations.spec.ts` | one `invitation_codes` doc created by e2e-admin | deleted through the UI, then any leftover in `afterEach` |

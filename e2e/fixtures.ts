@@ -35,6 +35,7 @@ type Fixtures = {
   expectError: (re: RegExp) => void;
   expectBlocked: (re: RegExp) => void;
   memberPage: Page;
+  secondMemberPage: Page;
   adminPage: Page;
   anonPage: Page;
   requires: (...names: Precondition[]) => Promise<void>;
@@ -140,6 +141,12 @@ export const test = base.extend<Fixtures>({
     expect(allowances.filter((a) => !a.used).map((a) => String(a.re)), 'expectError patterns that never matched').toEqual([]);
   },
   memberPage: async ({ browser, viewport, isMobile, hasTouch, baseURL, watch }, use) => {
+    const page = await openPage({ browser, viewport, isMobile, hasTouch, baseURL, watch }, 'member');
+    await use(page);
+    await page.context().close();
+  },
+  // A second, independent member session (its own context), for what another device would see.
+  secondMemberPage: async ({ browser, viewport, isMobile, hasTouch, baseURL, watch }, use) => {
     const page = await openPage({ browser, viewport, isMobile, hasTouch, baseURL, watch }, 'member');
     await use(page);
     await page.context().close();
