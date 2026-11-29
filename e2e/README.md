@@ -48,6 +48,7 @@ npm run e2e:teardown -- --email=<run address>      # delete one run's account, i
 | `journeys/signed-out` | signed out, every URL shows only sign-in |
 | `journeys/signup` (`@write`) | invite, email code, registration (`E2E_REAL_MAIL=1` reads the code from the bot inbox) |
 | `journeys/picks` (`@write`) | member makes picks, sees them on Profile and Home, edits them |
+| `journeys/pick-locks` | J1–J3 with the clock half a day either side of the first lock: a member sees the race locked, the lock passing mid-edit locks the form, the admin can still edit |
 | `journeys/profile` (`@write`) | member edits their display name |
 | `journeys/dues` | unpaid member sees what they owe (read-only); admin toggles e2e-member's dues (`@write`) |
 | `journeys/invitations` (`@write`) | admin creates an invite code and deletes it |
