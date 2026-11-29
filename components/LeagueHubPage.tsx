@@ -7,6 +7,7 @@ import { LeagueLinks } from './league/LeagueLinks.tsx';
 import { HallOfFame } from './league/HallOfFame.tsx';
 import { HallOfFameTile } from './league/HallOfFameTile.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
+import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import type { User } from '../types.ts';
 
 interface LeagueHubPageProps {
@@ -49,19 +50,21 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
     setSearchParams(next);
   };
 
+  const backToLeague = (
+    <button onClick={() => setHall(false)} aria-label="Back to League"
+      className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver">
+      <BackIcon className="h-4 w-4" aria-hidden="true" />
+      League
+    </button>
+  );
+
   return (
     <div className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
       <div className="flex-none">
         <PageHeader
           title={hallOpen ? 'HALL OF FAME' : 'LEAGUE'}
-          icon={LeagueIcon}
-          leftAction={hallOpen ? (
-            <button onClick={() => setHall(false)} aria-label="Back to League"
-              className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver">
-              <BackIcon className="h-4 w-4" aria-hidden="true" />
-              League
-            </button>
-          ) : undefined}
+          icon={hallOpen ? TrophyIcon : LeagueIcon}
+          leftAction={hallOpen ? backToLeague : undefined}
           rightAction={
             <DuesStatus
               user={user}
@@ -75,7 +78,11 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
 
       <div className="md:flex-1 md:overflow-y-auto custom-scrollbar px-2 md:px-0 pb-24 md:pb-8 pb-safe">
         {hallOpen ? (
-          <HallOfFame seasonId={searchParams.get('season')} onSelectSeason={(id) => setHall(true, id)} />
+          <>
+            {/* PageHeader shows leftAction on desktop only. */}
+            <div className="mb-4 md:hidden">{backToLeague}</div>
+            <HallOfFame seasonId={searchParams.get('season')} onSelectSeason={(id) => setHall(true, id)} />
+          </>
         ) : (
           <>
             <HallOfFameTile onOpen={() => setHall(true)} />

@@ -27,9 +27,8 @@ export const HallOfFameTile: React.FC<{ onOpen: () => void }> = ({ onOpen }) => 
   }, []);
 
   return (
-    <Tile padding="md" className="mb-6 relative overflow-hidden">
-      <div className="absolute inset-0 bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
-      <div className="relative flex flex-col sm:flex-row sm:items-center gap-4">
+    <Tile padding="md" className="mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <TrophyIcon className="h-10 w-10 shrink-0 text-medal-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-black uppercase italic tracking-wide text-pure-white">Hall of Fame</h3>
