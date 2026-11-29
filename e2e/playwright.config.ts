@@ -3,7 +3,7 @@ import { join, resolve, sep } from 'node:path';
 import { assertAllowedBaseUrl, assertNoProdInEnv, assertStagingEnvFile, GuardError, resolveBaseUrl } from './lib/guards.ts';
 import { parseSides } from './lib/capture-plan.ts';
 import { RESULTS_DIR } from './lib/paths.ts';
-import { spikesEnabled, writesEnabled } from './lib/run-mode.ts';
+import { journeyGrepInvert, spikesEnabled } from './lib/run-mode.ts';
 
 // Web servers start before globalSetup, so the guards must also run at config load.
 assertNoProdInEnv(process.env);
@@ -39,9 +39,9 @@ const captureProjects = sides.length ? [
 
 const DESKTOP: PlaywrightTestConfig['use'] = { browserName: 'chromium', viewport: { width: 1440, height: 1000 } };
 const MOBILE: PlaywrightTestConfig['use'] = { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-// Tests tagged @write change staging, so they are left out unless E2E_WRITES=1.
+// Tests tagged @write change staging, and @rate-limited ones spend a per-IP budget; see lib/run-mode.ts.
 const journeys = (name: string, use: PlaywrightTestConfig['use']) => ({
-  name, testMatch: /journeys\/.*\.spec\.ts/, grepInvert: writesEnabled() ? undefined : /@write/, dependencies: ['setup'], use,
+  name, testMatch: /journeys\/.*\.spec\.ts/, grepInvert: journeyGrepInvert(), dependencies: ['setup'], use,
 });
 
 export default defineConfig({

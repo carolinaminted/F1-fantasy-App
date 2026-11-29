@@ -36,6 +36,7 @@ npm --prefix e2e run harness                       # proofs that guards, error c
 npm --prefix e2e run spikes -- spikes/<file>       # open questions; may be slow or fail
 E2E_WRITES=1 npm run e2e:journeys -- journeys/signup.spec.ts   # writes to staging, sends mail
 E2E_WRITES=1 E2E_REAL_MAIL=1 npm run e2e:journeys -- journeys/signup.spec.ts
+E2E_WRITES=1 E2E_RATE_LIMITED=1 npm run e2e:journeys -- journeys/signup-refusals.spec.ts   # J15; spends 3 invite validations and 1 code send
 npm run e2e:teardown                               # sweep throwaway accounts older than 1 hour
 npm run e2e:teardown -- --email=<run address>      # delete one run's account, invite and docs now
 ```
@@ -47,6 +48,7 @@ npm run e2e:teardown -- --email=<run address>      # delete one run's account, i
 | `journeys/redirects` | each retired URL lands on its replacement |
 | `journeys/signed-out` | signed out, every URL shows only sign-in |
 | `journeys/signup` (`@write`) | invite, email code, registration (`E2E_REAL_MAIL=1` reads the code from the bot inbox) |
+| `journeys/signup-refusals` (`@write`, `@rate-limited`) | J15: an unknown invite, a used invite and a wrong email code are each refused with a message, and no account is made |
 | `journeys/picks` (`@write`) | member makes picks, sees them on Profile and Home, edits them |
 | `journeys/pick-locks` | J1–J3 with the clock half a day either side of the first lock: a member sees the race locked, the lock passing mid-edit locks the form, the admin can still edit |
 | `journeys/pick-saves` | J4 confirm while offline (message, draft kept); J5 a save the guard aborts ("Still waiting", Confirm stays disabled). Read-only |
@@ -77,6 +79,7 @@ session tokens: do not share them.
 | `journeys/dues.spec.ts` (admin test) | e2e-member's `users.duesPaidStatus`, through the admin UI | the UI sets it back, then the `restoring` fixture |
 | `journeys/invitations.spec.ts` | one `invitation_codes` doc created by e2e-admin | deleted through the UI, then any leftover in `afterEach` |
 | `journeys/signup.spec.ts` | a throwaway `+run-*` account | `deleteRunAccount` |
+| `journeys/signup-refusals.spec.ts` | two throwaway `E2E-` invites (one marked used) and one `email_verifications` doc; no account | `deleteRunAccount` in `afterAll` |
 | `journeys/password-reset.spec.ts` | a throwaway `+run-*` account's password (needs `E2E_REAL_MAIL=1`) | `deleteRunAccount` |
 
 A test calls `restoring([...paths])` before its first write. Teardown puts every snapshotted document
@@ -121,9 +124,12 @@ annotates when it fires. Remove it once the app is fixed (`e2e/lib/known-issues.
 
 ## Sign-up journey
 
-Desktop only, and only with E2E_WRITES=1. It spends staging rate limit: 3 verification sends per 10 minutes per IP, so run
-at most 3 sign-up runs in any 10 minutes. Teardown deletes the run's invite and
-`email_verifications` doc even when no Auth user was created.
+Desktop only, and only with E2E_WRITES=1. Staging limits each IP, per 10 minutes, to 3 code sends
+and 5 invite validations. The sign-up journey spends 1 of each per run, so at most 3 sign-up runs
+fit in any 10 minutes. The refusals journey (J15) spends 1 send and 3 validations, so it also needs
+`E2E_RATE_LIMITED=1` and is never part of a default write run. Run it on its own, at least 10
+minutes after any other sign-up run. Teardown deletes each run's invite and `email_verifications`
+doc even when no Auth user was created.
 
 ## Clock
 
