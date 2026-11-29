@@ -157,14 +157,14 @@ export const createUserProfileDocument = async (user: FirebaseUser, additionalDa
 };
 
 export const updateUserProfile = async (uid: string, data: Partial<User>) => {
-    const userRef = doc(db, 'users', uid);
-    await updateDoc(userRef, data);
-    
-    // Sync display name to public profile if changed
+    // One batch so users and public_users can't disagree on the display name
+    // when the second write is rejected (e.g. public_users caps names at 20 chars).
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', uid), data);
     if (data.displayName) {
-        const publicRef = doc(db, 'public_users', uid);
-        await updateDoc(publicRef, { displayName: data.displayName });
+        batch.update(doc(db, 'public_users', uid), { displayName: data.displayName });
     }
+    await batch.commit();
 };
 
 export const purgeUserData = async (uid: string) => {
