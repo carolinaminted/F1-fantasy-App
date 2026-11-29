@@ -32,7 +32,6 @@ Google access impersonates `e2e-harness@formula-fantasy-staging` as `carolinamin
 npm run e2e:unit                                   # pure unit tests, no network
 npm run e2e:journeys                               # read-only journeys, local Vite (--mode staging) on :3100
 E2E_BUILD=1 npm run e2e:journeys                   # same, against a --mode staging production build (vite build, then vite preview)
-npm --prefix e2e run journeys:webkit               # @member journeys on WebKit mobile; always exits 0 (warnings until [PROD-09])
 E2E_BASE_URL=https://f1.staging.carolinaminted.net npm run e2e:journeys
 npm --prefix e2e run harness                       # proofs that guards, error checks, gates and restoring work
 npm --prefix e2e run typecheck                     # tsc --noEmit over e2e/
@@ -44,6 +43,7 @@ E2E_WRITES=1 E2E_REAL_MAIL=1 npm run e2e:journeys -- journeys/signup.spec.ts
 E2E_WRITES=1 E2E_RATE_LIMITED=1 npm run e2e:journeys -- journeys/signup-refusals.spec.ts   # J15; spends 3 invite validations and 1 code send
 npm run e2e:teardown                               # sweep throwaway accounts older than 1 hour
 npm run e2e:teardown -- --email=<run address>      # delete one run's account, invite and docs now
+npm --prefix e2e run journeys:webkit               # @member journeys on WebKit mobile; setup failures exit 1, webkit-mobile test failures exit 0 (warning only until [PROD-09])
 ```
 
 | Group | Covers |
@@ -67,7 +67,13 @@ npm run e2e:teardown -- --email=<run address>      # delete one run's account, i
 | `journeys/password-reset` (`@write`, needs `E2E_REAL_MAIL=1`) | reset link by real mail on a throwaway account, new password works |
 
 Tests tagged `@member` are read-only and use only a member or no session: they are what
-`journeys:webkit` runs. Tag a new test `@member` only if it writes nothing and opens no admin page.
+`journeys:webkit` runs. Tag a new test `@member` only if it writes nothing, opens no admin page and
+spends no rate-limited budget.
+
+`journeys:webkit` runs setup first, so a setup failure (a bad login, a stale session that cannot be
+refreshed) exits 1. Failures in the `webkit-mobile` run itself exit 0 with a warning until [PROD-09]
+is understood. That includes an expired gcloud login and a missing WebKit browser, so read the output
+above the warning rather than trusting the exit code.
 
 A journey calls `requires(...)` first and fails naming any staging precondition that is not met
 (`lib/preconditions.ts`). Those checks read staging through `gcloud` impersonation of the harness
