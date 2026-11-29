@@ -57,6 +57,11 @@ export const TILE_INTERACTIVE =
 /** Tabular numerals for anything that is a number the reader compares vertically. */
 export const NUMERIC = 'font-mono tabular-nums';
 
+/** P1–P3 ink. Literal class strings so Tailwind's scanner sees them. */
+export const MEDAL_TEXT: Readonly<Record<number, string>> = {
+  1: 'text-medal-gold', 2: 'text-medal-silver', 3: 'text-medal-bronze',
+};
+
 /** Resolve a constructor's brand color, falling back to the static grid if the DB row is stale. */
 export const teamColor = (
   constructorId: string | undefined,
