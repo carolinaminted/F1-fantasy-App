@@ -1,17 +1,8 @@
 import { test, expect } from '../fixtures.ts';
 import { MEMBER_EMAIL } from '../lib/identities.ts';
-import { getDoc, uidOf } from '../lib/staging-admin.ts';
-import { fillEmptySlots, lockIn } from '../lib/picks-ui.ts';
-
-type Lineup = Record<string, unknown>;
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-// Events in userPicks/{uid} that carry a submittedAt, keyed by event id.
-async function submitted(uid: string): Promise<Record<string, Lineup>> {
-  const doc = (await getDoc(`userPicks/${uid}`)) ?? {};
-  return Object.fromEntries(Object.entries(doc).filter(([, v]) => !!v && typeof v === 'object' && 'submittedAt' in (v as object))) as Record<string, Lineup>;
-}
-const withoutTime = ({ submittedAt: _t, ...rest }: Lineup) => JSON.stringify(rest);
+import { uidOf } from '../lib/staging-admin.ts';
+import { escapeRe, fillEmptySlots, lockIn, openPickForm } from '../lib/picks-ui.ts';
+import { submittedPicks as submitted, withoutTime } from '../lib/picks-store.ts';
 
 test.describe('picks', () => {
   test.use({ readOnly: false });
@@ -26,12 +17,8 @@ test.describe('picks', () => {
     const before = await submitted(uid);
 
     await page.goto('/race?view=picks');
-    const form = page.getByRole('heading', { level: 3, name: 'Class A Teams' });
-    const edit = page.getByRole('button', { name: 'Edit Picks', exact: true });
     // A leftover submission opens on its confirmation screen; edit it so the test always starts from the form.
-    await expect(form.or(edit)).toBeVisible({ timeout: 20_000 });
-    if (await edit.isVisible()) await edit.click();
-    await expect(form).toBeVisible();
+    await openPickForm(page);
     await fillEmptySlots(page);
     const eventName = await lockIn(page);
 
@@ -46,7 +33,7 @@ test.describe('picks', () => {
 
     // Seen afterwards: Profile history and Home's chip (League and Standings do not show a member's own picks).
     await page.goto('/profile');
-    const row = page.getByRole('button', { name: new RegExp(`R\\d+: ${escape(eventName)}`) });
+    const row = page.getByRole('button', { name: new RegExp(`R\\d+: ${escapeRe(eventName)}`) });
     await row.click();
     await expect(page.getByText(/^Submitted /).first()).toBeVisible();
     await page.goto('/');

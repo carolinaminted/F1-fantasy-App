@@ -18,6 +18,13 @@ export const stampSession = ([key, pin]: string[]): void => {
   if (location.protocol.startsWith('http')) localStorage.setItem(key, localStorage.getItem(pin) ?? String(Date.now()));
 };
 
+// Pins the idle guard's activity stamp at `latest`, the furthest fake time the test will reach, on this
+// page and on every later load (stampSession reads the pin). The app's origin must already be loaded.
+export async function pinSession(page: Page, latest: number): Promise<void> {
+  await page.evaluate(({ keys, at }) => keys.forEach((key) => localStorage.setItem(key, at)),
+    { keys: [SESSION_PIN_KEY, SESSION_STORAGE_KEY], at: String(latest) });
+}
+
 export const authFile = (role: 'admin' | 'member'): string => join(AUTH_DIR, `${role}.json`);
 export const stagingBadge = (page: Page): Locator => page.getByRole('status', { name: 'Environment: STAGING' });
 
