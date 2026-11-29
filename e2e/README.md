@@ -35,6 +35,9 @@ E2E_BUILD=1 npm run e2e:journeys                   # same, against a --mode stag
 npm --prefix e2e run journeys:webkit               # @member journeys on WebKit mobile; always exits 0 (warnings until [PROD-09])
 E2E_BASE_URL=https://f1.staging.carolinaminted.net npm run e2e:journeys
 npm --prefix e2e run harness                       # proofs that guards, error checks, gates and restoring work
+npm --prefix e2e run typecheck                     # tsc --noEmit over e2e/
+npm --prefix e2e run check-clean -- --save         # baseline of what a write run must leave unchanged (before a series of runs)
+npm --prefix e2e run check-clean -- --compare      # after the runs: must print `clean`
 npm --prefix e2e run spikes -- spikes/<file>       # open questions; may be slow or fail
 E2E_WRITES=1 npm run e2e:journeys -- journeys/signup.spec.ts   # writes to staging, sends mail
 E2E_WRITES=1 E2E_REAL_MAIL=1 npm run e2e:journeys -- journeys/signup.spec.ts
@@ -94,8 +97,8 @@ path only.
 
 Every write test is desktop only and needs `E2E_WRITES=1`. Before a series of runs, save a baseline with
 `npm --prefix e2e run check-clean -- --save`; afterwards `npm --prefix e2e run check-clean -- --compare`
-must report `clean`. Sign-up and password reset each allow 3 calls per 10 minutes, so three full write
-runs in a row reach the limit exactly.
+must report `clean`. Code sends and password resets each allow 3 calls per 10 minutes (see Sign-up
+journey), so three full write runs in a row reach the send limit exactly.
 
 The check covers e2e-member's `users`, `public_users` and `userPicks` docs, invite codes created by
 e2e-admin or minted by the harness, and `+run-*` Auth accounts. It cannot list a run's
@@ -198,4 +201,4 @@ blocks, and an agent never signs a gate on its strength.
 
 ---
 
-Plans: e2e/PLAN.md, e2e/PLAN-2.md, e2e/PLAN-3.md, e2e/PLAN-E2E-08.md. Specs: the [E2E-00] and [E2E-08] tracker pages.
+Plans: e2e/PLAN.md, e2e/PLAN-2.md, e2e/PLAN-3.md, e2e/PLAN-E2E-08.md, e2e/PLAN-E2E-08-B2.md. Specs: the [E2E-00] and [E2E-08] tracker pages.
