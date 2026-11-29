@@ -59,9 +59,22 @@ test('career stats aggregate across seasons; a title is not also a podium', () =
     { seasonId: '2027', standings: [{ uid: 'u1', finalRank: 4, totalPoints: 150 }] },
   ]);
   assert.deepEqual(stats.u1, {
-    seasonsPlayed: 2, championships: 1, podiums: 0, bestFinish: 1, totalPoints: 450,
+    seasonsPlayed: 2, championships: 1, podiums: 0, bestFinish: 1, worstFinish: 4, totalPoints: 450,
+    p22Awards: 0,
     seasons: { 2026: { finalRank: 1, totalPoints: 300 }, 2027: { finalRank: 4, totalPoints: 150 } },
   });
   assert.equal(stats.u2.podiums, 1);
   assert.equal(stats.u2.championships, 0);
+});
+
+test('career stats count P22 Awards per season, ties included, none when nobody scored P22', () => {
+  const row = (uid, finalRank, p22) => ({ uid, displayName: uid.toUpperCase(), finalRank, totalPoints: 100, p22 });
+  const stats = computeCareerStats([
+    { seasonId: '2026', standings: [row('u1', 1, 3), row('u2', 2, 3), row('u3', 3, 1)] },
+    { seasonId: '2027', standings: [row('u1', 2, 0), row('u2', 1, 5)] },
+    { seasonId: '2028', standings: [row('u1', 1, 0), row('u2', 2, 0)] },
+  ]);
+  assert.equal(stats.u1.p22Awards, 1);
+  assert.equal(stats.u2.p22Awards, 2);
+  assert.equal(stats.u3.p22Awards, 0);
 });
