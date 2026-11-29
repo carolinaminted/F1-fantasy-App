@@ -4,7 +4,7 @@ import { ListSkeleton } from '../LoadingSkeleton.tsx';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
 import { BackIcon } from '../icons/BackIcon.tsx';
 import { RaceChart } from '../standings/RaceChart.tsx';
-import { SeasonPodium, P22AwardCard } from './SeasonPodium.tsx';
+import { SeasonPodium, P22AwardCard, usePodiumConfetti } from './SeasonPodium.tsx';
 import { getSeasonArchives, getArchivedStandings, type SeasonArchiveSummary } from '../../services/firestoreService.ts';
 import { deriveP22Award, type P22AwardEntry } from '../../services/seasonConfig.ts';
 import type { User } from '../../types.ts';
@@ -57,19 +57,18 @@ const useP22Award = (season: SeasonArchiveSummary, standings?: User[] | null): P
 };
 
 const P22Placeholder: React.FC = () => (
-  <div className="h-28 w-full max-w-lg animate-pulse rounded-xl border border-dashed border-pure-white/10" aria-hidden="true" />
+  <div className="mt-6 h-28 w-full max-w-lg animate-pulse rounded-xl border border-dashed border-pure-white/10" aria-hidden="true" />
 );
 
-const SeasonHonours: React.FC<{ season: SeasonArchiveSummary; standings?: User[] | null }> = ({ season, standings }) => {
+/** Podium above the P22 Award, as in the champion hero. `celebrate` fires the podium confetti. */
+const SeasonHonours: React.FC<{ season: SeasonArchiveSummary; standings?: User[] | null; celebrate?: boolean }> = ({ season, standings, celebrate = false }) => {
   const p22Award = useP22Award(season, standings);
+  // Its own key, so the hero's celebration on Home does not use up the Hall's.
+  const stepRef = usePodiumConfetti({ finalPodium: season.finalPodium, storageKey: `lol_hall_confetti_${season.seasonId}`, enabled: celebrate });
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 items-end gap-6">
-      <div className="flex flex-col items-center">
-        <SeasonPodium finalPodium={season.finalPodium} />
-      </div>
-      <div className="flex justify-center">
-        {p22Award ? <P22AwardCard holders={p22Award} label={season.label} /> : <P22Placeholder />}
-      </div>
+    <div className="flex flex-col items-center text-center">
+      <SeasonPodium finalPodium={season.finalPodium} stepRef={stepRef} />
+      {p22Award ? <P22AwardCard holders={p22Award} label={season.label} className="mt-6" /> : <P22Placeholder />}
     </div>
   );
 };
@@ -85,13 +84,13 @@ const SeasonList: React.FC<{ seasons: SeasonArchiveSummary[]; onSelectSeason: (i
   }
   return (
     <ul className="space-y-6">
-      {seasons.map((s) => (
+      {seasons.map((s, i) => (
         <li key={s.seasonId}>
           <SectionHeader title={s.label} icon={TrophyIcon}
             action={<button onClick={() => onSelectSeason(s.seasonId)} className={SECONDARY_BUTTON}>Final standings</button>} />
           <Tile padding="lg" className="relative overflow-hidden">
             <div className="absolute inset-0 bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
-            <div className="relative"><SeasonHonours season={s} /></div>
+            <div className="relative"><SeasonHonours season={s} celebrate={i === 0} /></div>
           </Tile>
         </li>
       ))}
@@ -111,7 +110,7 @@ const SeasonDetail: React.FC<{ season: SeasonArchiveSummary; onBack: () => void 
       <SectionHeader title={season.label} icon={TrophyIcon} />
       <Tile padding="lg" className="relative overflow-hidden">
         <div className="absolute inset-0 bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
-        <div className="relative"><SeasonHonours season={season} standings={standings} /></div>
+        <div className="relative"><SeasonHonours season={season} standings={standings} celebrate /></div>
       </Tile>
       <h3 className="mt-8 text-lg md:text-xl font-black uppercase italic tracking-wide text-pure-white">Final standings</h3>
       {failed && <div className="mt-3"><LoadError onRetry={retry} /></div>}

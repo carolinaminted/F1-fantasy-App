@@ -1,16 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Tile, EmptyState } from './ui/index.ts';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
-import { SeasonPodium, P22AwardCard } from './league/SeasonPodium.tsx';
+import { SeasonPodium, P22AwardCard, usePodiumConfetti } from './league/SeasonPodium.tsx';
 import type { PodiumEntry, P22AwardEntry } from '../services/seasonConfig.ts';
-
-/** One burst per podium step, champion first; canvas colours, so raw hex is fine here. */
-const BURSTS = [
-  { place: 1, delay: 0,   particleCount: 140, spread: 100, colors: ['#FACC15', '#DA291C', '#FFFFFF'] },
-  { place: 2, delay: 450, particleCount: 80,  spread: 80,  colors: ['#D1D5DB', '#FFFFFF'] },
-  { place: 3, delay: 900, particleCount: 70,  spread: 75,  colors: ['#FB923C', '#FFFFFF'] },
-] as const;
 
 interface ChampionHeroProps {
   label: string;
@@ -26,38 +19,8 @@ interface ChampionHeroProps {
 
 const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Award, onViewStandings, onOpenHallOfFame, holdConfetti = false }) => {
   const champions = finalPodium.filter((p) => p.finalRank === 1);
-  const stepRefs = useRef<Partial<Record<number, HTMLDivElement | null>>>({});
-  // A stable key, so a fresh config snapshot mid-celebration cannot cancel the later bursts.
-  const filledSteps = [1, 2, 3].filter((place) => finalPodium.some((p) => p.finalRank === place)).join(',');
   const year = label.match(/^\d{4}/)?.[0];
-
-  // A celebration, not a notification: once per browser session per season, and never for
-  // anyone who has asked for reduced motion.
-  useEffect(() => {
-    if (champions.length === 0 || holdConfetti) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const key = `lol_champion_confetti_${label}`;
-    try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
-    } catch { /* storage unavailable: celebrate anyway */ }
-    const timers: number[] = [];
-    import('canvas-confetti').then(({ default: confetti }) => {
-      // Each burst comes from the top of its own pedestal. An empty step (no P3 in a two-member
-      // league, P2 under a tie for first) gets no burst.
-      for (const { place, delay, ...burst } of BURSTS) {
-        if (!filledSteps.split(',').includes(String(place))) continue;
-        timers.push(window.setTimeout(() => {
-          const rect = stepRefs.current[place]?.getBoundingClientRect();
-          const origin = rect
-            ? { x: (rect.left + rect.width / 2) / window.innerWidth, y: rect.top / window.innerHeight }
-            : { x: 0.5, y: 0.4 };
-          confetti({ ...burst, colors: [...burst.colors], origin, zIndex: 10000 });
-        }, delay));
-      }
-    }).catch(() => { /* confetti is a nicety, not a requirement */ });
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [label, champions.length, holdConfetti, filledSteps]);
+  const stepRef = usePodiumConfetti({ finalPodium, storageKey: `lol_champion_confetti_${label}`, hold: holdConfetti });
 
   if (champions.length === 0) {
     return (
@@ -85,7 +48,7 @@ const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Awar
         </h2>
 
         <div className="mt-6 flex w-full flex-col items-center">
-          <SeasonPodium finalPodium={finalPodium} stepRef={(place, el) => { stepRefs.current[place] = el; }} />
+          <SeasonPodium finalPodium={finalPodium} stepRef={stepRef} />
         </div>
 
         <P22AwardCard holders={p22Award} label={label} className="mt-6" />

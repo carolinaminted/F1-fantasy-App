@@ -1,7 +1,57 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { MEDAL_TEXT, NUMERIC } from '../ui/index.ts';
 import { TrashIcon } from '../icons/TrashIcon.tsx';
 import type { PodiumEntry, P22AwardEntry } from '../../services/seasonConfig.ts';
+
+/** One burst per podium step, champion first; canvas colours, so raw hex is fine here. */
+const BURSTS = [
+  { place: 1, delay: 0,   particleCount: 140, spread: 100, colors: ['#FACC15', '#DA291C', '#FFFFFF'] },
+  { place: 2, delay: 450, particleCount: 80,  spread: 80,  colors: ['#D1D5DB', '#FFFFFF'] },
+  { place: 3, delay: 900, particleCount: 70,  spread: 75,  colors: ['#FB923C', '#FFFFFF'] },
+] as const;
+
+/**
+ * Confetti from the top of each filled podium step. A celebration, not a notification: once per
+ * browser session per `storageKey`, and never for anyone who has asked for reduced motion. Returns
+ * the `stepRef` to hand to `SeasonPodium`; `enabled` false (or `hold`) fires nothing.
+ */
+export const usePodiumConfetti = ({ finalPodium, storageKey, enabled = true, hold = false }: {
+  finalPodium: PodiumEntry[];
+  storageKey: string;
+  enabled?: boolean;
+  hold?: boolean;
+}) => {
+  const stepRefs = useRef<Partial<Record<number, HTMLDivElement | null>>>({});
+  // A stable key, so a fresh config snapshot mid-celebration cannot cancel the later bursts.
+  const filledSteps = [1, 2, 3].filter((place) => finalPodium.some((p) => p.finalRank === place)).join(',');
+  const hasChampion = filledSteps.split(',').includes('1');
+
+  useEffect(() => {
+    if (!enabled || !hasChampion || hold) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      if (sessionStorage.getItem(storageKey)) return;
+      sessionStorage.setItem(storageKey, '1');
+    } catch { /* storage unavailable: celebrate anyway */ }
+    const timers: number[] = [];
+    import('canvas-confetti').then(({ default: confetti }) => {
+      // An empty step (no P3 in a two-member league, P2 under a tie for first) gets no burst.
+      for (const { place, delay, ...burst } of BURSTS) {
+        if (!filledSteps.split(',').includes(String(place))) continue;
+        timers.push(window.setTimeout(() => {
+          const rect = stepRefs.current[place]?.getBoundingClientRect();
+          const origin = rect
+            ? { x: (rect.left + rect.width / 2) / window.innerWidth, y: rect.top / window.innerHeight }
+            : { x: 0.5, y: 0.4 };
+          confetti({ ...burst, colors: [...burst.colors], origin, zIndex: 10000 });
+        }, delay));
+      }
+    }).catch(() => { /* confetti is a nicety, not a requirement */ });
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [enabled, hasChampion, hold, storageKey, filledSteps]);
+
+  return useCallback((place: number, el: HTMLDivElement | null) => { stepRefs.current[place] = el; }, []);
+};
 
 /** Pedestal heights, in real podium order: P2 left, P1 centre and tallest, P3 right. */
 const STEPS = [
