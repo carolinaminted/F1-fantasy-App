@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { stagingBadge } from './app.ts';
+import { signedInMarker, stagingBadge } from './app.ts';
 import type { Surface } from '../surfaces.ts';
 
 // The clock is frozen but Math.random is not: the easter egg, the sign-in transition variant and
@@ -21,7 +21,10 @@ export const LOADING_PLACEHOLDER = '.animate-pulse.bg-pure-white\\/5, .animate-p
 export async function settle(page: Page, surface: Pick<Surface, 'role' | 'ready'>): Promise<void> {
   await expect(stagingBadge(page), 'the STAGING badge must render on every surface').toBeVisible({ timeout: 20_000 });
   if (surface.role === 'anon') await expect(page.locator('#login-email')).toBeVisible({ timeout: 20_000 });
-  else await expect(page.locator('#login-email')).toBeHidden({ timeout: 30_000 });
+  else {
+    await expect(signedInMarker(page, surface.role), `a ${surface.role} surface must render signed in`).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#login-email')).toBeHidden();
+  }
   if (surface.ready) await expect(surface.ready(page)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(LOADING_PLACEHOLDER).filter({ visible: true }), 'loading skeletons still visible').toHaveCount(0, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));

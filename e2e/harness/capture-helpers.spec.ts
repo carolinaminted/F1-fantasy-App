@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures.ts';
-import { assertFits, DETERMINISM_INIT, LOADING_PLACEHOLDER, stableScreenshot } from '../lib/capture.ts';
+import { assertFits, DETERMINISM_INIT, LOADING_PLACEHOLDER, settle, stableScreenshot } from '../lib/capture.ts';
 
 test('assertFits names the element that overflows', async ({ anonPage }) => {
   await anonPage.setContent('<body style="margin:0"><div id="ok">fine</div><div id="e2e-wide" style="width:3000px">wide</div></body>');
@@ -68,4 +68,12 @@ test('LOADING_PLACEHOLDER matches a Skeleton block', async ({ anonPage }) => {
 test('LOADING_PLACEHOLDER matches a Dashboard placeholder container', async ({ anonPage }) => {
   await anonPage.setContent('<div class="animate-pulse"><div class="bg-pure-white/10" style="width:50px;height:10px"></div></div>');
   await expect(anonPage.locator(LOADING_PLACEHOLDER).filter({ visible: true })).toHaveCount(1);
+});
+
+// The app renders a loading state before the sign-in form, so "no login form yet" is not "signed in".
+// A signed-out page on a member surface is the 2026-11-29 failure: every member capture was the sign-in screen.
+test('settle refuses a signed-out page on a member surface', async ({ anonPage }) => {
+  test.setTimeout(60_000); // settle waits 30 s for the signed-in marker before it gives up
+  await anonPage.goto('/');
+  await expect(settle(anonPage, { role: 'member' })).rejects.toThrow(/must render signed in/);
 });

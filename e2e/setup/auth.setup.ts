@@ -1,9 +1,9 @@
 import { test as setup, expect, type Browser } from '@playwright/test';
-import { mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { AUTH_DIR } from '../lib/paths.ts';
-import { adminEntry, authFile, guardContext, signInViaUi, stagingBadge } from '../lib/app.ts';
+import { authFile, guardContext, SESSION_PIN_KEY, SESSION_STORAGE_KEY, signedInMarker, signInViaUi, stagingBadge, stampSession } from '../lib/app.ts';
 import { loadE2EEnv } from '../lib/env.ts';
-import { loadStorageState } from '../lib/storage-state.ts';
+import { hasFirebaseSession, loadStorageState } from '../lib/storage-state.ts';
 
 const env = loadE2EEnv(['E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD', 'E2E_MEMBER_EMAIL', 'E2E_MEMBER_PASSWORD']);
 mkdirSync(AUTH_DIR, { recursive: true });
@@ -22,6 +22,10 @@ async function tryReuse(
   const context = await browser.newContext({ storageState: loadStorageState(authFile(role), baseURL), baseURL, serviceWorkers: 'block', reducedMotion: 'reduce' });
   try {
     await guardContext(context, { readOnly: true, blocked });
+    // Stamped like every role page (fixtures.ts), so the app judges the session as the tests will use
+    // it. Unstamped, a session older than the app's 15-minute idle limit signed itself out after the
+    // checks below passed, and the signed-out state was saved and reused (2026-11-29).
+    await context.addInitScript(stampSession, [SESSION_STORAGE_KEY, SESSION_PIN_KEY]);
     const signIns: string[] = [];
     context.on('request', (r) => { if (r.url().includes('accounts:signInWithPassword')) signIns.push(r.url()); });
     const page = await context.newPage();
@@ -29,12 +33,12 @@ async function tryReuse(
     await expect(stagingBadge(page)).toBeVisible();
     try {
       await expect(page.locator('#login-email')).toBeHidden({ timeout: 15_000 });
-      await expect(role === 'admin'
-        ? adminEntry(page)
-        : page.getByText('Standings', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(signedInMarker(page, role)).toBeVisible({ timeout: 15_000 });
     } catch { return false; }
     expect(signIns, 'a reused session must not call signInWithPassword').toEqual([]);
-    await context.storageState({ path: authFile(role), indexedDB: true });
+    const state = await context.storageState({ indexedDB: true });
+    if (!hasFirebaseSession(state)) return false;
+    writeFileSync(authFile(role), JSON.stringify(state));
     return true;
   } finally {
     await context.close();

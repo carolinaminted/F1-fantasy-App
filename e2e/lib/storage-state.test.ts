@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rebaseStorageState, type StorageState } from './storage-state.ts';
+import { hasFirebaseSession, rebaseStorageState, type StorageState } from './storage-state.ts';
 
 const state = (...origins: string[]): StorageState => ({
   cookies: [],
@@ -27,4 +27,24 @@ test('refuses several origins when none matches', () => {
 test('leaves a state with no origins alone', () => {
   const empty = state();
   assert.equal(rebaseStorageState(empty, 'http://127.0.0.1:3101'), empty);
+});
+
+const withAuth = (records: number): StorageState => ({
+  cookies: [],
+  origins: [{
+    origin: 'http://127.0.0.1:3100', localStorage: [],
+    indexedDB: [
+      { name: 'firebase-heartbeat-database', version: 1, stores: [{ name: 'firebase-heartbeat-store', autoIncrement: false, records: [{ value: 1 }] }] },
+      { name: 'firebaseLocalStorageDb', version: 1, stores: [{ name: 'firebaseLocalStorage', autoIncrement: false, records: Array.from({ length: records }, () => ({ value: {} })) }] },
+    ],
+  }],
+} as unknown as StorageState);
+
+test('a state holding a Firebase auth record is a session', () => {
+  assert.equal(hasFirebaseSession(withAuth(1)), true);
+});
+
+test('a signed-out state is not, even with Firebase databases present', () => {
+  assert.equal(hasFirebaseSession(withAuth(0)), false);
+  assert.equal(hasFirebaseSession(state('http://127.0.0.1:3100')), false);
 });

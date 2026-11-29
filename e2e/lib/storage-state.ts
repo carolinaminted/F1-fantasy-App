@@ -17,3 +17,13 @@ export function loadStorageState(file: string, baseURL?: string): StorageState {
   const state = JSON.parse(readFileSync(file, 'utf8')) as StorageState;
   return baseURL ? rebaseStorageState(state, new URL(baseURL).origin) : state;
 }
+
+// Firebase's persisted sign-in is one record in firebaseLocalStorageDb; a signed-out state keeps the
+// database but empties it.
+// storageState({ indexedDB: true }) writes this per origin, but Playwright's type leaves it out.
+type SavedIndexedDb = { name: string; stores: { name: string; records: unknown[] }[] };
+
+export function hasFirebaseSession(state: StorageState): boolean {
+  return state.origins.some((o) => ((o as { indexedDB?: SavedIndexedDb[] }).indexedDB ?? []).some((db) =>
+    db.name === 'firebaseLocalStorageDb' && db.stores.some((s) => s.name === 'firebaseLocalStorage' && s.records.length > 0)));
+}

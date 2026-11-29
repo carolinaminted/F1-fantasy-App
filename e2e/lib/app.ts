@@ -25,6 +25,12 @@ export const stagingBadge = (page: Page): Locator => page.getByRole('status', { 
 // mobile header (App.tsx). Both expose role=button with name "Admin".
 export const adminEntry = (page: Page): Locator => page.getByRole('button', { name: 'Admin', exact: true });
 
+// What only a signed-in page shows: the Admin entry for an admin, the Standings nav item for a member.
+// The sign-in form's absence is not enough: the app shows a loading state before it renders.
+export const signedInMarker = (page: Page, role: 'admin' | 'member'): Locator => role === 'admin'
+  ? adminEntry(page)
+  : page.getByText('Standings', { exact: true }).filter({ visible: true }).first();
+
 // page.request, context.request and route.fetch share one object that context.route never sees.
 // Only its sending methods are replaced: context.close() still needs the rest of it.
 export function closeApiRequests(context: BrowserContext): void {
