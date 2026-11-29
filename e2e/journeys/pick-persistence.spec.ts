@@ -21,6 +21,7 @@ test.describe('pick persistence', () => {
     await restoring([`userPicks/${uid}`]);
 
     await page.goto('/race?view=picks');
+    await expect(page.getByRole('button', { name: first.name, exact: true })).toBeVisible({ timeout: 30_000 });
     await openPickForm(page);
     await fillEmptySlots(page);
     const lineup = await lineupNames(page);

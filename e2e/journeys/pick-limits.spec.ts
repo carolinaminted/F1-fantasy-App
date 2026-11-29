@@ -22,6 +22,7 @@ test.describe('pick limits', () => {
     const target = await stored();
 
     await page.goto('/race?view=picks');
+    await expect(page.getByRole('button', { name: first.name, exact: true })).toBeVisible({ timeout: 30_000 });
     await openPickForm(page);
     const group = slotGroup(page, 'Class B Team');
     // A saved lineup fills the slot; clearing it is a local edit, and leaves the team as no slot's current pick.

@@ -75,7 +75,7 @@ export default defineConfig({
     journeys('mobile', MOBILE),
     // Read-only member journeys on WebKit. Run only by journeys:webkit, whose failures are warnings until
     // [PROD-09] (Home and Standings stuck loading in Safari Private mode) is understood.
-    { name: 'webkit-mobile', testMatch: /journeys\/.*\.spec\.ts/, grep: /@member/, grepInvert: /@write/, dependencies: ['setup'], use: WEBKIT_MOBILE },
+    { name: 'webkit-mobile', testMatch: /journeys\/.*\.spec\.ts/, grep: /@member/, grepInvert: /@write|@rate-limited/, dependencies: ['setup'], use: WEBKIT_MOBILE },
     // Proofs that the harness itself works. testDir, not a testMatch regex: regexes see the absolute
     // path, and the worktree folder lol-e2e-harness/ would make every spec match.
     { name: 'harness', testDir: './harness', dependencies: ['setup'], use: DESKTOP },

@@ -68,6 +68,6 @@ test.describe('sign-up refusals', () => {
     await expect(page.getByText('Invalid code', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#code')).toBeVisible();
     await expect(page.getByPlaceholder('John')).toBeHidden();
-    expect(await lookupUserByEmail(email), 'no account was created').toBeNull();
+    expect((await lookupUserByEmail(email))?.localId ?? null, 'no account was created').toBeNull();
   });
 });

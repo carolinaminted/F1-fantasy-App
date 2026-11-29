@@ -5,7 +5,7 @@
   "scripts": {
     "unit": "node --experimental-transform-types --no-warnings --test 'lib/**/*.test.ts'",
     "journeys": "playwright test --project=desktop --project=mobile",
-    "journeys:webkit": "playwright test --project=webkit-mobile || echo 'journeys:webkit: failures above are warnings until [PROD-09] is understood'",
+    "journeys:webkit": "sh -c 'playwright test --project=setup && { playwright test --project=webkit-mobile --no-deps \"$@\" || echo \"journeys:webkit: webkit-mobile test failures above are warnings until [PROD-09]; setup passed\"; }' journeys:webkit",
     "harness": "playwright test --project=harness",
     "spikes": "E2E_SPIKES=1 playwright test --project=spikes",
     "provision": "node --experimental-transform-types --no-warnings scripts/provision.ts",
