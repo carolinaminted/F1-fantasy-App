@@ -4,6 +4,9 @@ import { PageHeader } from './ui/index.ts';
 import { LeagueIcon } from './icons/LeagueIcon.tsx';
 import { DuesStatus } from './league/DuesStatus.tsx';
 import { LeagueLinks } from './league/LeagueLinks.tsx';
+import { HallOfFame } from './league/HallOfFame.tsx';
+import { HallOfFameTile } from './league/HallOfFameTile.tsx';
+import { BackIcon } from './icons/BackIcon.tsx';
 import type { User } from '../types.ts';
 
 interface LeagueHubPageProps {
@@ -22,10 +25,14 @@ interface LeagueHubPageProps {
  * The constructor roster grid was here too, and was removed: the picks board already
  * shows every team and driver at the moment a member is choosing between them, which is
  * the only moment the line-ups matter.
+ *
+ * `?view=hall` shows the Hall of Fame in place of the links (`&season=<id>` for one season), so
+ * Back and a shared link both work; the retired /standings?view=hall forwards here.
  */
 const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const duesOpen = searchParams.get('dues') === '1';
+  const hallOpen = searchParams.get('view') === 'hall';
 
   const setDues = (open: boolean) => {
     const next = new URLSearchParams(searchParams);
@@ -33,12 +40,28 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
     setSearchParams(next, { replace: true });
   };
 
+  // Pushed, not replaced: opening the Hall or a season is a step the Back button should undo.
+  const setHall = (open: boolean, seasonId: string | null = null) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('season');
+    if (open) next.set('view', 'hall'); else next.delete('view');
+    if (open && seasonId) next.set('season', seasonId);
+    setSearchParams(next);
+  };
+
   return (
     <div className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
       <div className="flex-none">
         <PageHeader
-          title="LEAGUE"
+          title={hallOpen ? 'HALL OF FAME' : 'LEAGUE'}
           icon={LeagueIcon}
+          leftAction={hallOpen ? (
+            <button onClick={() => setHall(false)} aria-label="Back to League"
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver">
+              <BackIcon className="h-4 w-4" aria-hidden="true" />
+              League
+            </button>
+          ) : undefined}
           rightAction={
             <DuesStatus
               user={user}
@@ -51,7 +74,14 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
       </div>
 
       <div className="md:flex-1 md:overflow-y-auto custom-scrollbar px-2 md:px-0 pb-24 md:pb-8 pb-safe">
-        <LeagueLinks />
+        {hallOpen ? (
+          <HallOfFame seasonId={searchParams.get('season')} onSelectSeason={(id) => setHall(true, id)} />
+        ) : (
+          <>
+            <HallOfFameTile onOpen={() => setHall(true)} />
+            <LeagueLinks />
+          </>
+        )}
       </div>
     </div>
   );
