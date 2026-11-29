@@ -4,7 +4,7 @@
 
 **Goal:** A `submitPicks` callable that refuses a member's own lineup after the lock, over budget, or with unknown or inactive IDs, before it writes; a scorer that survives one malformed stored entry; and the app switched to the callable for a member's own picks.
 
-**Architecture:** Four pure CommonJS modules in `functions/` (`league-date`, `pick-lock`, `pick-schema`, `pick-rules`) do the deciding. `functions/submit-picks.js` composes them against Firestore and is unit-tested with `test/helpers/fake-firestore.js`, the same way `admin-role.js` is. `functions/index.js` only wires it into `onCall` behind `requireAuth` and `checkRateLimit`. The scorer moves out of `index.js` into `functions/league-scoring.js` so it can be tested. On the client, `services/callableService.ts` gains a `submitPicks` wrapper, a new pure `services/submitPicksErrors.ts` turns refusals into member messages, and `App.tsx` and `components/PicksForm.tsx` use both. A shared JSON fixture keeps the server's lineup rules and the app's `validateLineup` identical, and both test suites run it.
+**Architecture:** Four pure CommonJS modules in `functions/` (`league-date`, `pick-lock`, `pick-schema`, `pick-rules`) do the deciding. `functions/submit-picks.js` composes them against Firestore and is unit-tested with `test/helpers/fake-firestore.js`, the same way `admin-role.js` is. `functions/index.js` only wires it into `onCall` behind `requireAuth` and `checkRateLimit`. The scorer in `functions/scoring.js` (merged from `feat/test-oracle` at `32cb538`) learns to skip and log a malformed entry, and a new `scoreLeague` there catches per member. On the client, `services/callableService.ts` gains a `submitPicks` wrapper, a new pure `services/submitPicksErrors.ts` turns refusals into member messages, and `App.tsx` and `components/PicksForm.tsx` use both. A shared JSON fixture keeps the server's lineup rules and the app's `validateLineup` identical, and both test suites run it.
 
 **Tech Stack:** Node 22, `firebase-functions` v6 (v2 `onCall`/`HttpsError`), `firebase-admin` v12, `node:test`; React 19 + TypeScript 5.8, `@firebase/functions` 0.11, Node's `--experimental-transform-types` test runner for the app.
 
@@ -39,7 +39,7 @@
     | `invalid-argument` | `bad_shape` / `lineup` | the server's message |
     | network failure or timeout | — | "You're offline — your picks were NOT saved. Reconnect and tap Lock In again." |
 
-- **Do not change:** `firestore.rules` (closing the direct-write path is [SEC-02]), `components/AdminUserProfileView.tsx`, `services/pickValidation.ts` beyond Task 4's type-only import fix, `services/scoringService.ts` (no scoring rule changes, so the client engine is untouched), `deploy-data-plane.sh` (the data plane stays triggers-only).
+- **Do not change:** `firestore.rules` (closing the direct-write path is [SEC-02]), `components/AdminUserProfileView.tsx`, `services/pickValidation.ts` beyond Task 4's type-only import fix, `services/scoringService.ts` and `services/scoringParity.test.ts` (no scoring rule changes, so the client engine and its parity test are untouched), `deploy-data-plane.sh` (the data plane stays triggers-only).
 - **Comments** explain a non-obvious "why" only.
 - **Release timing (for the record, not an action):** nothing from this branch merges to `staging` before HO-2 ships; the spec recommends after [ROLL-06] closes on Dec 13. The code freeze from Nov 20 applies to `staging`/`prod`, not to this build-only branch.
 
@@ -55,7 +55,7 @@ The code disagreed with the spec's assumed interfaces in these places. Each keep
 6. **`validatePickShape` returns the stripped lineup and also strips `submittedBy`.** The server now writes `submittedBy`, and the form re-sends the stored entry, so `submittedBy` joins `submittedAt`, `penalty` and `penaltyReason` as a tolerated-then-dropped field. The client wrapper also sends only the five lineup fields.
 7. **Penalty fields are written only when the stored entry has them.** The Admin SDK refuses `undefined` values, so the spec's literal `{ ..., penalty, penaltyReason }` would throw on every first submission.
 8. **`normalizePickRecord` drops unknown fields instead of skipping the entry.** Database Manager (`components/DatabaseManagerPage.tsx`) can leave extra fields on valid lineups; skipping those would change valid scores, which the spec forbids. It returns `null` (skip and log) for a non-object entry, a present slot that is not an array of `string | null`, a present single slot that is not a string, or a present penalty that is not a finite number. Missing slots read as empty, as `calculateEventScore` already treats them.
-9. **The scorer is extracted.** `getDriverPoints` and `calculateEventScore` move verbatim to `functions/league-scoring.js`, which adds `scoreLeague`, the per-user loop from `recalculateEntireLeague`. Normalisation happens in that loop (it needs the uid and eventId for the log line), not inside `calculateEventScore`. `CLAUDE.md`'s "implemented twice" pointer is updated to the new file.
+9. **The defensive scorer builds on `functions/scoring.js`**, which `feat/test-oracle` (merged at `32cb538`) already split out of `index.js`. Normalisation happens inside `scoreUserSeason`, which reports a skipped entry through a new optional seventh argument so `services/scoringParity.test.ts`'s six-argument calls stay unchanged. The per-user catch is a new `scoreLeague` in `scoring.js` rather than in `index.js`'s loop, because only there is it testable without loading the Admin SDK. `normalizePickRecord` lives in a dependency-free `functions/pick-record.js` (re-exported by `pick-schema.js`), because the root suite loads `scoring.js` and must not start requiring `firebase-functions`. `CLAUDE.md`'s "implemented twice" pointer still names `functions/index.js` after that merge and is corrected to `functions/scoring.js`.
 10. **The "three deploy lists"** are `CALLABLES` in `functions/deploy-targets.js` (which feeds both the staging and portal targets; `formula-fantasy-1` stays triggers-only), `STAGING_FUNCTIONS` in `deploy-staging.sh`, and `DEPLOY_ORDER` in `deploy-portal.sh`. The post-deploy check is `deploy-portal.sh`'s anonymous probe: `submitPicks` joins the `401` list in `expected_probe_code`, because `requireAuth` refuses an anonymous call. `deploy-data-plane.sh` is unchanged.
 11. **`checkRateLimit` gains `details: { reason: 'rate_limited' }`** for every callable. Only the error's details change. The client maps on the code anyway.
 12. **`fake-firestore.js` gains `runTransaction` and `set(..., { mergeFields })`.** Writes buffer until the callback resolves, so a refusal inside the transaction writes nothing.
@@ -100,13 +100,14 @@ Expected: `feat/c1-submit-picks`
 | `functions/pick-schema.js` | Create | `validatePickShape` (payload shape, strips server fields) and `normalizePickRecord` (stored entry for the scorer and budget) |
 | `functions/pick-rules.js` | Create | `validateLineup` and `calculateUsageRollup`, ported from `services/pickValidation.ts` / `services/scoringService.ts`; `USAGE_LIMITS` |
 | `functions/submit-picks.js` | Create | The `submitPicks` handler: season, lock, shape, transaction, write |
-| `functions/league-scoring.js` | Create | `calculateEventScore` (moved verbatim) and `scoreLeague` (per-user loop with skip-and-log) |
+| `functions/pick-record.js` | Create | `normalizePickRecord`, dependency-free so `scoring.js` can use it inside the root suite |
+| `functions/scoring.js` | Modify | `scoreUserSeason` skips unreadable entries; new `scoreLeague` (per-member catch and logging) |
 | `functions/index.js` | Modify | Wire `exports.submitPicks`; `checkRateLimit` reason; use `scoreLeague` |
 | `functions/deploy-targets.js` | Modify | `submitPicks` in `CALLABLES` |
 | `deploy-staging.sh`, `deploy-portal.sh` | Modify | `submitPicks` in their lists; portal probe expects 401 |
 | `functions/test/helpers/fake-firestore.js` | Modify | `runTransaction`, `mergeFields` |
 | `functions/test/fixtures/pick-rules-parity.json` | Create | Shared lineup cases with the app's expected issues |
-| `functions/test/{league-date,pick-lock,pick-schema,pick-rules,submit-picks,league-scoring}.test.js` | Create | Unit tests |
+| `functions/test/{league-date,pick-lock,pick-schema,pick-rules,submit-picks,scoring}.test.js` | Create | Unit tests |
 | `functions/test/deploy-targets.test.js` | Modify | Portal list and probe expectation |
 | `services/pickValidation.parity.test.ts` | Create | App side of the parity fixture (picked up by `npm test`'s `services/*.test.ts` glob) |
 | `services/pickValidation.ts` | Modify | Type-only import (line 5) so `node --test` can load it; no behaviour change |
@@ -473,10 +474,11 @@ git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks commit -m "feat
 
 **Files:**
 - Create: `functions/pick-schema.js`
+- Create: `functions/pick-record.js` (dependency-free home of `normalizePickRecord`, re-exported by `pick-schema.js`)
 - Test: `functions/test/pick-schema.test.js`
 
 **Interfaces:**
-- Consumes: `HttpsError` from `firebase-functions/v2/https`.
+- Consumes: `HttpsError` from `firebase-functions/v2/https` (in `pick-schema.js` only).
 - Produces:
   - `validatePickShape(picks: unknown) -> { aTeams: (string|null)[2], bTeam: string|null, aDrivers: (string|null)[3], bDrivers: (string|null)[2], fastestLap: string|null }`. Throws `HttpsError('invalid-argument', message, { reason: 'bad_shape' })`. Tolerates and drops `submittedAt`, `submittedBy`, `penalty`, `penaltyReason`.
   - `normalizePickRecord(raw: unknown) -> { aTeams, bTeam, aDrivers, bDrivers, fastestLap, penalty? } | null` for stored entries (scorer and budget). Missing slots read as `[]` / `null`; unknown fields are dropped; unreadable entries are `null`.
@@ -577,6 +579,7 @@ Create `functions/pick-schema.js`:
 
 ```js
 const { HttpsError } = require('firebase-functions/v2/https');
+const { isPlainObject, normalizePickRecord } = require('./pick-record');
 
 /** The lineup PicksForm builds (getInitialPicks): fixed slot counts per category. */
 const SLOT_LENGTHS = Object.freeze({ aTeams: 2, aDrivers: 3, bDrivers: 2 });
@@ -588,7 +591,6 @@ const MAX_ID_LENGTH = 64;
 const BAD_SHAPE_MESSAGE = 'Your picks could not be read. Reload the page and try again.';
 const DUPLICATE_MESSAGE = 'A team or driver is in this lineup twice. One selection each per race.';
 
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isId = (v) => typeof v === 'string' && v.length > 0 && v.length <= MAX_ID_LENGTH;
 const isSlot = (v) => v === null || isId(v);
 const hasDuplicate = (ids) => {
@@ -617,6 +619,14 @@ const validatePickShape = (picks) => {
     fastestLap: picks.fastestLap,
   };
 };
+
+module.exports = { validatePickShape, normalizePickRecord, BAD_SHAPE_MESSAGE };
+```
+
+Create `functions/pick-record.js`. It has no dependencies on purpose: `functions/scoring.js` will require it in Task 6, and the root suite loads `scoring.js` through `services/scoringParity.test.ts`, so it must not pull in `firebase-functions`:
+
+```js
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 const storedList = (v) => {
   if (v === undefined || v === null) return [];
@@ -649,7 +659,7 @@ const normalizePickRecord = (raw) => {
   return record;
 };
 
-module.exports = { validatePickShape, normalizePickRecord, BAD_SHAPE_MESSAGE };
+module.exports = { isPlainObject, normalizePickRecord };
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
@@ -660,7 +670,7 @@ Expected: PASS, 10 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks add functions/pick-schema.js functions/test/pick-schema.test.js
+git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks add functions/pick-schema.js functions/pick-record.js functions/test/pick-schema.test.js
 ```
 
 ```bash
@@ -1207,7 +1217,7 @@ git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks commit -m "feat
 - Create: `functions/submit-picks.js`
 - Test: `functions/test/submit-picks.test.js`
 - Modify: `functions/test/helpers/fake-firestore.js` (header comment, `set`, new `runTransaction`)
-- Modify: `functions/index.js` (requires near line 29; `checkRateLimit` throw near line 280; new export after `exports.setAdminRole`, near line 376)
+- Modify: `functions/index.js` (one require after line 30; the `checkRateLimit` throw at line 181; new export after `exports.setAdminRole`, lines 264-276)
 - Modify: `functions/deploy-targets.js` (`CALLABLES`)
 - Modify: `functions/test/deploy-targets.test.js` (portal list; new probe test)
 - Modify: `deploy-staging.sh` (`STAGING_FUNCTIONS`, line 19-22)
@@ -1577,7 +1587,7 @@ Expected: FAIL — `every exported function is either a trigger or a callable` (
 
 - [ ] **Step 7: Wire the callable into `functions/index.js`**
 
-After `const { setAdminRole } = require("./admin-role");` (line 29) add:
+After `const { resolvePointsSystem, scoreUserSeason } = require("./scoring");` (line 30) add:
 
 ```js
 const { submitPicks } = require("./submit-picks");
@@ -1673,28 +1683,30 @@ git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks commit -m "feat
 
 ---
 
-### Task 6: Defensive scorer (`functions/league-scoring.js`)
+### Task 6: Defensive scorer (`functions/scoring.js`)
 
 **Files:**
-- Create: `functions/league-scoring.js`
-- Test: `functions/test/league-scoring.test.js`
-- Modify: `functions/index.js` (remove `getDriverPoints` and `calculateEventScore`, lines 78-137; replace the per-user loop in `recalculateEntireLeague`, lines 192-225; one require)
+- Modify: `functions/scoring.js` (one require after the header comment; `scoreUserSeason`; new `scoreLeague`; exports)
+- Test: `functions/test/scoring.test.js`
+- Modify: `functions/index.js` (the `./scoring` require, line 30; the per-user loop in `recalculateEntireLeague`, lines 117-128 once Task 5 has added its require)
 - Modify: `CLAUDE.md` (line 304)
 
 **Interfaces:**
-- Consumes: `normalizePickRecord(raw) -> record | null` (Task 3).
-- Produces: `calculateEventScore(picks, results, system, drivers) -> { total, breakdown: { gp, sprint, quali, fl, p22 } }` (moved verbatim; behaviour unchanged) and `scoreLeague({ pickDocs: Array<{ id, data() }>, userProfileMap, raceResults, pointsSystem, driversList, scoredEventIds: Set, cancelledEventIds: Set, logger }) -> Array<{ userId, displayName, totalPoints, breakdown }>` in `pickDocs` order. Logs `scorer_skipped_entry` (`warn`, fields `{ event, uid, eventId }`) and `scorer_skipped_user` (`error`, fields `{ event, uid, error }`).
+- Consumes: `normalizePickRecord(raw) -> record | null` from `functions/pick-record.js` (Task 3); `calculateEventScore`, `scoreUserSeason` already in `functions/scoring.js` (merged from `feat/test-oracle`).
+- Produces:
+  - `scoreUserSeason(allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, onSkippedEntry?: (eventId) => void) -> { totalPoints, breakdown }`. The new seventh argument is optional, so `services/scoringParity.test.ts`'s six-argument calls are unchanged.
+  - `scoreLeague(pickDocs: Array<{ id, data() }>, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger) -> Array<{ userId, totalPoints, breakdown }>` in `pickDocs` order. Logs `scorer_skipped_entry` (`warn`, fields `{ event, uid, eventId }`) and `scorer_skipped_user` (`error`, fields `{ event, uid, error }`).
 
-No scoring rule changes, so `services/scoringService.ts` is not touched.
+The per-user catch goes in `scoreLeague` in `scoring.js`, not in `index.js`'s loop, because `index.js` cannot be loaded in a test. `calculateEventScore` is not changed, and no scoring rule changes, so `services/scoringService.ts` is not touched. "Valid scores unchanged" is proven by `services/scoringParity.test.ts` (root `npm test`), which drives `scoreUserSeason` against the client engine and must still pass, plus the new tests below.
 
 - [ ] **Step 1: Write the failing test**
 
-Create `functions/test/league-scoring.test.js`:
+Create `functions/test/scoring.test.js`:
 
 ```js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateEventScore, scoreLeague } = require('../league-scoring');
+const { calculateEventScore, scoreUserSeason, scoreLeague } = require('../scoring');
 
 const SYSTEM = { grandPrixFinish: [25, 18, 15], sprintFinish: [8, 7], fastestLap: 3, gpQualifying: [3, 2, 1], sprintQualifying: [3, 2, 1] };
 const DRIVERS = [{ id: 'nor', constructorId: 'mclaren' }, { id: 'oco', constructorId: 'haas' }, { id: 'lec', constructorId: 'ferrari' }];
@@ -1703,6 +1715,14 @@ const PICKS = { aTeams: ['mclaren', null], bTeam: 'haas', aDrivers: ['nor', null
 // Teams: McLaren 25 + Haas 18 (GP), McLaren 2 (quali). Drivers: Norris 25 + Ocon 18 (GP), Norris 2
 // (quali). Fastest lap 3. Ocon is the P22 driver.
 const BREAKDOWN = { gp: 86, sprint: 0, quali: 4, fl: 3, p22: 1 };
+
+const SEASON = {
+  raceResults: { e1: RESULT, e2: RESULT },
+  pointsSystem: SYSTEM,
+  driversList: DRIVERS,
+  scoredEventIds: new Set(['e1', 'e2', 'e3']),
+  cancelledEventIds: new Set(),
+};
 
 const recordingLogger = () => {
   const lines = [];
@@ -1713,20 +1733,22 @@ const recordingLogger = () => {
   };
 };
 const pickDoc = (id, data) => ({ id, data: () => data });
-const league = (logger, overrides = {}) => ({
-  userProfileMap: { m1: 'Alpha', m2: 'Beta' },
-  raceResults: { e1: RESULT, e2: RESULT },
-  pointsSystem: SYSTEM,
-  driversList: DRIVERS,
-  scoredEventIds: new Set(['e1', 'e2', 'e3']),
-  cancelledEventIds: new Set(),
-  logger,
-  ...overrides,
-});
 
 test('a valid entry scores exactly as before', () => {
   assert.deepEqual(calculateEventScore(PICKS, RESULT, SYSTEM, DRIVERS), { total: 93, breakdown: BREAKDOWN });
   assert.deepEqual(calculateEventScore({ ...PICKS, penalty: 0.5 }, RESULT, SYSTEM, DRIVERS), { total: 46, breakdown: BREAKDOWN });
+  const { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds } = SEASON;
+  assert.deepEqual(
+    scoreUserSeason({ e1: PICKS }, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds),
+    { totalPoints: 93, breakdown: BREAKDOWN },
+  );
+});
+
+test('an entry with a field the scorer does not know still scores', () => {
+  const logger = recordingLogger();
+  const rows = scoreLeague([pickDoc('m1', { e1: { ...PICKS, note: 'legacy', submittedBy: 'm1' } })], SEASON, logger);
+  assert.deepEqual(rows, [{ userId: 'm1', totalPoints: 93, breakdown: BREAKDOWN }]);
+  assert.deepEqual(logger.lines, []);
 });
 
 test('a malformed entry is skipped and logged with uid and eventId while everyone else scores', () => {
@@ -1735,13 +1757,10 @@ test('a malformed entry is skipped and logged with uid and eventId while everyon
   assert.throws(() => calculateEventScore(malformed, RESULT, SYSTEM, DRIVERS), TypeError);
 
   const logger = recordingLogger();
-  const rows = scoreLeague({
-    pickDocs: [pickDoc('m1', { e1: PICKS, e2: malformed }), pickDoc('m2', { e1: PICKS })],
-    ...league(logger),
-  });
+  const rows = scoreLeague([pickDoc('m1', { e1: PICKS, e2: malformed }), pickDoc('m2', { e1: PICKS })], SEASON, logger);
   assert.deepEqual(rows, [
-    { userId: 'm1', displayName: 'Alpha', totalPoints: 93, breakdown: BREAKDOWN },
-    { userId: 'm2', displayName: 'Beta', totalPoints: 93, breakdown: BREAKDOWN },
+    { userId: 'm1', totalPoints: 93, breakdown: BREAKDOWN },
+    { userId: 'm2', totalPoints: 93, breakdown: BREAKDOWN },
   ]);
   assert.deepEqual(logger.lines, [
     { level: 'warn', message: 'scorer_skipped_entry', fields: { event: 'scorer_skipped_entry', uid: 'm1', eventId: 'e2' } },
@@ -1752,8 +1771,8 @@ test('a member whose picks still throw is left out, and the rest of the league s
   const unreadable = {};
   Object.defineProperty(unreadable, 'e1', { enumerable: true, get() { throw new Error('unreadable'); } });
   const logger = recordingLogger();
-  const rows = scoreLeague({ pickDocs: [pickDoc('m1', unreadable), pickDoc('m2', { e1: PICKS })], ...league(logger) });
-  assert.deepEqual(rows, [{ userId: 'm2', displayName: 'Beta', totalPoints: 93, breakdown: BREAKDOWN }]);
+  const rows = scoreLeague([pickDoc('m1', unreadable), pickDoc('m2', { e1: PICKS })], SEASON, logger);
+  assert.deepEqual(rows, [{ userId: 'm2', totalPoints: 93, breakdown: BREAKDOWN }]);
   assert.deepEqual(logger.lines, [
     { level: 'error', message: 'scorer_skipped_user', fields: { event: 'scorer_skipped_user', uid: 'm1', error: 'unreadable' } },
   ]);
@@ -1761,203 +1780,175 @@ test('a member whose picks still throw is left out, and the rest of the league s
 
 test('entries that would not score are neither read nor logged', () => {
   const logger = recordingLogger();
-  const rows = scoreLeague({
-    pickDocs: [pickDoc('m1', { e1: PICKS, e2: { aDrivers: 5 }, e3: 'no result yet', old_25: 5 })],
-    ...league(logger, { cancelledEventIds: new Set(['e2']) }),
-  });
-  assert.deepEqual(rows, [{ userId: 'm1', displayName: 'Alpha', totalPoints: 93, breakdown: BREAKDOWN }]);
+  const rows = scoreLeague(
+    [pickDoc('m1', { e1: PICKS, e2: { aDrivers: 5 }, e3: 'no result yet', old_25: 5 })],
+    { ...SEASON, cancelledEventIds: new Set(['e2']) },
+    logger,
+  );
+  assert.deepEqual(rows, [{ userId: 'm1', totalPoints: 93, breakdown: BREAKDOWN }]);
   assert.deepEqual(logger.lines, []);
-});
-
-test('a member with no profile gets the fallback name', () => {
-  const rows = scoreLeague({ pickDocs: [pickDoc('m3abcdef', { e1: PICKS })], ...league(recordingLogger()) });
-  assert.equal(rows[0].displayName, 'Team m3ab');
 });
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `node --test functions/test/league-scoring.test.js`
-Expected: FAIL with `Cannot find module '../league-scoring'`.
+Run: `node --test functions/test/scoring.test.js`
+Expected: FAIL — `scoreLeague is not a function` in the four `scoreLeague` tests; the first test passes.
 
-- [ ] **Step 3: Write the module**
+- [ ] **Step 3: Make `scoreUserSeason` read entries through `normalizePickRecord`, and add `scoreLeague`**
 
-Create `functions/league-scoring.js`. `getDriverPoints` and `calculateEventScore` are moved from `functions/index.js` unchanged:
+In `functions/scoring.js`, directly after the header comment (`... holds the two to identical results.\n */`), add:
 
 ```js
-const { normalizePickRecord } = require('./pick-schema');
 
-// The server half of the scoring engine; services/scoringService.ts is the client half. A scoring
-// rule change must land in both.
+const { normalizePickRecord } = require('./pick-record');
+```
 
-const getDriverPoints = (driverId, resultList, pointsList) => {
-    if (!driverId || !resultList || !pointsList) return 0;
-    const idx = resultList.indexOf(driverId);
-    return idx !== -1 ? (pointsList[idx] || 0) : 0;
-};
+Replace:
 
-const calculateEventScore = (picks, results, system, drivers) => {
-    if (!picks || !results) return { total: 0, breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 } };
+```js
+/** One member's season total from their userPicks doc. */
+const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds) => {
+```
 
-    const getTeamId = (driverId) => {
-        if(results.driverTeams && results.driverTeams[driverId]) return results.driverTeams[driverId];
-        const d = drivers.find(drv => drv.id === driverId);
-        return d ? d.constructorId : null;
-    };
+with:
 
-    let gpPoints = 0, sprintPoints = 0, qualiPoints = 0, flPoints = 0, p22Count = 0;
-
-    const teamIds = [...(picks.aTeams || []), picks.bTeam].filter(Boolean);
-    results.grandPrixFinish?.forEach((dId, idx) => {
-        if (dId && teamIds.includes(getTeamId(dId))) gpPoints += (system.grandPrixFinish[idx] || 0);
-    });
-    results.sprintFinish?.forEach((dId, idx) => {
-        if (dId && teamIds.includes(getTeamId(dId))) sprintPoints += (system.sprintFinish[idx] || 0);
-    });
-    results.gpQualifying?.forEach((dId, idx) => {
-        if (dId && teamIds.includes(getTeamId(dId))) qualiPoints += (system.gpQualifying[idx] || 0);
-    });
-    results.sprintQualifying?.forEach((dId, idx) => {
-        if (dId && teamIds.includes(getTeamId(dId))) qualiPoints += (system.sprintQualifying[idx] || 0);
-    });
-
-    const driverIds = [...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean);
-    driverIds.forEach(dId => {
-        gpPoints += getDriverPoints(dId, results.grandPrixFinish, system.grandPrixFinish);
-        sprintPoints += getDriverPoints(dId, results.sprintFinish, system.sprintFinish);
-        qualiPoints += getDriverPoints(dId, results.gpQualifying, system.gpQualifying);
-        qualiPoints += getDriverPoints(dId, results.sprintQualifying, system.sprintQualifying);
-    });
-
-    if (picks.fastestLap && picks.fastestLap === results.fastestLap) {
-        flPoints += system.fastestLap;
-    }
-
-    // P22 Tracker Logic
-    if (results.p22Driver && driverIds.includes(results.p22Driver)) {
-        p22Count = 1;
-    }
-
-    let total = gpPoints + sprintPoints + qualiPoints + flPoints;
-
-    if (picks.penalty && picks.penalty > 0) {
-        const deduction = Math.ceil(total * picks.penalty);
-        total -= deduction;
-    }
-
-    return { total, breakdown: { gp: gpPoints, sprint: sprintPoints, quali: qualiPoints, fl: flPoints, p22: p22Count } };
-};
-
-const scoreMember = (uid, userPicks, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, logger }) => {
-    let totalPoints = 0;
-    const breakdown = { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 };
-
-    Object.keys(userPicks).forEach(eventId => {
-        // Picks are keyed by event id and outlive the calendar, so only events the season config
-        // names may score — otherwise a prior-season pick keeps scoring here.
-        if (!scoredEventIds.has(eventId)) return;
-        if (cancelledEventIds.has(eventId)) return;
-        const result = raceResults[eventId];
-        if (!result) return;
-        const picks = normalizePickRecord(userPicks[eventId]);
-        if (!picks) {
-            logger.warn('scorer_skipped_entry', { event: 'scorer_skipped_entry', uid, eventId });
-            return;
-        }
-        const score = calculateEventScore(picks, result, result.scoringSnapshot || pointsSystem, driversList);
-        totalPoints += score.total;
-        breakdown.gp += score.breakdown.gp;
-        breakdown.sprint += score.breakdown.sprint;
-        breakdown.quali += score.breakdown.quali;
-        breakdown.fl += score.breakdown.fl;
-        if (score.breakdown.p22) {
-            breakdown.p22 = (breakdown.p22 || 0) + score.breakdown.p22;
-        }
-    });
-
-    return { totalPoints, breakdown };
-};
-
+```js
 /**
- * One row per member. An entry that cannot be read is skipped and a member whose picks still throw
- * is left out of this run (their public_users row keeps its last value), so one bad document no
- * longer aborts the whole recalculation.
+ * One member's season total from their userPicks doc. A stored entry that cannot be read safely is
+ * skipped and reported through `onSkippedEntry`; valid entries score exactly as before.
  */
-const scoreLeague = ({ pickDocs, userProfileMap, ...context }) => {
+const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, onSkippedEntry = () => {}) => {
+```
+
+Replace:
+
+```js
+        if (result) {
+            const systemToUse = result.scoringSnapshot || pointsSystem;
+            const score = calculateEventScore(allUserPicks[eventId], result, systemToUse, driversList);
+```
+
+with:
+
+```js
+        if (result) {
+            const picks = normalizePickRecord(allUserPicks[eventId]);
+            if (!picks) {
+                onSkippedEntry(eventId);
+                return;
+            }
+            const systemToUse = result.scoringSnapshot || pointsSystem;
+            const score = calculateEventScore(picks, result, systemToUse, driversList);
+```
+
+Replace the last line:
+
+```js
+module.exports = { DEFAULT_POINTS, calculateEventScore, resolvePointsSystem, scoreUserSeason };
+```
+
+with:
+
+```js
+/**
+ * One row per member, in pickDocs order. A skipped entry is logged with uid and eventId only, and a
+ * member whose picks still throw is left out of this run (their public_users row keeps its last
+ * value), so one bad document no longer aborts the whole recalculation.
+ */
+const scoreLeague = (pickDocs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger) => {
     const rows = [];
     pickDocs.forEach(pickDoc => {
-        const userId = pickDoc.id;
+        const uid = pickDoc.id;
+        const skipEntry = (eventId) => logger.warn('scorer_skipped_entry', { event: 'scorer_skipped_entry', uid, eventId });
         try {
-            const { totalPoints, breakdown } = scoreMember(userId, pickDoc.data() || {}, context);
-            const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
-            rows.push({ userId, displayName, totalPoints, breakdown });
+            const { totalPoints, breakdown } = scoreUserSeason(
+                pickDoc.data() || {}, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, skipEntry);
+            rows.push({ userId: uid, totalPoints, breakdown });
         } catch (error) {
-            context.logger.error('scorer_skipped_user', { event: 'scorer_skipped_user', uid: userId, error: error.message });
+            logger.error('scorer_skipped_user', { event: 'scorer_skipped_user', uid, error: error.message });
         }
     });
     return rows;
 };
 
-module.exports = { calculateEventScore, scoreLeague };
+module.exports = { DEFAULT_POINTS, calculateEventScore, resolvePointsSystem, scoreUserSeason, scoreLeague };
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `node --test functions/test/league-scoring.test.js`
+Run: `node --test functions/test/scoring.test.js`
 Expected: PASS, 5 tests.
 
-- [ ] **Step 5: Switch `recalculateEntireLeague` to the module**
+- [ ] **Step 5: Use `scoreLeague` in `recalculateEntireLeague`**
 
-In `functions/index.js`:
-
-1. After `const { submitPicks } = require("./submit-picks");` add:
+In `functions/index.js`, change line 30:
 
 ```js
-const { scoreLeague } = require("./league-scoring");
+const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
 ```
 
-2. Delete the block from the line `// --- SHARED SCORING ENGINE ---` through the closing `};` of `calculateEventScore` (the line after `    return { total, breakdown: { gp: gpPoints, sprint: sprintPoints, quali: qualiPoints, fl: flPoints, p22: p22Count } };`). Keep `DEFAULT_POINTS` and the `/** Clean Sweep Recalculation ... */` comment that follows.
-
-3. In `recalculateEntireLeague`, replace everything from `    const leaderboardScores = [];` through the `    });` that closes `picksSnap.forEach(...)` (the line before `    leaderboardScores.sort((a, b) => b.totalPoints - a.totalPoints);`) with:
+to:
 
 ```js
-    const leaderboardScores = scoreLeague({
-        pickDocs: picksSnap.docs,
-        userProfileMap,
-        raceResults,
-        pointsSystem,
-        driversList,
-        scoredEventIds,
-        cancelledEventIds,
-        logger,
+const { resolvePointsSystem, scoreLeague } = require("./scoring");
+```
+
+In `recalculateEntireLeague`, replace (lines 117-128 after Task 5):
+
+```js
+    const leaderboardScores = [];
+
+    picksSnap.forEach(pickDoc => {
+        const userId = pickDoc.id;
+        const { totalPoints, breakdown } = scoreUserSeason(
+            pickDoc.data(), raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
+
+        // Use the name from the users collection, fallback to ID if completely missing
+        const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
+
+        leaderboardScores.push({ userId, displayName, totalPoints, breakdown });
     });
 ```
 
-Check nothing else used the removed names:
+with:
 
-Run: `grep -n "calculateEventScore\|getDriverPoints" functions/index.js`
+```js
+    const leaderboardScores = scoreLeague(
+        picksSnap.docs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger,
+    ).map(({ userId, totalPoints, breakdown }) => ({
+        userId,
+        // Use the name from the users collection, fallback to ID if completely missing
+        displayName: userProfileMap[userId] || `Team ${userId.substring(0, 4)}`,
+        totalPoints,
+        breakdown,
+    }));
+```
+
+Run: `grep -n "scoreUserSeason" functions/index.js`
 Expected: no output.
 
-- [ ] **Step 6: Point `CLAUDE.md` at the server engine's new file**
+- [ ] **Step 6: Point `CLAUDE.md` at the server engine's file**
 
-In `CLAUDE.md` line 304, change `` `functions/index.js` (server) implement the same math independently. `` to `` `functions/league-scoring.js` (server) implement the same math independently. ``
+`feat/test-oracle` moved the server engine to `functions/scoring.js` but left the pointer. In `CLAUDE.md` line 304, change `` `functions/index.js` (server) implement the same math independently. `` to `` `functions/scoring.js` (server) implement the same math independently. ``
 
-- [ ] **Step 7: Run the functions suite**
+- [ ] **Step 7: Run both suites**
 
-Run: `npm --prefix functions test`
-Expected: PASS (including `deploy-targets.test.js`, which parses `index.js` exports).
+Run: `npm --prefix functions test`, then `npm test`.
+Expected: both PASS. `npm test` includes `services/scoringParity.test.ts`, which must pass unchanged: that is the proof valid scores did not move.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks add functions/league-scoring.js functions/test/league-scoring.test.js functions/index.js CLAUDE.md
+git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks add functions/scoring.js functions/test/scoring.test.js functions/index.js CLAUDE.md
 ```
 
 ```bash
-git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks commit -m "fix(scoring): one malformed pick entry no longer aborts the league recalculation" -m "The scorer moves to functions/league-scoring.js unchanged and reads each stored entry through normalizePickRecord. An unreadable entry is skipped and logged as scorer_skipped_entry with uid and eventId only; a member whose picks still throw is left out of the run. Valid entries score exactly as before." -m "Refs: [C-1]" -m "Co-Authored-By: <model name> <noreply@anthropic.com>"
+git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks commit -m "fix(scoring): one malformed pick entry no longer aborts the league recalculation" -m "scoreUserSeason reads each stored entry through normalizePickRecord and skips one it cannot read, logged as scorer_skipped_entry with uid and eventId only. The new scoreLeague catches per member, logging scorer_skipped_user, so the rest of the league still scores. Valid entries score exactly as before; scoringParity still passes." -m "Refs: [C-1]" -m "Co-Authored-By: <model name> <noreply@anthropic.com>"
 ```
 
 ---
+
 
 ### Task 7: Client error mapping and the callable wrapper
 
@@ -2441,7 +2432,7 @@ Expected: all PASS.
 - [ ] **Step 2: Files that must be untouched**
 
 ```bash
-git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks diff --stat 5c26bf7 HEAD -- firestore.rules components/AdminUserProfileView.tsx services/scoringService.ts services/firestoreService.ts deploy-data-plane.sh
+git -C /Users/jhh/Codebase/jhh-ai/.worktrees/lol-c1-submit-picks diff --stat 5c26bf7 HEAD -- firestore.rules components/AdminUserProfileView.tsx services/scoringService.ts services/scoringParity.test.ts services/firestoreService.ts deploy-data-plane.sh
 ```
 
 Expected: no output.
