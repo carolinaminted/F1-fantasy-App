@@ -1,7 +1,8 @@
 /**
  * A minimal in-memory Firestore for season-ops tests. Documents live in a Map keyed by full path.
  * Supports only what the season-ops runners use: doc(path), collection(path), get() on both,
- * doc set (with merge), create, update and delete, and bulkWriter() set/delete/close.
+ * doc set (with merge), create, update and delete, bulkWriter() set/delete/close, and
+ * runTransaction() get/set/update/delete.
  */
 const clone = (v) => (v === undefined ? v : structuredClone(v));
 
@@ -61,6 +62,24 @@ const fakeFirestore = (seed = {}) => {
         delete: (ref) => { ops.push(() => docs.delete(ref.path)); },
         close: async () => { ops.forEach((op) => op()); },
       };
+    },
+    // Reads go straight through; writes are buffered and applied only if the callback resolves,
+    // which is the all-or-nothing behaviour the code under test relies on.
+    runTransaction: async (fn) => {
+      const ops = [];
+      const result = await fn({
+        get: (ref) => ref.get(),
+        set: (ref, data) => { ops.push(() => docs.set(ref.path, clone(data))); },
+        update: (ref, data) => {
+          ops.push(() => {
+            if (!docs.has(ref.path)) throw new Error(`update of missing doc ${ref.path}`);
+            docs.set(ref.path, applyUpdate(docs.get(ref.path), data));
+          });
+        },
+        delete: (ref) => { ops.push(() => docs.delete(ref.path)); },
+      });
+      ops.forEach((op) => op());
+      return result;
     },
   };
 };
