@@ -32,6 +32,14 @@
 - **Production: `[SEC-20]`'s admin-claims bootstrap on `formula-fantasy-1` must run before `./deploy-prod-rules.sh` ships B1**, or every production admin loses admin in the rules at once.
 - Before B1's staging deploy, confirm the E2E bot and probe accounts have `users` documents (`isMember()`).
 - Database Manager edits that round-trip a `users` document through JSON can change `createdAt`'s type and be refused by the admin update rule. Accepted (`[M-8]`).
+- **I-1: under B1, a brand-new sign-up gets refused data listeners until a reload.** `App.tsx` attaches its listeners on `onAuthStateChanged`, before `createUserProfileDocument` commits the `users` doc. Firestore does not retry a refused listener, and `season_config` falls to its "missing" state. B1 must not reach production until `[SEC-03]` is live (`registerMember` writes the `users` doc before the client signs in), or the client attaches data listeners only after the profile exists. Add a fresh-sign-up smoke test to B1's staging checks.
+- **Before B1 reaches production, check production `users` docs for a missing or empty `email`.** `EditProfileForm` sends `email` on every save. With `affectedKeys`, an added `email: ''` is a changed key and the owner update is refused. Or drop `email` from the client payload.
+- **Before B1 reaches production, compare production `users.email` with the Auth emails, case-sensitively.** Dues create binds `userEmail` to the token email, and the client sends the `users`-doc email. A mismatch blocks the member's Pay button (`handlePay` awaits the log). Alternative: the client sends `auth.currentUser.email`.
+- **Before B1 reaches production, confirm every real member has a `users` doc** (count `users` against `public_users` and Auth), because `isMember()` gates member reads.
+- **B1 alone does not stop self-enrollment.** Browser sign-up is open and B1's `users` create needs no invite, so a stranger, or a purged member's leftover login, can create a valid `users` doc and then reads as a member. B2 (`users` and `public_users` create `false`) closes it. Consider shipping B1 and B2 to production together once `[C-1]` and `[SEC-03]` are live. Tell the pen-test scoping.
+- **Known residual after B2:** members can read rivals' picks before the lock (`userPicks` read is `isMember()`; rules cannot gate by event lock). Track it for the pen test and a later design item.
+- **Before B2 or the pen test, add a harness canary row that is meant to evaluation-error, and confirm the harness reports ERROR.** Error detection rests on the undocumented `errorPosition` / `Error: ` format.
+- **B2 includes the dues create `isMember()` tightening** (the `fix(rules): require a member to log a dues payment` commit). Before it, any self-created Auth account with no `users` doc could add `initiated` rows.
 
 ## File Structure
 
