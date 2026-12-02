@@ -90,4 +90,66 @@ const reads = [
   ['season_ops: admin reads', 'admin', 'get', 'season_ops/2026', null, {}, 'ALLOW'],
 ];
 
-export default [...users, ...reads];
+const memo = 'Dues Payment • 2026-11-30 • member@example.com [VENMO]';
+const dues = (o = {}) => ({
+  uid: 'm1', userEmail: 'member@example.com', amount: 50, season: '2026', memo,
+  status: 'initiated', timestamp: NOW, ...o,
+});
+const log = (o = {}) => ({
+  adminId: 'a1', adminName: 'Admin', eventId: 'bahrain', eventName: 'Bahrain',
+  action: 'update', changes: 'Edited results', timestamp: NOW, ...o,
+});
+const code = (o = {}) => ({ code: 'LOL-AB12-CD34', status: 'active', createdAt: EARLIER, createdBy: 'a1', ...o });
+const usedBy = (uid, email) => ({ status: 'used', usedBy: uid, usedByEmail: email, usedAt: NOW });
+
+const sweep = [
+  ['dues: member logs own payment', 'member', 'create', 'dues_payments/p1', dues(), null, 'ALLOW'],
+  ['dues: payment for another uid refused', 'member', 'create', 'dues_payments/p1', dues({ uid: 'm2' }), null, 'DENY'],
+  ['dues: payment with another email refused', 'member', 'create', 'dues_payments/p1', dues({ userEmail: 'x@example.com' }), null, 'DENY'],
+  ['dues: amount 0 refused', 'member', 'create', 'dues_payments/p1', dues({ amount: 0 }), null, 'DENY'],
+  ['dues: amount over 1000 refused', 'member', 'create', 'dues_payments/p1', dues({ amount: 1001 }), null, 'DENY'],
+  ['dues: amount as text refused', 'member', 'create', 'dues_payments/p1', dues({ amount: '50' }), null, 'DENY'],
+  ['dues: status confirmed refused', 'member', 'create', 'dues_payments/p1', dues({ status: 'confirmed' }), null, 'DENY'],
+  ['dues: memo over 120 characters refused', 'member', 'create', 'dues_payments/p1', dues({ memo: 'x'.repeat(121) }), null, 'DENY'],
+  ['dues: extra key refused', 'member', 'create', 'dues_payments/p1', dues({ verified: true }), null, 'DENY'],
+  ['dues: client-chosen timestamp refused', 'member', 'create', 'dues_payments/p1', dues({ timestamp: EARLIER }), null, 'DENY'],
+  ['dues: owner reads own payment', 'member', 'get', 'dues_payments/p1', null, dues(), 'ALLOW'],
+  ['dues: member cannot read another payment', 'member', 'get', 'dues_payments/p1', null, dues({ uid: 'm2' }), 'DENY'],
+  ['dues: member cannot update a payment', 'member', 'update', 'dues_payments/p1', dues({ status: 'confirmed' }), dues(), 'DENY'],
+  ['dues: admin confirms a payment', 'admin', 'update', 'dues_payments/p1', dues({ status: 'confirmed' }), dues(), 'ALLOW'],
+  ['admin_logs: admin writes own row', 'admin', 'create', 'admin_logs/l1', log(), null, 'ALLOW'],
+  ['admin_logs: admin forging another adminId refused', 'admin', 'create', 'admin_logs/l1', log({ adminId: 'a2' }), null, 'DENY'],
+  ['admin_logs: member cannot write', 'member', 'create', 'admin_logs/l1', log({ adminId: 'm1' }), null, 'DENY'],
+  ['admin_logs: extra key refused', 'admin', 'create', 'admin_logs/l1', log({ source: 'server' }), null, 'DENY'],
+  ['admin_logs: client-chosen timestamp refused', 'admin', 'create', 'admin_logs/l1', log({ timestamp: EARLIER }), null, 'DENY'],
+  ['admin_logs: admin cannot edit a row', 'admin', 'update', 'admin_logs/l1', log({ changes: 'Rewritten' }), log(), 'DENY'],
+  ['admin_logs: admin cannot delete a row', 'admin', 'delete', 'admin_logs/l1', null, log(), 'DENY'],
+  ['admin_logs: member cannot read', 'member', 'get', 'admin_logs/l1', null, log(), 'DENY'],
+  ['admin_logs: admin reads', 'admin', 'get', 'admin_logs/l1', null, log(), 'ALLOW'],
+  ['invites: member cannot read a code', 'member', 'get', 'invitation_codes/LOL-AB12-CD34', null, code(), 'DENY'],
+  ['invites: admin creates a code (until SEC-03)', 'admin', 'create', 'invitation_codes/LOL-AB12-CD34', code(), null, 'ALLOW'],
+  ['invites: member cannot create a code', 'member', 'create', 'invitation_codes/LOL-AB12-CD34', code(), null, 'DENY'],
+  ['invites: member marks a code used at sign-up (until B2)', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code(usedBy('m1', 'member@example.com')), code(), 'ALLOW'],
+  ['invites: member marks a reserved code used (until B2)', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code({ ...usedBy('m1', 'member@example.com'), reservedAt: EARLIER }), code({ status: 'reserved', reservedAt: EARLIER }), 'ALLOW'],
+  ['invites: member takes over a used code refused', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code(usedBy('m1', 'member@example.com')), code({ ...usedBy('m2', 'other@example.com'), usedAt: EARLIER }), 'DENY'],
+  ['invites: member marks a code used for someone else refused', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code(usedBy('m2', 'other@example.com')), code(), 'DENY'],
+  ['invites: member reactivates a reserved code refused', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code({ status: 'active' }), code({ status: 'reserved' }), 'DENY'],
+  ['invites: member rewrites createdBy refused', 'member', 'update', 'invitation_codes/LOL-AB12-CD34',
+    code({ ...usedBy('m1', 'member@example.com'), createdBy: 'm1' }), code(), 'DENY'],
+  ['invites: admin deletes a code', 'admin', 'delete', 'invitation_codes/LOL-AB12-CD34', null, code(), 'ALLOW'],
+  ['email_verifications: admin reads', 'admin', 'get', 'email_verifications/x', null, { code: '1' }, 'ALLOW'],
+  ['email_verifications: member cannot read', 'member', 'get', 'email_verifications/x', null, { code: '1' }, 'DENY'],
+  ['email_verifications: admin cannot edit', 'admin', 'update', 'email_verifications/x', { code: '1' }, { code: '2' }, 'DENY'],
+  ['rate_limits: admin clears a lockout', 'admin', 'delete', 'rate_limits/x', null, {}, 'ALLOW'],
+  ['rate_limits: admin cannot create', 'admin', 'create', 'rate_limits/x', { a: 1 }, null, 'DENY'],
+  ['rate_limits_ip: member cannot read', 'member', 'get', 'rate_limits_ip/x', null, {}, 'DENY'],
+  ['rate_limits_ip: admin cannot edit', 'admin', 'update', 'rate_limits_ip/x', { a: 1 }, {}, 'DENY'],
+  ['unlisted collection denied even to an admin', 'admin', 'get', 'something_else/x', null, {}, 'DENY'],
+];
+
+export default [...users, ...reads, ...sweep];

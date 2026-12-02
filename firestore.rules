@@ -147,39 +147,59 @@ service cloud.firestore {
     // --- Dues Payments ---
     match /dues_payments/{paymentId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      // Exactly what logDuesPaymentInitiation writes; the memo is 37 characters plus the email.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'userEmail', 'amount', 'season', 'memo', 'status', 'timestamp'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 1000
+        && request.resource.data.season is string
+        && request.resource.data.memo is string
+        && request.resource.data.memo.size() <= 120
+        && request.resource.data.status == 'initiated'
+        && request.resource.data.timestamp == request.time;
       allow update, delete: if isAdmin();
     }
 
     // --- Admin Logs ---
     match /admin_logs/{logId} {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      // The browser's rows. Server rows (logAdminActionServer) bypass rules.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['adminId', 'adminName', 'eventId', 'eventName', 'action', 'changes', 'timestamp'])
+        && request.resource.data.adminId == request.auth.uid
+        && request.resource.data.timestamp == request.time;
+      allow update, delete: if false;
     }
 
     // --- Invitation Codes ---
     match /invitation_codes/{code} {
-      // Admins can do anything
-      allow read, write: if isAdmin();
-      
-      // Users should NOT be able to read the list directly (Cloud Function handles validation).
-      // However, during signup (profile creation), the user needs to update the invitation doc 
-      // to mark it as 'used'.
-      // Condition: User is signed in, updating 'status' to 'used', and claiming it.
-      allow update: if isSignedIn() 
-                    && request.resource.data.status == 'used'
-                    && request.resource.data.usedBy == request.auth.uid;
+      // Admins create codes in the browser until [SEC-03] moves that to a callable.
+      allow read, create, delete: if isAdmin();
+      // The member clause lets sign-up mark the code used; removed in phase B2.
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.status in ['active', 'reserved']
+        && changed().hasOnly(['status', 'usedBy', 'usedByEmail', 'usedAt'])
+        && request.resource.data.status == 'used'
+        && request.resource.data.usedBy == request.auth.uid);
     }
 
-    // --- System Collections (Admin Access) ---
+    // --- System Collections ---
+    // Written only by the Functions. Admins may delete, which is how the Database Manager clears a
+    // member's lockout.
     match /email_verifications/{id} {
-      allow read, write: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow create, update: if false;
     }
     match /rate_limits_ip/{id} {
-      allow read, write: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow create, update: if false;
     }
     match /rate_limits/{id} {
-      allow read, write: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow create, update: if false;
     }
   }
 }
