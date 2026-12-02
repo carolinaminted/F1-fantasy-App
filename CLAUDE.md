@@ -301,7 +301,7 @@ does that redeploy.
   `portal-rollback.sh`, `rotate-staging-email-secret.sh`, and `bundle-audit.sh`. The prod-staging pair was deleted 2026-09-29.
 
 **The scoring engine is implemented twice** — `services/scoringService.ts` (client) and
-`functions/index.js` (server) implement the same math independently. A scoring rule change must
+`functions/scoring.js` (server) implement the same math independently. A scoring rule change must
 land in both or the two will disagree. See `SCORING_AUDIT_LOGIC.md`.
 
 **The season lives in Firestore, not in code.** `season_config/current` holds the active season id,

@@ -27,7 +27,7 @@ const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
-const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
+const { resolvePointsSystem, scoreLeague } = require("./scoring");
 const { submitPicks } = require("./submit-picks");
 
 // Run as a dedicated least-privilege account instead of the default compute service account,
@@ -114,18 +114,15 @@ const recalculateEntireLeague = async () => {
         logger.info(`Excluding ${cancelledEventIds.size} cancelled event(s): ${[...cancelledEventIds].join(', ')}`);
     }
 
-    const leaderboardScores = [];
-
-    picksSnap.forEach(pickDoc => {
-        const userId = pickDoc.id;
-        const { totalPoints, breakdown } = scoreUserSeason(
-            pickDoc.data(), raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
-
+    const leaderboardScores = scoreLeague(
+        picksSnap.docs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger,
+    ).map(({ userId, totalPoints, breakdown }) => ({
+        userId,
         // Use the name from the users collection, fallback to ID if completely missing
-        const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
-
-        leaderboardScores.push({ userId, displayName, totalPoints, breakdown });
-    });
+        displayName: userProfileMap[userId] || `Team ${userId.substring(0, 4)}`,
+        totalPoints,
+        breakdown,
+    }));
 
     leaderboardScores.sort((a, b) => b.totalPoints - a.totalPoints);
 
