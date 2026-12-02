@@ -11,7 +11,8 @@ COPY . .
 # image must opt in explicitly with --build-arg BUILD_MODE=production.
 ARG BUILD_MODE=staging
 RUN case "$BUILD_MODE" in production|staging|prod-staging) ;; *) echo "Unsupported BUILD_MODE: $BUILD_MODE" >&2; exit 1 ;; esac \
-    && npm run build -- --mode "$BUILD_MODE"
+    && npm run build -- --mode "$BUILD_MODE" \
+    && node scripts/csp-hash.mjs
 
 FROM nginx:alpine
 
