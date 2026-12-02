@@ -22,6 +22,7 @@ const source = readFileSync(flag('--rules') || 'firestore.rules', 'utf8');
 
 const BATCH = 50;
 let failures = 0;
+let evalErrors = 0;
 for (let i = 0; i < selected.length; i += BATCH) {
   const batch = selected.slice(i, i + BATCH);
   const res = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PROJECT}:test`, {
@@ -39,8 +40,9 @@ for (let i = 0; i < selected.length; i += BATCH) {
   if (errors.length) process.exit(1);
   for (const row of compareResults(batch, body)) {
     if (!row.ok) failures += 1;
-    console.log(`${row.ok ? 'pass' : 'FAIL'}  ${row.expect.padEnd(5)}  ${row.name}${!row.ok && row.detail ? `  — ${row.detail}` : ''}`);
+    if (row.error) evalErrors += 1;
+    console.log(`${row.ok ? 'pass' : row.error ? 'ERROR' : 'FAIL'}  ${row.expect.padEnd(5)}  ${row.name}${!row.ok && row.detail ? `  — ${row.detail}` : ''}`);
   }
 }
-console.log(`\n${selected.length - failures}/${selected.length} cases as expected`);
+console.log(`\n${selected.length - failures}/${selected.length} cases as expected${evalErrors ? ` (${evalErrors} with an evaluation error)` : ''}`);
 process.exit(failures ? 1 : 0);

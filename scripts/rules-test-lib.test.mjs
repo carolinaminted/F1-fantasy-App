@@ -66,3 +66,52 @@ test('compareResults pairs results with cases by position', () => {
   ]);
   assert.throws(() => compareResults(rows, { testResults: [] }), /expected 2 results/);
 });
+
+// Result shapes below are copied from Rules API responses (probe, 2026-12-02). A clean deny or
+// allow carries only `visitedExpressions`; an evaluation error adds `debugMessages` and
+// `errorPosition`, and the API still reports state SUCCESS when a DENY was expected.
+const CLEAN_DENY = { state: 'SUCCESS', visitedExpressions: [{ sourcePosition: { line: 6, column: 22, currentOffset: 193, endOffset: 197 }, value: false }] };
+const CLEAN_ALLOW = { state: 'SUCCESS', visitedExpressions: [{ sourcePosition: { line: 14, column: 37, currentOffset: 716, endOffset: 719 }, value: true }] };
+const ERRORED = {
+  state: 'SUCCESS',
+  debugMessages: ['Error: firestore.rules line [9], column [43]. Property missing is undefined on object.'],
+  errorPosition: { fileName: 'firestore.rules', line: 9, column: 43, currentOffset: 317, endOffset: 324 },
+};
+
+test('a DENY expectation does not pass on an evaluation error', () => {
+  const [out] = compareResults([['d', 'member', 'get', 'x/1', null, {}, 'DENY']], { testResults: [ERRORED] });
+  assert.equal(out.ok, false);
+  assert.equal(out.error, true);
+  assert.equal(out.detail, 'evaluation error: firestore.rules line [9], column [43]. Property missing is undefined on object.');
+});
+
+test('an ALLOW expectation on an evaluation error is also an error, not a plain mismatch', () => {
+  const [out] = compareResults([['a', 'member', 'get', 'x/1', null, {}, 'ALLOW']], { testResults: [{ ...ERRORED, state: 'FAILURE' }] });
+  assert.equal(out.ok, false);
+  assert.equal(out.error, true);
+});
+
+test('an error with no message still reports where it happened', () => {
+  const [out] = compareResults([['d', 'member', 'get', 'x/1', null, {}, 'DENY']], { testResults: [{ state: 'SUCCESS', errorPosition: ERRORED.errorPosition }] });
+  assert.equal(out.ok, false);
+  assert.equal(out.detail, 'evaluation error: at line 9, column 43');
+});
+
+test('a clean DENY passes', () => {
+  const [out] = compareResults([['d', 'member', 'get', 'x/1', null, {}, 'DENY']], { testResults: [CLEAN_DENY] });
+  assert.deepEqual(out, { name: 'd', expect: 'DENY', ok: true, detail: '' });
+});
+
+test('a clean DENY that expected ALLOW is a plain failure, not an error', () => {
+  const [out] = compareResults([['a', 'member', 'get', 'x/1', null, {}, 'ALLOW']], { testResults: [{ ...CLEAN_DENY, state: 'FAILURE' }] });
+  assert.deepEqual(out, { name: 'a', expect: 'ALLOW', ok: false, detail: '' });
+});
+
+test('an ALLOW passes with benign output: visited expressions, and a debug message that is not an error', () => {
+  const rows = [['a', 'member', 'get', 'x/1', null, {}, 'ALLOW'], ['b', 'member', 'get', 'x/2', null, {}, 'ALLOW']];
+  // The second shape is synthetic: the API never produced a non-error debug message in the probe.
+  const out = compareResults(rows, { testResults: [CLEAN_ALLOW, { ...CLEAN_ALLOW, debugMessages: ['Mock exists() matched'] }] });
+  assert.equal(out[0].ok, true);
+  assert.equal(out[1].ok, true);
+  assert.equal(out[1].error, undefined);
+});

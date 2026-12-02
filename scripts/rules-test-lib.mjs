@@ -66,13 +66,28 @@ export const buildRequestBody = (source, rows) => ({
   testSuite: { testCases: rows.map(expandCase) },
 });
 
+// The API reports state SUCCESS for a DENY expectation when evaluation errored, because Firestore
+// treats an error as a deny. Only a real evaluation error carries `errorPosition` (and an
+// "Error: ..." debug message); a clean allow or deny has neither (probe, 2026-12-02). Such a case
+// proves nothing about the rule, so it fails whatever it expected.
+const evaluationError = (result) => {
+  const messages = (result.debugMessages || []).filter((m) => m.startsWith('Error: ')).map((m) => m.slice('Error: '.length));
+  const at = result.errorPosition;
+  if (!messages.length && !at) return null;
+  return `evaluation error: ${messages.length ? messages.join(' ') : `at line ${at.line}, column ${at.column}`}`;
+};
+
 export const compareResults = (rows, response) => {
   const results = response.testResults || [];
   if (results.length !== rows.length) throw new Error(`expected ${rows.length} results, got ${results.length}`);
-  return rows.map((row, i) => ({
-    name: row[0],
-    expect: row[6],
-    ok: results[i].state === 'SUCCESS',
-    detail: (results[i].debugMessages || []).join(' '),
-  }));
+  return rows.map((row, i) => {
+    const error = evaluationError(results[i]);
+    if (error) return { name: row[0], expect: row[6], ok: false, error: true, detail: error };
+    return {
+      name: row[0],
+      expect: row[6],
+      ok: results[i].state === 'SUCCESS',
+      detail: (results[i].debugMessages || []).join(' '),
+    };
+  });
 };
