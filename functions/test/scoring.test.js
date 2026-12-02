@@ -61,15 +61,22 @@ test('a malformed entry is skipped and logged with uid and eventId while everyon
   ]);
 });
 
-test('a member whose picks still throw is left out, and the rest of the league scores', () => {
+test('a member whose picks still throw aborts the recalculation, logged with a stack', () => {
   const unreadable = {};
   Object.defineProperty(unreadable, 'e1', { enumerable: true, get() { throw new Error('unreadable'); } });
   const logger = recordingLogger();
-  const rows = scoreLeague([pickDoc('m1', unreadable), pickDoc('m2', { e1: PICKS })], SEASON, logger);
-  assert.deepEqual(rows, [{ userId: 'm2', totalPoints: 93, breakdown: BREAKDOWN }]);
-  assert.deepEqual(logger.lines, [
-    { level: 'error', message: 'scorer_skipped_user', fields: { event: 'scorer_skipped_user', uid: 'm1', error: 'unreadable' } },
-  ]);
+  assert.throws(
+    () => scoreLeague([pickDoc('m1', unreadable), pickDoc('m2', { e1: PICKS })], SEASON, logger),
+    /scoreLeague: 1 member\(s\) failed to score; aborting the recalculation/,
+  );
+  assert.equal(logger.lines.length, 1);
+  const [line] = logger.lines;
+  assert.equal(line.level, 'error');
+  assert.equal(line.message, 'scorer_skipped_user');
+  assert.equal(line.fields.event, 'scorer_skipped_user');
+  assert.equal(line.fields.uid, 'm1');
+  assert.equal(line.fields.error, 'unreadable');
+  assert.equal(typeof line.fields.stack, 'string');
 });
 
 test('entries that would not score are neither read nor logged', () => {

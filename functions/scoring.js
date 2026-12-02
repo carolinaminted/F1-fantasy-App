@@ -119,12 +119,16 @@ const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, s
 };
 
 /**
- * One row per member, in pickDocs order. A skipped entry is logged with uid and eventId only, and a
- * member whose picks still throw is left out of this run (their public_users row keeps its last
- * value), so one bad document no longer aborts the whole recalculation.
+ * One row per member, in pickDocs order. A single malformed entry is skipped inside
+ * scoreUserSeason (logged with uid and eventId) and never reaches here. So a member whose picks
+ * still throw is not a bad document — normalizePickRecord already absorbs those — it signals a
+ * league-wide fault (a bad points profile, a non-array drivers list, a bad snapshot). Logging it
+ * and moving on would re-rank everyone else around a hole in the board while the trigger reports
+ * success, so every throwing member is logged and then the whole run aborts and writes nothing.
  */
 const scoreLeague = (pickDocs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger) => {
     const rows = [];
+    let failures = 0;
     pickDocs.forEach(pickDoc => {
         const uid = pickDoc.id;
         const skipEntry = (eventId) => logger.warn('scorer_skipped_entry', { event: 'scorer_skipped_entry', uid, eventId });
@@ -133,9 +137,13 @@ const scoreLeague = (pickDocs, { raceResults, pointsSystem, driversList, scoredE
                 pickDoc.data() || {}, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, skipEntry);
             rows.push({ userId: uid, totalPoints, breakdown });
         } catch (error) {
-            logger.error('scorer_skipped_user', { event: 'scorer_skipped_user', uid, error: error.message });
+            failures += 1;
+            logger.error('scorer_skipped_user', { event: 'scorer_skipped_user', uid, error: error.message, stack: error.stack });
         }
     });
+    if (failures > 0) {
+        throw new Error(`scoreLeague: ${failures} member(s) failed to score; aborting the recalculation`);
+    }
     return rows;
 };
 
