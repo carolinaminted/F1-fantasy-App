@@ -60,13 +60,16 @@ const registerMember = async ({ db, auth, FieldValue, logger }, data, nowMs) => 
       t.delete(verificationRef);
     });
   } catch (error) {
+    let orphaned = false;
     try {
       await auth.deleteUser(uid);
     } catch {
+      orphaned = true;
       // Structured so a log-based alert can key on it ([SEC-10]): an Auth user with no profile.
       logger.error('registration_orphan', { event: 'registration_orphan', uid });
     }
-    if (error instanceof HttpsError) throw error;
+    // An orphan means the client must not be told its invite was refused: the account exists.
+    if (error instanceof HttpsError && !orphaned) throw error;
     logger.error('registration_failed', { event: 'registration_failed', uid, error: error.message });
     throw new HttpsError('internal', 'Registration failed. Please try again.');
   }

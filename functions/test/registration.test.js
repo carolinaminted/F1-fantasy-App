@@ -147,7 +147,27 @@ test('logs an orphan when the rollback delete also fails', async () => {
   const db = seeded();
   const logger = fakeLogger();
   const auth = fakeAuth({ failDelete: true, onCreate: async () => { db.docs.delete(`invitation_codes/${CODE}`); } });
-  await assert.rejects(registerMember({ db, auth, FieldValue, logger }, form(), NOW), hasCode('not-found'));
+  await assert.rejects(registerMember({ db, auth, FieldValue, logger }, form(), NOW), hasCode('internal'));
   assert.deepEqual(logger.lines.find((line) => line.message === 'registration_orphan'),
     { level: 'error', message: 'registration_orphan', fields: { event: 'registration_orphan', uid: 'u1' } });
+});
+
+test('returns internal, deletes the Auth user and writes nothing when the commit fails after queuing its writes', async () => {
+  const db = seeded();
+  const realRunTransaction = db.runTransaction;
+  let queued = 0;
+  db.runTransaction = (fn) => realRunTransaction(async (t) => {
+    await fn({ ...t, set: (ref, data) => { queued += 1; return t.set(ref, data); } });
+    throw new Error('boom');
+  });
+  const auth = fakeAuth();
+  const logger = fakeLogger();
+  await assert.rejects(registerMember({ db, auth, FieldValue, logger }, form(), NOW), hasCode('internal'));
+  assert.equal(queued, 2);
+  assert.deepEqual(auth.calls.deleted, ['u1']);
+  assert.deepEqual(logger.lines.filter((line) => line.message === 'registration_failed'),
+    [{ level: 'error', message: 'registration_failed', fields: { event: 'registration_failed', uid: 'u1', error: 'boom' } }]);
+  assert.equal(db.docs.has('users/u1'), false);
+  assert.equal(db.docs.has('public_users/u1'), false);
+  assert.equal(db.docs.get(`invitation_codes/${CODE}`).status, 'reserved');
 });
