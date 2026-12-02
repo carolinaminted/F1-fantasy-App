@@ -255,6 +255,11 @@ const AuthScreen: React.FC = () => {
               setError(error.message);
               return;
           }
+          if (error.code === 'functions/failed-precondition') {
+              setSignupStep('email');
+              setError(error.message);
+              return;
+          }
           setError(error.message || 'Failed to sign up. Please try again.');
           return;
       }

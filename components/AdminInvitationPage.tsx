@@ -79,13 +79,14 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
         setIsCreating(true);
         try {
             await createInvitationCodes(bulkAmount);
-            await loadCodes();
             setBulkAmount(1); // Reset
             showToast(`${bulkAmount} code(s) created successfully.`, 'success');
         } catch (error) {
             console.error(error);
             showToast("Failed to create code.", 'error');
         } finally {
+            // Codes may exist even when the call failed partway, so reload on both paths.
+            await loadCodes();
             setIsCreating(false);
         }
     };

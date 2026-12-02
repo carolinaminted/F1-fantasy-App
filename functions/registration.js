@@ -49,7 +49,10 @@ const registerMember = async ({ db, auth, FieldValue, logger }, data, nowMs) => 
 
   try {
     await db.runTransaction(async (t) => {
-      if (!isReservedFor(dataOf(await t.get(inviteRef)), email)) throw inviteError();
+      const current = dataOf(await t.get(inviteRef));
+      // A retried callback after a commit that landed sees its own write; the member already exists.
+      if (current?.status === 'used' && current.usedBy === uid) return;
+      if (!isReservedFor(current, email)) throw inviteError();
       t.set(db.doc(`users/${uid}`), {
         displayName, email, firstName, lastName, duesPaidStatus: 'Unpaid', createdAt: FieldValue.serverTimestamp(),
       });

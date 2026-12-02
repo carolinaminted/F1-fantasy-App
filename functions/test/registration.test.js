@@ -143,6 +143,19 @@ test('deletes the new Auth user when the invite changed before the commit', asyn
   assert.equal(db.docs.has('public_users/u1'), false);
 });
 
+test('treats a retried commit that already landed as success', async () => {
+  const db = seeded();
+  const logger = fakeLogger();
+  const auth = fakeAuth({ onCreate: async () => {
+    db.docs.set(`invitation_codes/${CODE}`, {
+      code: CODE, status: 'used', reservedEmail: EMAIL, usedBy: 'u1', usedByEmail: EMAIL, usedAt: 'TS',
+    });
+  } });
+  assert.deepEqual(await registerMember({ db, auth, FieldValue, logger }, form(), NOW), { ok: true });
+  assert.deepEqual(auth.calls.deleted, []);
+  assert.ok(logger.lines.some((line) => line.message === 'member_registered'));
+});
+
 test('logs an orphan when the rollback delete also fails', async () => {
   const db = seeded();
   const logger = fakeLogger();
