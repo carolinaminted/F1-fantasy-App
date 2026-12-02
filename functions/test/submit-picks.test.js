@@ -97,6 +97,26 @@ test('refuses a malformed payload and writes nothing', async () => {
   assert.equal(db.docs.has('userPicks/m1'), false);
 });
 
+test('refuses when app_state/entities is missing, and writes nothing', async () => {
+  const db = league();
+  db.docs.delete('app_state/entities');
+  await assert.rejects(submit(db, { eventId: 'bhr_27', picks: VALID }), refusedWith('invalid-argument', 'lineup'));
+  assert.equal(db.docs.has('userPicks/m1'), false);
+});
+
+test('refuses an eventId longer than 64 characters, and writes nothing', async () => {
+  const db = league();
+  await assert.rejects(submit(db, { eventId: 'a'.repeat(65), picks: VALID }), refusedWith('invalid-argument', 'bad_shape'));
+  assert.equal(db.docs.has('userPicks/m1'), false);
+});
+
+test('refuses null or non-object data, and writes nothing', async () => {
+  const db = league();
+  await assert.rejects(submit(db, null), refusedWith('invalid-argument', 'bad_shape'));
+  await assert.rejects(submit(db, 'not an object'), refusedWith('invalid-argument', 'bad_shape'));
+  assert.equal(db.docs.has('userPicks/m1'), false);
+});
+
 test('refuses a lineup the rules forbid with the first issue only, and writes nothing', async () => {
   const db = league({ 'userPicks/m1': { aus_27: { ...VALID, aDrivers: ['ham', 'pia', 'lec'] } } });
   await assert.rejects(submit(db, { eventId: 'bhr_27', picks: { ...VALID, fastestLap: 'zzz' } }), (error) => {
