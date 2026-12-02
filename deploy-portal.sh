@@ -36,6 +36,8 @@ readonly EMAIL_PASS_SECRET="lol-prod-email-pass"
 readonly VERIFY_SCRIPT="../lol-docs/regression/verify.sh"
 # Lowest member impact first: the season callables and Manual Sync are admin-only, so if a deploy
 # breaks public access it breaks there and the script stops before any sign-in path is touched.
+# submitPicks sits in that early group too: it is a new callable no member depends on until the
+# web build that calls it ships, so a bad deploy there is caught before sign-in is touched either.
 readonly DEPLOY_ORDER=(concludeSeason archiveSeason backupLeague startNewSeason openSeason
                        manualLeaderboardSync setAdminRole submitPicks validateInvitationCode verifyAuthCode
                        sendPasswordResetLink sendAuthCode)
