@@ -1,0 +1,44 @@
+{
+  "displayName": "LOL staging: unauthorized admin attempt",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "subject": "LOL staging: a non-admin called an admin callable",
+    "content": "A signed-in account without the `admin` custom claim called an admin-only callable on `formula-fantasy-staging`. The function refused it (`permission-denied`), so nothing changed.\n\nFind the caller: Logs Explorer, query `jsonPayload.event=\"unauthorized_admin_attempt\"`. Each line carries `action` and `uid`.\n\nOne line during a pen-test window is expected probing. Repeated lines from a member account outside one are worth a look. Runbook: `monitoring/README.md` in the app repo. [SEC-10]"
+  },
+  "userLabels": {
+    "app": "lights-out-league",
+    "env": "staging",
+    "work_item": "sec-10"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "unauthorized_admin_attempt > 0 in 5 min",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/lol_unauthorized_admin\" AND resource.type=\"cloud_run_revision\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        },
+        "evaluationMissingData": "EVALUATION_MISSING_DATA_INACTIVE"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/formula-fantasy-staging/notificationChannels/CHANNEL_ID"
+  ],
+  "severity": "WARNING",
+  "enabled": true
+}

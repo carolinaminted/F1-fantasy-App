@@ -1,0 +1,44 @@
+{
+  "displayName": "LOL staging: admin audit row not written",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "subject": "LOL staging: an admin action ran but its admin_logs row failed",
+    "content": "`auditAdminAction` could not write the `admin_logs` row for an admin action on `formula-fantasy-staging`. The action itself already took effect; only the in-app record is missing. The matching `admin_action` log line is the surviving record.\n\nFind it: Logs Explorer, query `jsonPayload.event=\"admin_audit_write_failed\"`. Each line carries `action`, `uid` and `error`. Optional policy, needs [SEC-09] deployed. Runbook: `monitoring/README.md`. [SEC-10]"
+  },
+  "userLabels": {
+    "app": "lights-out-league",
+    "env": "staging",
+    "work_item": "sec-10"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "admin_audit_write_failed > 0 in 5 min",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/lol_admin_audit_write_failed\" AND resource.type=\"cloud_run_revision\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        },
+        "evaluationMissingData": "EVALUATION_MISSING_DATA_INACTIVE"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/formula-fantasy-staging/notificationChannels/CHANNEL_ID"
+  ],
+  "severity": "ERROR",
+  "enabled": true
+}

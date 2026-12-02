@@ -1,0 +1,44 @@
+{
+  "displayName": "LOL staging: registration left an orphaned Auth user",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "subject": "LOL staging: registerMember created an Auth user but not its profile",
+    "content": "`registerMember` created a Firebase Auth user on `formula-fantasy-staging`, failed to write the matching profile and invitation, and then could not delete the Auth user. That account can sign in but has no `users` document.\n\nFind it: Logs Explorer, query `jsonPayload.event=\"registration_orphan\"`. The line carries `uid`. Delete or repair that Auth user by hand. Optional policy, needs [SEC-03] deployed. Runbook: `monitoring/README.md`. [SEC-10]"
+  },
+  "userLabels": {
+    "app": "lights-out-league",
+    "env": "staging",
+    "work_item": "sec-10"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "registration_orphan > 0 in 5 min",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/lol_registration_orphan\" AND resource.type=\"cloud_run_revision\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        },
+        "evaluationMissingData": "EVALUATION_MISSING_DATA_INACTIVE"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/formula-fantasy-staging/notificationChannels/CHANNEL_ID"
+  ],
+  "severity": "ERROR",
+  "enabled": true
+}

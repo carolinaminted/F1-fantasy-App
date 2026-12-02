@@ -1,0 +1,44 @@
+{
+  "displayName": "LOL staging: rate limit tripped more than 20 times",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "subject": "LOL staging: more than 20 rate-limited calls in 10 minutes",
+    "content": "`checkRateLimit` refused more than 20 callable requests on `formula-fantasy-staging` in 10 minutes. Each refusal is one `rate_limited` log line, so this is sustained hammering of one or more callables, not a member retrying.\n\nFind the source: Logs Explorer, query `jsonPayload.event=\"rate_limited\"`. Each line carries `operation`, `ip` and the raw `xForwardedFor` header.\n\nThe limiter is already doing its job; the alert is for awareness. Runbook: `monitoring/README.md` in the app repo. [SEC-10]"
+  },
+  "userLabels": {
+    "app": "lights-out-league",
+    "env": "staging",
+    "work_item": "sec-10"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "rate_limited > 20 in 10 min",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/lol_rate_limited\" AND resource.type=\"cloud_run_revision\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "600s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 20,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        },
+        "evaluationMissingData": "EVALUATION_MISSING_DATA_INACTIVE"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/formula-fantasy-staging/notificationChannels/CHANNEL_ID"
+  ],
+  "severity": "WARNING",
+  "enabled": true
+}
