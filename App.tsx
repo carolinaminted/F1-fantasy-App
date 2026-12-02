@@ -49,7 +49,9 @@ import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
-import { getUserProfile, getUserPicks, saveUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { getUserProfile, getUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { submitPicks } from './services/callableService.ts';
+import { submitPicksErrorMessage } from './services/submitPicksErrors.ts';
 import { calculateScoreRollup } from './services/scoringService.ts';
 import { parseSeasonConfig, parseSeasonCalendar, type SeasonConfig } from './services/seasonConfig.ts';
 import { SeasonProvider } from './contexts/SeasonContext.tsx';
@@ -720,15 +722,16 @@ const App: React.FC = () => {
     window.scrollTo(0, 0);
   }, [location.pathname, adminSubPage]);
 
-  // Rethrows so PicksForm only shows "locked in" once Firestore has acknowledged the write.
+  // Rethrows so PicksForm only shows "locked in" once the server has accepted the lineup.
   const handlePicksSubmit = async (eventId: string, picks: PickSelection): Promise<void> => {
     if (!user) throw new Error('Not signed in');
     try {
-      await saveUserPicks(user.id, eventId, picks, !!user.isAdmin);
+      await submitPicks(eventId, picks);
       const eventName = mergedEvents.find(e => e.id === eventId)?.name ?? 'this event';
       showToast(`Picks for the ${eventName} are locked in.`, 'success');
     } catch (error) {
       console.error("Failed to submit picks:", error);
+      showToast(submitPicksErrorMessage(error, navigator.onLine), 'error');
       throw error;
     }
   };
