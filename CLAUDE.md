@@ -23,21 +23,22 @@ domain. Do not read anything below as "pending".
 mutate `formula-fantasy-1` or `lights-out-league-prod` — Firestore writes, Functions deploys,
 domain or DNS changes, IAM edits, traffic shifts — without explicit per-action approval.
 
-**Current production and its rollback handles (as of the 2026-11-12 release):**
+**Current production and its rollback handles (as of the 2026-12-01 release, `212454d`):**
 
-- Web: `lights-out-league-web-00015-wul` (commit `1c32b0a`) serves members. Rollback is
-  `lights-out-league-web-00013-zas` (commit `6319050`), still warm.
-- Portal: the 5 original callables on their `-00005` revisions, plus the 5 season callables created
-  on 2026-11-12 at `-00001`. The pre-deploy `-00004` revisions and the `update-traffic` lines to
-  restore them are in `.backups/portal-revisions-2026-11-12T23-42-44Z.txt`. A rollback leaves the
-  season callables in place, idle.
-- Data plane: `./deploy-data-plane.sh --rollback-to 6319050`, run from `prod`. It deploys an earlier
-  prod commit that already carries a `data-plane-deployed` note.
-- Rules: `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset
-  production served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
-- Data: the managed export `gs://formula-fantasy-1-season-backups/season-2026/manual-2026-11-12T23-16-57Z`
-  (full database, 518 docs, taken minutes before the release; restore with `gcloud firestore import`).
-  It predates `season_config/current` and `app_state/season_calendar`, which the release seeded.
+- Web: `lights-out-league-web-00017-dup` (commit `212454d`) serves members. Rollback is
+  `lights-out-league-web-00015-wul` (commit `1c32b0a`), still warm.
+- Portal: all 10 callables deployed from `212454d` — the 5 originals on `-00006`, the 5 season
+  callables on `-00003`. The pre-deploy revisions (`-00005` and `-00001`) and the `update-traffic`
+  lines to restore them are in `.backups/portal-revisions-2026-12-02T00-25-54Z.txt`.
+- Data plane: still on `1c32b0a` (not part of the 2026-12-01 release). Rollback is
+  `./deploy-data-plane.sh --rollback-to 6319050`, run from `prod`. It deploys an earlier prod commit
+  that already carries a `data-plane-deployed` note.
+- Rules: still on `1c32b0a`. `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules`
+  is the ruleset production served before the season rules. `deploy-prod-rules.sh` prints the
+  restore commands.
+- Data: the managed export `gs://formula-fantasy-1-season-backups/season-2026/manual-2026-12-02T00-18-49Z`
+  (full database, 524 docs, taken minutes before the release, Qatar scored; restore with
+  `gcloud firestore import`).
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -381,17 +382,16 @@ Lights Out League tracker). Production serves the season rules, `season_config/c
 hosts the five season callables. No lifecycle step has run in production yet. Record:
 `../worklog/november-2026-release.md`.
 
-- **`[ROLL-20]` blocks the December archive.** Production holds `app_state/survival_config`, a
-  leftover from March 2026 that `functions/season-ops/archive-plan.js` does not classify, so
-  `archiveSeason` would refuse before writing anything. Classify it and redeploy the portal before
-  `[ROLL-06]`.
+- **`[ROLL-20]` is live** (portal from `212454d`, 2026-12-01): `archiveSeason` archives the March
+  2026 leftover `app_state/survival_config`, so Archive no longer refuses.
 - **`[ROLL-06]` season close, Dec 6–13.** Conclude, Archive and Take backup from Season Control. Take
   backup is the first production run of the portal service account's export grant
   (`datastore.importExportAdmin` on `formula-fantasy-1`, cross-project).
 - **`[ROLL-07]` 2027 start, Jan–Feb.** Start new season, `seed-season.js --calendar-only`, the
   schedule paste, Open season. `[ROLL-19]` Hall of Fame v2 ships with it; only its champion-hero part
   is live.
-- **Code freeze from Nov 20 until `[ROLL-06]`**, apart from `[ROLL-20]`.
+- **Code freeze from Nov 20 until `[ROLL-06]`.** The 2026-12-01 release (`[ROLL-20]`, `[PROD-09]`,
+  `[PROD-10]`) was the agreed exception.
 - **Production no longer serves Survival rules.** The 2026-11-12 rules deploy removed the
   `survival_picks` and `survival_standings` rules, which existed only in the live ruleset. The data
   is untouched. Podium Survival (parked for 2027) must bring its own rules.
