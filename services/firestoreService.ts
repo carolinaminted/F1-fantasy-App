@@ -389,31 +389,10 @@ export const getInvitationCodes = async (): Promise<InvitationCode[]> => {
     } as InvitationCode));
 };
 
-export const createInvitationCode = async (createdByUid: string) => {
-    const code = 'LOL-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    const ref = doc(db, 'invitation_codes', code);
-    await setDoc(ref, {
-        code,
-        status: 'active',
-        createdAt: serverTimestamp(),
-        createdBy: createdByUid
-    });
-    return code;
-};
-
-export const createBulkInvitationCodes = async (createdByUid: string, count: number) => {
-    const batch = writeBatch(db);
-    for (let i = 0; i < count; i++) {
-        const code = 'LOL-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-        const ref = doc(db, 'invitation_codes', code);
-        batch.set(ref, {
-            code,
-            status: 'active',
-            createdAt: serverTimestamp(),
-            createdBy: createdByUid
-        });
-    }
-    await batch.commit();
+export const createInvitationCodes = async (count: number): Promise<string[]> => {
+    const create = getCallable<{ count: number }, { codes: string[] }>('createInvitationCodes');
+    const result = await create({ count });
+    return result.data.codes;
 };
 
 export const deleteInvitationCode = async (code: string) => {

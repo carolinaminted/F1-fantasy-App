@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { User, InvitationCode } from '../types.ts';
-import { getInvitationCodes, createInvitationCode, createBulkInvitationCodes, deleteInvitationCode, reserveInvitationCode, clearReservation } from '../services/firestoreService.ts';
+import { getInvitationCodes, createInvitationCodes, deleteInvitationCode, reserveInvitationCode, clearReservation } from '../services/firestoreService.ts';
 import { TicketIcon } from './icons/TicketIcon.tsx';
 import { CopyIcon } from './icons/CopyIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
@@ -78,11 +78,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
         if (!user) return;
         setIsCreating(true);
         try {
-            if (bulkAmount > 1) {
-                await createBulkInvitationCodes(user.id, bulkAmount);
-            } else {
-                await createInvitationCode(user.id);
-            }
+            await createInvitationCodes(bulkAmount);
             await loadCodes();
             setBulkAmount(1); // Reset
             showToast(`${bulkAmount} code(s) created successfully.`, 'success');
@@ -161,9 +157,12 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
         }
     };
 
+    // Held by an admin's label, or locked by a sign-up that asked for a verification code.
+    const isHeld = (c: InvitationCode) => c.status === 'reserved' || (c.status === 'active' && !!c.reservedFor);
+
     const stats = useMemo(() => {
         const used = codes.filter(c => c.status === 'used').length;
-        const reserved = codes.filter(c => c.status === 'active' && c.reservedFor).length;
+        const reserved = codes.filter(isHeld).length;
         const active = codes.filter(c => c.status === 'active' && !c.reservedFor).length;
         return { used, reserved, active };
     }, [codes]);
@@ -174,7 +173,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
             // "Reserved" is a real state the table has always shown but the filter never
             // offered, so reserved codes used to hide inside "active".
             if (filter === 'available') return code.status === 'active' && !code.reservedFor;
-            if (filter === 'reserved') return code.status === 'active' && !!code.reservedFor;
+            if (filter === 'reserved') return isHeld(code);
             if (filter === 'used') return code.status === 'used';
             return true;
         });
@@ -231,11 +230,12 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
             header: 'Status',
             align: 'center',
             render: code => {
+                const locked = code.status === 'reserved';
                 const reserved = code.status === 'active' && !!code.reservedFor;
                 return (
                     <Chip
-                        label={reserved ? 'Reserved' : code.status === 'used' ? 'Used' : 'Available'}
-                        tone={reserved ? 'warning' : code.status === 'used' ? 'neutral' : 'success'}
+                        label={locked ? 'Locked' : reserved ? 'Reserved' : code.status === 'used' ? 'Used' : 'Available'}
+                        tone={locked || reserved ? 'warning' : code.status === 'used' ? 'neutral' : 'success'}
                         size="xs"
                     />
                 );
@@ -262,6 +262,13 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                         <span className="block text-[10px] text-highlight-silver">
                             Joined {formatDateTimeEST(code.usedAt)}
                         </span>
+                    </div>
+                ) : code.reservedEmail ? (
+                    <div className="min-w-0">
+                        <span className="block truncate text-xs font-bold text-amber-400">
+                            {code.reservedEmail}
+                        </span>
+                        <span className="block text-[10px] text-highlight-silver">Signing up</span>
                     </div>
                 ) : code.reservedFor ? (
                     <div className="min-w-0">
