@@ -7,57 +7,70 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
+    // Authority is the custom claim set by setAdminRole ([SEC-01]). users/{uid}.isAdmin is only a
+    // display mirror and no rule reads it.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    // A login alone is not membership: a purged member's login, or one left by a failed
+    // registration, is still signed in.
+    function isMember() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
-      return isSignedIn() && (
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
-      );
+    // Mirrors services/validation.ts. Rules cannot split camel case, so "SysAdmin" passes here
+    // though the client refuses it.
+    function validDisplayName(v) {
+      return v is string && v.size() >= 3 && v.size() <= 20
+        && v.matches('^[a-zA-Z0-9 _.-]+$')
+        && !v.lower().matches('.*(fuck|shit|cunt|bitch|asshole|pussy|nigger|faggot|whore).*')
+        && !v.lower().matches('(.*[^a-z0-9])?(admin|administrator|mod|moderator|system|root|support|piss|dick|cock|slut)([^a-z0-9].*)?');
     }
 
-    function isValidUserUpdate(data) {
-      // Allow updates if:
-      // 1. Strings are within limits
-      // 2. Types are correct
-      return (
-        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 20)) &&
-        (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 50)) &&
-        (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 50)) &&
-        (!('email' in data) || (data.email is string))
-      );
+    function validRealName(v) {
+      return v is string && v.size() >= 1 && v.size() <= 50
+        && v.matches('^[a-zA-Z\\x{00C0}-\\x{00FF} \'.-]+$');
+    }
+
+    // affectedKeys, not changedKeys: changedKeys ignores a key being added, which is how a member
+    // could add isAdmin to their own profile ([SEC-02]).
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
 
     // --- User Profiles (Private PII) ---
     match /users/{userId} {
-      // CRITICAL: Only owner or admin can read full profile (email, dues status)
       allow read: if isOwner(userId) || isAdmin();
-      
-      // Creation validation
-      allow create: if isOwner(userId) 
-                    && isValidUserUpdate(request.resource.data);
 
-      // An update is allowed if:
-      // 1. The user is the owner AND they are NOT trying to change their dues status or admin status.
-      // 2. The data is valid (lengths/types).
-      // 3. The requester is an admin (can change anything).
-      allow update: if (isOwner(userId) 
-                        && !request.resource.data.diff(resource.data).changedKeys().hasAny(['duesPaidStatus', 'isAdmin'])
-                        && isValidUserUpdate(request.resource.data)
-                       ) || isAdmin();
-      
-      // Allow admins to delete users (e.g., via Database Manager)
+      // Until [SEC-03] is live the browser creates the profile at sign-up. Removed in phase B2.
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'firstName', 'lastName', 'duesPaidStatus', 'createdAt'])
+        && request.resource.data.duesPaidStatus == 'Unpaid'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && validDisplayName(request.resource.data.displayName)
+        && validRealName(request.resource.data.firstName)
+        && validRealName(request.resource.data.lastName);
+
+      allow update: if (isOwner(userId)
+          && changed().hasOnly(['displayName', 'firstName', 'lastName', 'dismissedAnnouncements'])
+          && (!('displayName' in changed()) || validDisplayName(request.resource.data.displayName))
+          && (!('firstName' in changed()) || validRealName(request.resource.data.firstName))
+          && (!('lastName' in changed()) || validRealName(request.resource.data.lastName))
+          && (!('dismissedAnnouncements' in changed()) || request.resource.data.dismissedAnnouncements is list))
+        || (isAdmin() && !changed().hasAny(['isAdmin', 'email', 'createdAt']));
+
       allow delete: if isAdmin();
 
       match /donations/{donationId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId)
-                      && request.resource.data.userId == userId
-                      && request.resource.data.createdAt == request.time;
-        allow update, delete: if false; 
+        allow write: if false;
       }
     }
 
