@@ -2,7 +2,7 @@ import { USAGE_LIMITS } from '../constants.ts';
 import { calculateUsageRollup } from './scoringService.ts';
 import type { ScoredEventIds } from './seasonConfig.ts';
 import {
-  Constructor, Driver, EntityClass, PickSelection,
+  type Constructor, type Driver, EntityClass, type PickSelection,
 } from '../types.ts';
 
 /**
