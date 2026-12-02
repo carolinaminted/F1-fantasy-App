@@ -17,6 +17,7 @@ const CALLABLES = Object.freeze([
   'sendAuthCode',
   'sendPasswordResetLink',
   'setAdminRole',
+  'submitPicks',
   'validateInvitationCode',
   'verifyAuthCode',
 ]);

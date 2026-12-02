@@ -28,6 +28,7 @@ const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
 const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
+const { submitPicks } = require("./submit-picks");
 
 // Run as a dedicated least-privilege account instead of the default compute service account,
 // which holds roles/editor. See runtime-service-account.js for which identity lands where.
@@ -178,7 +179,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
             if (data.count >= limit) {
                 // The raw header is logged so the trusted hop count in client-ip.js can be checked against real traffic.
                 logger.warn("rate_limited", { event: "rate_limited", operation, ip, xForwardedFor: request.rawRequest?.headers?.["x-forwarded-for"] ?? null });
-                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`);
+                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`, { reason: 'rate_limited' });
             }
             t.update(docRef, { count: data.count + 1 });
         }
@@ -273,6 +274,14 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
     });
     logger.info('admin_action', { event: 'admin_action', action: 'set_admin_role', uid: actor.uid, target: uid, admin: grant });
     return result;
+});
+
+// A member's own picks only: there is no on-behalf parameter and no admin lock bypass. Admins edit
+// another member's lineup from Admin > Users, which keeps its direct write and admin log.
+exports.submitPicks = onCall({ cors: true }, async (request) => {
+    const auth = guards.requireAuth(request);
+    await checkRateLimit(request, 'submit_picks', 30, 600);
+    return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue: admin.firestore.FieldValue });
 });
 
 exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
