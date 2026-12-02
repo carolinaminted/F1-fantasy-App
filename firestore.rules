@@ -48,15 +48,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
 
-      // Until [SEC-03] is live the browser creates the profile at sign-up. Removed in phase B2.
-      allow create: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'firstName', 'lastName', 'duesPaidStatus', 'createdAt'])
-        && request.resource.data.duesPaidStatus == 'Unpaid'
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time
-        && validDisplayName(request.resource.data.displayName)
-        && validRealName(request.resource.data.firstName)
-        && validRealName(request.resource.data.lastName);
+      // registerMember creates the profile ([SEC-03]).
+      allow create: if false;
 
       allow update: if (isOwner(userId)
           && changed().hasOnly(['displayName', 'firstName', 'lastName', 'dismissedAnnouncements'])
@@ -78,13 +71,8 @@ service cloud.firestore {
     match /public_users/{userId} {
       allow read: if isMember();
 
-      // Until [SEC-03] is live. Removed in phase B2, with the rank sentinel ([L-5]).
-      allow create: if isAdmin() || (isOwner(userId)
-        && request.resource.data.keys().hasOnly(['displayName', 'totalPoints', 'rank', 'breakdown'])
-        && request.resource.data.totalPoints == 0
-        && request.resource.data.rank == 999
-        && request.resource.data.breakdown is map
-        && validDisplayName(request.resource.data.displayName));
+      // registerMember creates the entry ([SEC-03]); the scorer owns points and rank.
+      allow create: if false;
 
       allow update: if isAdmin() || (isOwner(userId)
         && changed().hasOnly(['displayName', 'photoURL'])
@@ -97,8 +85,8 @@ service cloud.firestore {
     // --- User Picks ---
     match /userPicks/{userId} {
       allow read: if isMember();
-      // Until [C-1] is live members save their own picks directly. Admin-only in phase B2.
-      allow write: if isOwner(userId) || isAdmin();
+      // Members write through submitPicks ([C-1]); admins edit on a member's behalf directly.
+      allow write: if isAdmin();
     }
 
     // --- Global App State ---
@@ -176,14 +164,9 @@ service cloud.firestore {
 
     // --- Invitation Codes ---
     match /invitation_codes/{code} {
-      // Admins create codes in the browser until [SEC-03] moves that to a callable.
-      allow read, create, delete: if isAdmin();
-      // The member clause lets sign-up mark the code used; removed in phase B2.
-      allow update: if isAdmin() || (isSignedIn()
-        && resource.data.status in ['active', 'reserved']
-        && changed().hasOnly(['status', 'usedBy', 'usedByEmail', 'usedAt'])
-        && request.resource.data.status == 'used'
-        && request.resource.data.usedBy == request.auth.uid);
+      // createInvitationCodes and registerMember write codes ([SEC-03]); admins reserve, reissue and delete.
+      allow read, update, delete: if isAdmin();
+      allow create: if false;
     }
 
     // --- System Collections ---
