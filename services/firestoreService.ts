@@ -1,9 +1,8 @@
 
 import { db, auth } from './firebase.ts';
-import { doc, getDoc, setDoc, collection, getDocs, updateDoc, query, orderBy, addDoc, Timestamp, runTransaction, deleteDoc, writeBatch, serverTimestamp, where, limit, startAfter, QueryDocumentSnapshot, DocumentData, deleteField, onSnapshot, arrayUnion, getCountFromServer } from '@firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, updateDoc, query, orderBy, addDoc, Timestamp, deleteDoc, writeBatch, serverTimestamp, where, limit, startAfter, QueryDocumentSnapshot, DocumentData, deleteField, onSnapshot, arrayUnion, getCountFromServer } from '@firebase/firestore';
 import type { SeasonOps } from './seasonOps.ts';
 import { PickSelection, User, RaceResults, ScoringSettingsDoc, Driver, Constructor, EventSchedule, InvitationCode, AdminLogEntry, LeagueConfig, MaintenanceState, ResultsAnnouncementState, GeneralAnnouncementState, CancelledEventsState } from '../types.ts';
-import { User as FirebaseUser } from '@firebase/auth';
 import { LEAGUE_DUES_AMOUNT } from '../constants.ts';
 import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderboardSync } from './apiService.ts';
 import { getCallable } from './callableService.ts';
@@ -106,54 +105,6 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
     const snap = await getDoc(docRef);
     if (snap.exists()) return sanitizeUser(uid, snap.data());
     return null;
-};
-
-export const createUserProfileDocument = async (user: FirebaseUser, additionalData: any = {}) => {
-    if (!user) return;
-
-    // Destructure invitationCode OUT so it doesn't get spread into the user document
-    const { invitationCode, ...profileData } = additionalData;
-
-    await runTransaction(db, async (transaction) => {
-        const userRef = doc(db, 'users', user.uid);
-        const publicRef = doc(db, 'public_users', user.uid);
-
-        // Check if user already exists (idempotency guard)
-        const existingUser = await transaction.get(userRef);
-        if (existingUser.exists()) {
-            console.warn(`User document already exists for ${user.uid}, skipping creation.`);
-            return;
-        }
-
-        // ATOMIC WRITE 1: Create private user profile
-        transaction.set(userRef, {
-            displayName: profileData.displayName || user.displayName || 'New Team',
-            email: user.email,
-            firstName: profileData.firstName || '',
-            lastName: profileData.lastName || '',
-            duesPaidStatus: 'Unpaid',
-            createdAt: serverTimestamp(),
-        });
-
-        // ATOMIC WRITE 2: Create public profile for leaderboard
-        transaction.set(publicRef, {
-            displayName: profileData.displayName || user.displayName || 'New Team',
-            totalPoints: 0,
-            rank: 999,
-            breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 }
-        });
-
-        // ATOMIC WRITE 3: Mark invitation code as used
-        if (invitationCode) {
-            const inviteRef = doc(db, 'invitation_codes', invitationCode);
-            transaction.update(inviteRef, {
-                status: 'used',
-                usedBy: user.uid,
-                usedByEmail: user.email,
-                usedAt: serverTimestamp()
-            });
-        }
-    });
 };
 
 export const updateUserProfile = async (uid: string, data: Partial<User>) => {
