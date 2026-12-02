@@ -27,7 +27,8 @@ const requireAdmin = (request, action, logger) => {
  * from whatever name a browser chose to send. Shaped like the client's rows so the log viewer,
  * which orders by `timestamp`, shows both.
  */
-const logAdminActionServer = (db, FieldValue, auth, { action, changes }) => db.collection('admin_logs').add({
+const logAdminActionServer = (db, FieldValue, auth, { action, changes, ...fields }) => db.collection('admin_logs').add({
+  ...fields,
   adminId: auth.uid,
   adminName: auth.token?.name || auth.token?.email || auth.uid,
   action,
@@ -36,4 +37,19 @@ const logAdminActionServer = (db, FieldValue, auth, { action, changes }) => db.c
   timestamp: FieldValue.serverTimestamp(),
 });
 
-module.exports = { requireAuth, requireAdmin, logAdminActionServer };
+/**
+ * Every server-side admin action is recorded twice: an admin_logs row for the in-app viewer, and an
+ * `admin_action` structured log a log-based alert can key on ([SEC-10]). `fields` go to both.
+ */
+const auditAdminAction = async ({ db, FieldValue, logger }, auth, { action, changes, ...fields }) => {
+  logger.info('admin_action', { ...fields, event: 'admin_action', action, uid: auth.uid });
+  try {
+    await logAdminActionServer(db, FieldValue, auth, { action, changes, ...fields });
+  } catch (error) {
+    // The action has already taken effect. Throwing here would tell the admin it failed and invite
+    // a retry that runs it twice; the admin_action line above is still a record of it.
+    logger.error('admin_audit_write_failed', { event: 'admin_audit_write_failed', action, uid: auth.uid, error: error.message });
+  }
+};
+
+module.exports = { requireAuth, requireAdmin, logAdminActionServer, auditAdminAction };
