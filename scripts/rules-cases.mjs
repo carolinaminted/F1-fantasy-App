@@ -85,6 +85,7 @@ const reads = [
   ['season_archives: orphan login cannot read', 'orphan', 'get', 'season_archives/2026', null, {}, 'DENY'],
   ['season_archives: admin cannot write', 'admin', 'update', 'season_archives/2026', { a: 1 }, {}, 'DENY'],
   ['career_stats: member reads', 'member', 'get', 'career_stats/m2', null, {}, 'ALLOW'],
+  ['career_stats: orphan login cannot read', 'orphan', 'get', 'career_stats/m2', null, {}, 'DENY'],
   ['career_stats: admin cannot write', 'admin', 'update', 'career_stats/m2', { a: 1 }, {}, 'DENY'],
   ['career_stats: admin deletes', 'admin', 'delete', 'career_stats/m2', null, {}, 'ALLOW'],
   ['season_ops: member cannot read', 'member', 'get', 'season_ops/2026', null, {}, 'DENY'],
@@ -105,6 +106,7 @@ const usedBy = (uid, email) => ({ status: 'used', usedBy: uid, usedByEmail: emai
 
 const sweep = [
   ['dues: member logs own payment', 'member', 'create', 'dues_payments/p1', dues(), null, 'ALLOW'],
+  ['dues: orphan login cannot log a payment', 'orphan', 'create', 'dues_payments/p1', dues({ uid: 'o1', userEmail: 'orphan@example.com' }), null, 'DENY'],
   ['dues: payment for another uid refused', 'member', 'create', 'dues_payments/p1', dues({ uid: 'm2' }), null, 'DENY'],
   ['dues: payment with another email refused', 'member', 'create', 'dues_payments/p1', dues({ userEmail: 'x@example.com' }), null, 'DENY'],
   ['dues: amount 0 refused', 'member', 'create', 'dues_payments/p1', dues({ amount: 0 }), null, 'DENY'],

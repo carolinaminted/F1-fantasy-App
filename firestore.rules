@@ -9,7 +9,8 @@ service cloud.firestore {
     }
 
     // Authority is the custom claim set by setAdminRole ([SEC-01]). users/{uid}.isAdmin is only a
-    // display mirror and no rule reads it.
+    // display mirror and no rule reads it. .get() because setAdminRole deletes the claim on revoke,
+    // so a non-admin token carries no admin key and a bare .admin would error.
     function isAdmin() {
       return isSignedIn() && request.auth.token.get('admin', false) == true;
     }
@@ -135,8 +136,8 @@ service cloud.firestore {
     // --- Dues Payments ---
     match /dues_payments/{paymentId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      // Exactly what logDuesPaymentInitiation writes; the memo is 37 characters plus the email.
-      allow create: if isSignedIn()
+      // Exactly what logDuesPaymentInitiation writes; the memo is 36 characters plus the email.
+      allow create: if isMember()
         && request.resource.data.keys().hasOnly(['uid', 'userEmail', 'amount', 'season', 'memo', 'status', 'timestamp'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.userEmail == request.auth.token.email
