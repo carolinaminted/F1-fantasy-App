@@ -45,4 +45,49 @@ const users = [
   ['donations: owner cannot create', 'member', 'create', 'users/m1/donations/d1', { userId: 'm1', createdAt: NOW }, null, 'DENY'],
 ];
 
-export default [...users];
+const pub = (o = {}) => ({
+  displayName: 'Lights_Out', totalPoints: 0, rank: 999,
+  breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 }, ...o,
+});
+const picks = { bahrain: { gp: ['d1'], quali: ['d2'] } };
+
+const reads = [
+  ['public_users: member reads the leaderboard', 'member', 'get', 'public_users/m2', null, pub(), 'ALLOW'],
+  ['public_users: anon cannot read', 'anon', 'get', 'public_users/m2', null, pub(), 'DENY'],
+  ['public_users: orphan login cannot read', 'orphan', 'get', 'public_users/m2', null, pub(), 'DENY'],
+  ['public_users: owner creates a zeroed entry', 'member', 'create', 'public_users/m1', pub(), null, 'ALLOW'],
+  ['public_users: owner creates with points refused', 'member', 'create', 'public_users/m1', pub({ totalPoints: 500 }), null, 'DENY'],
+  ['public_users: owner creates ranked first refused', 'member', 'create', 'public_users/m1', pub({ rank: 1 }), null, 'DENY'],
+  ['public_users: owner creates with an extra key refused', 'member', 'create', 'public_users/m1', pub({ isAdmin: true }), null, 'DENY'],
+  ['public_users: owner renames', 'member', 'update', 'public_users/m1', pub({ displayName: 'New_Name', totalPoints: 120, rank: 3 }), pub({ totalPoints: 120, rank: 3 }), 'ALLOW'],
+  ['public_users: owner sets a photo', 'member', 'update', 'public_users/m1', pub({ photoURL: 'https://example.com/a.png' }), pub(), 'ALLOW'],
+  ['public_users: owner sets own points refused', 'member', 'update', 'public_users/m1', pub({ totalPoints: 9999 }), pub(), 'DENY'],
+  ['public_users: owner adds an unknown key refused', 'member', 'update', 'public_users/m1', pub({ isAdmin: true }), pub(), 'DENY'],
+  ['public_users: owner renames to a restricted name refused', 'member', 'update', 'public_users/m1', pub({ displayName: 'Admin' }), pub(), 'DENY'],
+  ['public_users: member updates another entry refused', 'member', 'update', 'public_users/m2', pub({ displayName: 'New_Name' }), pub(), 'DENY'],
+  ['public_users: admin sets points', 'admin', 'update', 'public_users/m1', pub({ totalPoints: 50 }), pub(), 'ALLOW'],
+  ['userPicks: member reads rival picks', 'member', 'get', 'userPicks/m2', null, picks, 'ALLOW'],
+  ['userPicks: anon cannot read', 'anon', 'get', 'userPicks/m2', null, picks, 'DENY'],
+  ['userPicks: orphan login cannot read', 'orphan', 'get', 'userPicks/m2', null, picks, 'DENY'],
+  ['userPicks: owner writes own picks (until B2)', 'member', 'update', 'userPicks/m1', picks, {}, 'ALLOW'],
+  ['userPicks: member writes another member picks refused', 'member', 'update', 'userPicks/m2', picks, {}, 'DENY'],
+  ['userPicks: admin writes picks on behalf', 'admin', 'update', 'userPicks/m1', picks, {}, 'ALLOW'],
+  ['app_state: member reads entities', 'member', 'get', 'app_state/entities', null, {}, 'ALLOW'],
+  ['app_state: orphan login cannot read entities', 'orphan', 'get', 'app_state/entities', null, {}, 'DENY'],
+  ['app_state: anon reads maintenance', 'anon', 'get', 'app_state/maintenance', null, {}, 'ALLOW'],
+  ['app_state: member cannot write results', 'member', 'update', 'app_state/race_results', { x: 1 }, {}, 'DENY'],
+  ['app_state: admin writes results', 'admin', 'update', 'app_state/race_results', { x: 1 }, {}, 'ALLOW'],
+  ['season_config: member reads', 'member', 'get', 'season_config/current', null, {}, 'ALLOW'],
+  ['season_config: orphan login cannot read', 'orphan', 'get', 'season_config/current', null, {}, 'DENY'],
+  ['season_config: admin cannot write', 'admin', 'update', 'season_config/current', { a: 1 }, {}, 'DENY'],
+  ['season_archives: member reads a nested document', 'member', 'get', 'season_archives/2026/standings/m1', null, {}, 'ALLOW'],
+  ['season_archives: orphan login cannot read', 'orphan', 'get', 'season_archives/2026', null, {}, 'DENY'],
+  ['season_archives: admin cannot write', 'admin', 'update', 'season_archives/2026', { a: 1 }, {}, 'DENY'],
+  ['career_stats: member reads', 'member', 'get', 'career_stats/m2', null, {}, 'ALLOW'],
+  ['career_stats: admin cannot write', 'admin', 'update', 'career_stats/m2', { a: 1 }, {}, 'DENY'],
+  ['career_stats: admin deletes', 'admin', 'delete', 'career_stats/m2', null, {}, 'ALLOW'],
+  ['season_ops: member cannot read', 'member', 'get', 'season_ops/2026', null, {}, 'DENY'],
+  ['season_ops: admin reads', 'admin', 'get', 'season_ops/2026', null, {}, 'ALLOW'],
+];
+
+export default [...users, ...reads];
