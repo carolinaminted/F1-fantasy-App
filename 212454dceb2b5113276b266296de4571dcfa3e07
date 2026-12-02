@@ -1,3 +1,5 @@
 local-verified: 2026-11-19T02:10:21Z by carolinaminted@gmail.com
 
 staging-verified: 2026-11-26T16:26:57Z by carolinaminted@gmail.com revision=lights-out-league-staging-00050-kd8 digest=sha256:cd5e7eda7e9e1dc7715cd9baff25a439f183b8caa70291a27f404cf669df91f0
+
+portal-deployed: 2026-12-02T00:34:38Z by carolinaminted@gmail.com project=lights-out-league-prod functions=concludeSeason,archiveSeason,backupLeague,startNewSeason,openSeason,manualLeaderboardSync,validateInvitationCode,verifyAuthCode,sendPasswordResetLink,sendAuthCode runtime=nodejs22
