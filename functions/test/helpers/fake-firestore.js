@@ -24,7 +24,7 @@ const fakeFirestore = (seed = {}) => {
       docs.set(path, opts?.merge ? { ...(docs.get(path) || {}), ...clone(data) } : clone(data));
     },
     create: async (data) => {
-      if (docs.has(path)) throw new Error(`create of existing doc ${path}`);
+      if (docs.has(path)) throw Object.assign(new Error(`create of existing doc ${path}`), { code: 6 });
       docs.set(path, clone(data));
     },
     update: async (data) => {
