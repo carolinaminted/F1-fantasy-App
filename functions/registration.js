@@ -35,7 +35,7 @@ const registerMember = async ({ db, auth, FieldValue, logger }, data, nowMs) => 
   const verificationRef = db.doc(`email_verifications/${email}`);
   const inviteRef = db.doc(`invitation_codes/${invitationCode}`);
   const [verification, invite] = await Promise.all([verificationRef.get(), inviteRef.get()]);
-  if (!isVerifiedForRegistration(dataOf(verification), nowMs)) throw new HttpsError('failed-precondition', EXPIRED_MESSAGE);
+  if (!isVerifiedForRegistration(dataOf(verification), data?.verificationToken, nowMs)) throw new HttpsError('failed-precondition', EXPIRED_MESSAGE);
   if (!isReservedFor(dataOf(invite), email)) throw inviteError();
 
   let uid;

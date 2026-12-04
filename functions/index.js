@@ -22,7 +22,7 @@ const { backupLeague } = require("./season-ops/backup");
 const { resolveBackupBucket } = require("./backup-buckets");
 const { LONG_RUNNING } = require("./deploy-targets");
 const { openSeason } = require("./season-ops/open");
-const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS } = require("./auth-code");
+const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS, newVerificationToken } = require("./auth-code");
 const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
@@ -482,6 +482,7 @@ exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
     await checkRateLimit(request, 'verify_auth_code', 10, 600);
 
     const docRef = db.collection("email_verifications").doc(email);
+    const { token, tokenHash } = newVerificationToken();
     // Transactional so parallel guesses cannot all read the same failure count and slip past the cap.
     const result = await db.runTransaction(async (t) => {
         const doc = await t.get(docRef);
@@ -493,14 +494,17 @@ exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
                 verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
                 expiresAt: Date.now() + REGISTRATION_WINDOW_MS,
                 failedAttempts: 0,
+                tokenHash,
             });
         }
+        // A re-entered code moves registration to the browser that entered it last.
+        if (outcome.action === 'reissue') t.update(docRef, { tokenHash });
         if (outcome.action === 'increment') t.update(docRef, { failedAttempts: outcome.failedAttempts });
         return outcome;
     });
 
     if (!result.valid) return { valid: false, message: result.message };
-    return { valid: true };
+    return { valid: true, verificationToken: token };
 });
 
 exports.validateInvitationCode = onCall({ cors: true }, async (request) => {

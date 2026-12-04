@@ -56,14 +56,23 @@ anything invitation- or code-related, so a caller cannot tell "does not exist" f
 `functions/auth-code.js` `evaluateCodeAttempt` changes:
 
 - Match → `{ valid: true, action: 'verify' }`; the caller writes `verified: true`,
-  `verifiedAt: serverTimestamp()`, `expiresAt: now + 30 min` (the registration window) and clears
-  `failedAttempts`.
-- Record already `verified` and unexpired → `{ valid: true, action: 'none' }` (a repeat check,
-  e.g. after a double tap).
+  `verifiedAt: serverTimestamp()`, `expiresAt: now + 30 min` (the registration window), clears
+  `failedAttempts` and stores `tokenHash` (see below).
+- Record already `verified`, unexpired, right code → `{ valid: true, action: 'reissue' }` (a repeat
+  check, e.g. after a double tap): a fresh `tokenHash` replaces the old one; the window is not
+  extended.
 - Expired (verified or not) → delete, `Code expired`.
-- Wrong code → unchanged: increment, delete at `MAX_FAILED_ATTEMPTS` (5).
+- Wrong code, verified or not → increment, delete at `MAX_FAILED_ATTEMPTS` (5). A verified record
+  counts misses too, because each right code mints a token.
 
-### `registerMember` (new) `{email, invitationCode, password, firstName, lastName, displayName}`
+**Verification token** (user decision, 2026-12-04). Without it, anyone holding the invite code and
+the email could call `registerMember` during the 30-minute window and set the password. On
+`verify` and `reissue`, `verifyAuthCode` mints 128 random bits, stores only their SHA-256 as
+`tokenHash` on the record, and returns the token as `{ valid: true, verificationToken }`. The
+sign-up form keeps it in memory and sends it to `registerMember`, which compares hashes with
+`crypto.timingSafeEqual`. The 6-digit code is not re-checked at registration.
+
+### `registerMember` (new) `{email, invitationCode, password, firstName, lastName, displayName, verificationToken}`
 
 Unauthenticated. Own rate-limit bucket `register_member`, 5 per 600 s per IP.
 
@@ -78,7 +87,8 @@ Unauthenticated. Own rate-limit bucket `register_member`, 5 per 600 s per IP.
    The lists and regexes are copied, not shared (the client is TypeScript under Vite, functions are
    CommonJS); a test asserts the server copy rejects the same sample names the client rejects.
    Failure → `invalid-argument` naming the field. Store the trimmed values.
-2. **Check** (reads): `email_verifications/{email}` is `verified` and unexpired, else
+2. **Check** (reads): `email_verifications/{email}` is `verified`, unexpired and its `tokenHash`
+   matches `verificationToken`, else
    `failed-precondition` "Your verification expired. Request a new code."; the invite is `reserved`
    with `reservedEmail === email`, else the generic invitation error.
 3. **Create** `admin.auth().createUser({ email, password, displayName, emailVerified: true })`.

@@ -4,8 +4,10 @@ const { fakeFirestore } = require('./helpers/fake-firestore');
 const {
   claimInviteForEmail, registerMember, EXPIRED_MESSAGE, ALREADY_REGISTERED_MESSAGE,
 } = require('../registration');
+const { newVerificationToken } = require('../auth-code');
 
 const NOW = 1_000_000;
+const { token: TOKEN, tokenHash: TOKEN_HASH } = newVerificationToken();
 const EMAIL = 'max@example.com';
 const CODE = 'LOL-AB12-CD34';
 const FieldValue = { serverTimestamp: () => 'TS' };
@@ -38,14 +40,14 @@ const fakeAuth = ({ existing = [], onCreate, failDelete = false } = {}) => {
 };
 
 const seeded = (overrides = {}) => fakeFirestore({
-  [`email_verifications/${EMAIL}`]: { code: '123456', email: EMAIL, verified: true, expiresAt: NOW + 60_000 },
+  [`email_verifications/${EMAIL}`]: { code: '123456', email: EMAIL, verified: true, expiresAt: NOW + 60_000, tokenHash: TOKEN_HASH },
   [`invitation_codes/${CODE}`]: { code: CODE, status: 'reserved', reservedEmail: EMAIL },
   ...overrides,
 });
 
 const form = (overrides = {}) => ({
   email: EMAIL, invitationCode: CODE, password: 'secret1',
-  firstName: ' Max ', lastName: 'Verstappen', displayName: 'Lights_Out', ...overrides,
+  firstName: ' Max ', lastName: 'Verstappen', displayName: 'Lights_Out', verificationToken: TOKEN, ...overrides,
 });
 
 // --- claimInviteForEmail ---
@@ -113,6 +115,17 @@ test('refuses an unverified or expired email', async () => {
     await assert.rejects(registerMember({ db, auth, FieldValue, logger: fakeLogger() }, form(), NOW),
       (error) => error.code === 'failed-precondition' && error.message === EXPIRED_MESSAGE);
     assert.equal(auth.calls.created.length, 0);
+  }
+});
+
+test('refuses a verified email without the token from the verifying browser', async () => {
+  for (const verificationToken of [undefined, '', newVerificationToken().token]) {
+    const db = seeded();
+    const auth = fakeAuth();
+    await assert.rejects(registerMember({ db, auth, FieldValue, logger: fakeLogger() }, form({ verificationToken }), NOW),
+      (error) => error.code === 'failed-precondition' && error.message === EXPIRED_MESSAGE);
+    assert.equal(auth.calls.created.length, 0);
+    assert.equal(db.docs.get(`invitation_codes/${CODE}`).status, 'reserved');
   }
 });
 

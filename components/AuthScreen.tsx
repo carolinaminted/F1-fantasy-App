@@ -32,7 +32,8 @@ const AuthScreen: React.FC = () => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [codeInput, setCodeInput] = useState('');
-  
+  const [verificationToken, setVerificationToken] = useState('');
+
   // UI State
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +83,7 @@ const AuthScreen: React.FC = () => {
       setIsResetting(false);
       setSignupStep('invitation');
       setCodeInput('');
+      setVerificationToken('');
       setResetAttempts(0);
       setPassword('');
       setConfirmPassword('');
@@ -198,9 +200,10 @@ const AuthScreen: React.FC = () => {
         try {
             const verifyAuthCode = getCallable('verifyAuthCode');
             const result = await verifyAuthCode({ email, code: codeInput });
-            const data = result.data as { valid?: boolean; message?: string };
-            
+            const data = result.data as { valid?: boolean; message?: string; verificationToken?: string };
+
             if (data.valid) {
+                 setVerificationToken(data.verificationToken || '');
                  setSignupStep('details');
             } else {
                 setError(data.message || "Invalid code. Please try again.");
@@ -245,6 +248,7 @@ const AuthScreen: React.FC = () => {
               firstName: cleanFirstName,
               lastName: cleanLastName,
               displayName: cleanDisplayName,
+              verificationToken,
           });
       } catch (error: any) {
           console.error(error);
