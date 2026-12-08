@@ -3,3 +3,5 @@ local-verified: 2026-12-08T00:16:16Z by carolinaminted@gmail.com
 staging-verified: 2026-12-08T00:16:19Z by carolinaminted@gmail.com revision=lights-out-league-staging-00051-j4p digest=sha256:1640a341a254c0247b1f1844ff92e6737d5ff165568aa0b2685335398e2eb3b5
 
 candidate-verified: 2026-12-08T00:22:49Z by carolinaminted@gmail.com
+
+promoted: 2026-12-08T00:23:06Z by carolinaminted@gmail.com from=lights-out-league-web-00017-dup to=lights-out-league-web-00019-qik mode=production
