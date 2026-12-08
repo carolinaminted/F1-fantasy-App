@@ -36,6 +36,8 @@ interface DashboardProps {
   leaderboardCache?: LeaderboardCache | null;
   /** True while the sign-in overlay still covers the page. */
   introPlaying?: boolean;
+  /** Claims the champion confetti a real sign-in is owed. */
+  takeCelebration: () => boolean;
 }
 
 const isPicksComplete = (p?: PickSelection) =>
@@ -53,7 +55,7 @@ const hasAnyResult = (r?: RaceResults[string]) =>
  */
 const Dashboard: React.FC<DashboardProps> = ({
   user, setActivePage, raceResults = {}, pointsSystem, allDrivers = [], allConstructors = [],
-  events, schedulesLoaded, cancelledEventIds, seasonPicks = {}, leaderboardCache, introPlaying = false,
+  events, schedulesLoaded, cancelledEventIds, seasonPicks = {}, leaderboardCache, introPlaying = false, takeCelebration,
 }) => {
   const egg = useRaceStartEasterEgg();
   const scoredEventIds = useScoredEventIds();
@@ -116,7 +118,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       {/* ---- Next race ---------------------------------------------------------- */}
       <div className="pt-4 md:pt-6">
         {seasonOver ? (
-          <ChampionHero label={label} finalPodium={finalPodium} p22Award={p22Award} holdConfetti={introPlaying} onViewStandings={() => setActivePage('leaderboard')}
+          <ChampionHero label={label} finalPodium={finalPodium} p22Award={p22Award} holdConfetti={introPlaying} takeCelebration={takeCelebration} onViewStandings={() => setActivePage('leaderboard')}
             onOpenHallOfFame={status === 'archived'
               ? () => setActivePage('leaderboard', { search: `view=hall&season=${seasonId}` })
               : undefined} />
