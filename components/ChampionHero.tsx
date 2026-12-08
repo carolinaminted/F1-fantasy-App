@@ -4,6 +4,7 @@ import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
 import type { PodiumEntry, P22AwardEntry } from '../services/seasonConfig.ts';
+import { celebrate } from '../services/championCelebration.ts';
 
 /** Podium inks, exactly as RaceChart (LeaderboardPage.tsx) colours P1–P3. */
 const RANK_TEXT: Record<number, string> = { 1: 'text-yellow-400', 2: 'text-gray-300', 3: 'text-orange-400' };
@@ -49,42 +50,40 @@ interface ChampionHeroProps {
   onOpenHallOfFame?: () => void;
   /** True while the sign-in overlay covers the page: the confetti canvas sits above it. */
   holdConfetti?: boolean;
+  /** Claims the confetti a real sign-in is owed; a restored session is owed none. */
+  takeCelebration: () => boolean;
 }
 
-const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Award, onViewStandings, onOpenHallOfFame, holdConfetti = false }) => {
+const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Award, onViewStandings, onOpenHallOfFame, holdConfetti = false, takeCelebration }) => {
   const champions = finalPodium.filter((p) => p.finalRank === 1);
   const stepRefs = useRef<Partial<Record<number, HTMLDivElement | null>>>({});
   // A stable key, so a fresh config snapshot mid-celebration cannot cancel the later bursts.
   const filledSteps = [1, 2, 3].filter((place) => finalPodium.some((p) => p.finalRank === place)).join(',');
   const year = label.match(/^\d{4}/)?.[0];
 
-  // A celebration, not a notification: once per browser session per season, and never for
+  // A celebration, not a notification: once per real sign-in, on the podium, and never for
   // anyone who has asked for reduced motion.
   useEffect(() => {
     if (champions.length === 0 || holdConfetti) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const key = `lol_champion_confetti_${label}`;
-    try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
-    } catch { /* storage unavailable: celebrate anyway */ }
-    const timers: number[] = [];
-    import('canvas-confetti').then(({ default: confetti }) => {
+    const steps = filledSteps.split(',');
+    return celebrate({
+      load: () => import('canvas-confetti').then((m) => m.default),
+      take: takeCelebration,
       // Each burst comes from the top of its own pedestal. An empty step (no P3 in a two-member
       // league, P2 under a tie for first) gets no burst.
-      for (const { place, delay, ...burst } of BURSTS) {
-        if (!filledSteps.split(',').includes(String(place))) continue;
-        timers.push(window.setTimeout(() => {
+      bursts: BURSTS.filter(({ place }) => steps.includes(String(place))).map(({ place, delay, ...burst }) => ({
+        delay,
+        fire: (confetti) => {
           const rect = stepRefs.current[place]?.getBoundingClientRect();
           const origin = rect
             ? { x: (rect.left + rect.width / 2) / window.innerWidth, y: rect.top / window.innerHeight }
             : { x: 0.5, y: 0.4 };
           confetti({ ...burst, colors: [...burst.colors], origin, zIndex: 10000 });
-        }, delay));
-      }
-    }).catch(() => { /* confetti is a nicety, not a requirement */ });
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [label, champions.length, holdConfetti, filledSteps]);
+        },
+      })),
+    });
+  }, [champions.length, holdConfetti, filledSteps, takeCelebration]);
 
   if (champions.length === 0) {
     return (

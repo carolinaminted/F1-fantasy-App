@@ -327,6 +327,13 @@ const App: React.FC = () => {
    * already reads 'signed-in', so it does not celebrate again.
    */
   const prevAuthRef = useRef<'pending' | 'signed-out' | 'signed-in'>('pending');
+  // The champion confetti a real sign-in is owed. A ref, so claiming it re-renders nothing.
+  const celebrationOwedRef = useRef(false);
+  const takeCelebration = useCallback(() => {
+      const owed = celebrationOwedRef.current;
+      celebrationOwedRef.current = false;
+      return owed;
+  }, []);
 
   // Implement Session Security
   const onSessionExpired = useCallback(() => {
@@ -484,6 +491,7 @@ const App: React.FC = () => {
         if (isFreshSignIn) {
             setTransitionVariant(Math.floor(Math.random() * 3) + 1); // Randomize Variant 1-3
             setIsTransitioning(true);
+            celebrationOwedRef.current = true;
         }
         setIsLoading(true);
         // Before the profile arrives, so the league cache fetch runs alongside it.
@@ -652,6 +660,7 @@ const App: React.FC = () => {
 
       } else {
         prevAuthRef.current = 'signed-out';
+        celebrationOwedRef.current = false;
         setUser(null);
         setSeasonPicks({});
         setRaceResults({});
@@ -790,7 +799,7 @@ const App: React.FC = () => {
             cancelledEventIds={cancelledEventIds}
             seasonPicks={seasonPicks}
             leaderboardCache={leaderboardCache}
-            introPlaying={isTransitioning}
+            introPlaying={isTransitioning} takeCelebration={takeCelebration}
         />;
       case 'race':
         return <RacePage
@@ -829,7 +838,7 @@ const App: React.FC = () => {
         return null;
       case 'admin':
         if (!isUserAdmin(user)) {
-            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
         }
         switch (adminSubPage) {
             case 'dashboard':
@@ -869,7 +878,7 @@ const App: React.FC = () => {
                 return <AdminPage setAdminSubPage={setAdminSubPage} user={user} events={mergedEvents} raceResults={raceResults} cancelledEventIds={cancelledEventIds} maintenanceOn={!!maintenance?.enabled} />;
         }
       default:
-        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
     }
   };
   
