@@ -23,21 +23,21 @@ domain. Do not read anything below as "pending".
 mutate `formula-fantasy-1` or `lights-out-league-prod` — Firestore writes, Functions deploys,
 domain or DNS changes, IAM edits, traffic shifts — without explicit per-action approval.
 
-**Current production and its rollback handles (as of the 2026-12-01 release, `212454d`):**
+**Current production and its rollback handles (as of the 2026-12-07 web-only release, `f2f4d44`):**
 
-- Web: `lights-out-league-web-00017-dup` (commit `212454d`) serves members. Rollback is
-  `lights-out-league-web-00015-wul` (commit `1c32b0a`), still warm.
-- Portal: all 10 callables deployed from `212454d` — the 5 originals on `-00006`, the 5 season
-  callables on `-00003`. The pre-deploy revisions (`-00005` and `-00001`) and the `update-traffic`
+- Web: `lights-out-league-web-00019-qik` (commit `f2f4d44`, promoted 2026-12-08T00:23Z) serves
+  members. Rollback is `lights-out-league-web-00017-dup` (commit `212454d`), still warm.
+- Portal: still on `212454d` (not part of the 2026-12-07 release). All 10 callables — the 5
+  originals on `-00006`, the 5 season callables on `-00003`. The pre-deploy revisions (`-00005` and `-00001`) and the `update-traffic`
   lines to restore them are in `.backups/portal-revisions-2026-12-02T00-25-54Z.txt`.
-- Data plane: still on `1c32b0a` (not part of the 2026-12-01 release). Rollback is
+- Data plane: still on `1c32b0a` (not part of either December release). Rollback is
   `./deploy-data-plane.sh --rollback-to 6319050`, run from `prod`. It deploys an earlier prod commit
   that already carries a `data-plane-deployed` note.
 - Rules: still on `1c32b0a`. `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules`
   is the ruleset production served before the season rules. `deploy-prod-rules.sh` prints the
   restore commands.
 - Data: the managed export `gs://formula-fantasy-1-season-backups/season-2026/manual-2026-12-02T00-18-49Z`
-  (full database, 524 docs, taken minutes before the release, Qatar scored; restore with
+  (full database, 524 docs, taken minutes before the 2026-12-01 release, Qatar scored; restore with
   `gcloud firestore import`).
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
@@ -411,7 +411,8 @@ hosts the five season callables. No lifecycle step has run in production yet. Re
   schedule paste, Open season. `[ROLL-19]` Hall of Fame v2 ships with it; only its champion-hero part
   is live.
 - **Code freeze from Nov 20 until `[ROLL-06]`.** The 2026-12-01 release (`[ROLL-20]`, `[PROD-09]`,
-  `[PROD-10]`) was the agreed exception.
+  `[PROD-10]`) was the agreed exception; the 2026-12-07 web-only release of `[ROLL-24]` (the
+  champion confetti fix) was a second.
 - **Production no longer serves Survival rules.** The 2026-11-12 rules deploy removed the
   `survival_picks` and `survival_standings` rules, which existed only in the live ruleset. The data
   is untouched. Podium Survival (parked for 2027) must bring its own rules.
