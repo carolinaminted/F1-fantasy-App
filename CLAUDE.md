@@ -23,23 +23,26 @@ domain. Do not read anything below as "pending".
 mutate `formula-fantasy-1` or `lights-out-league-prod` — Firestore writes, Functions deploys,
 domain or DNS changes, IAM edits, traffic shifts — without explicit per-action approval.
 
-**Current production and its rollback handles (as of the 2026-12-07 web-only release, `f2f4d44`):**
+**Current production and its rollback handles (as of the 2026-12-09 release, `5234ba9`):**
 
-- Web: `lights-out-league-web-00019-qik` (commit `f2f4d44`, promoted 2026-12-08T00:23Z) serves
-  members. Rollback is `lights-out-league-web-00017-dup` (commit `212454d`), still warm.
-- Portal: still on `212454d` (not part of the 2026-12-07 release). All 10 callables — the 5
-  originals on `-00006`, the 5 season callables on `-00003`. The pre-deploy revisions (`-00005` and `-00001`) and the `update-traffic`
-  lines to restore them are in `.backups/portal-revisions-2026-12-02T00-25-54Z.txt`.
-- Data plane: still on `1c32b0a` (not part of either December release). Rollback is
-  `./deploy-data-plane.sh --rollback-to 6319050`, run from `prod`. It deploys an earlier prod commit
+- Web: `lights-out-league-web-00021-cit` (commit `5234ba9`, promoted 2026-12-09T03:33Z) serves
+  members. Rollback is `lights-out-league-web-00019-qik` (commit `f2f4d44`), still warm.
+- Portal: on `5234ba9` since 2026-12-09T03:24Z. All 10 callables: the 5 originals on `-00007`, the
+  5 season callables on `-00004`. The pre-deploy revisions (`-00006` and `-00003`) and the
+  `update-traffic` lines to restore them are in `.backups/portal-revisions-2026-12-09T03-16-09Z.txt`.
+- Data plane: on `5234ba9` since 2026-12-09T03:26Z. Rollback is
+  `./deploy-data-plane.sh --rollback-to 1c32b0a`, run from `prod`. It deploys an earlier prod commit
   that already carries a `data-plane-deployed` note.
-- Rules: still on `1c32b0a`. `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules`
-  is the ruleset production served before the season rules. `deploy-prod-rules.sh` prints the
-  restore commands.
+- Rules: still on `1c32b0a`; the 2026-12-09 release changed no rules, and its dry-run confirmed
+  production serves the committed file exactly.
+  `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset production
+  served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
 - Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T01:57:43.332Z`
   (full database, 664 docs, taken after the 2026 season was archived, final standings; restore with
   `gcloud firestore import`). `manual-2026-12-02T00-18-49Z` in the same folder (524 docs) is the last
   export from before Abu Dhabi.
+  The backup predates the 2026-12-09 release, so it lacks `app_state/pick_trends`. That document is
+  derived: Recalculate scores on the Admin page rebuilds it.
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -323,8 +326,10 @@ who signs `local-verified`; a PASS is never a gate.
   `portal-rollback.sh`, `rotate-staging-email-secret.sh`, and `bundle-audit.sh`. The prod-staging pair was deleted 2026-09-29.
 
 **The scoring engine is implemented twice** — `services/scoringService.ts` (client) and
-`functions/index.js` (server) implement the same math independently. A scoring rule change must
-land in both or the two will disagree. See `SCORING_AUDIT_LOGIC.md`.
+`functions/scoring.js` (server, moved out of `functions/index.js` in the 2026-12-09 release)
+implement the same math independently. A scoring rule change must land in both or the two will
+disagree; `services/scoringParity.test.ts` holds them to identical results. See
+`SCORING_AUDIT_LOGIC.md`.
 
 **The season lives in Firestore, not in code.** `season_config/current` holds the active season id,
 label, lifecycle status (`active` → `concluded` → `archived` → `setup` → `active`) and
@@ -415,12 +420,21 @@ newer than the archive, so Start new season is the next lifecycle step. Records:
   re-run, and a backup must follow it. Conclude cannot re-run, so `season_config/current.finalPodium`
   (the Home banner) keeps the points Conclude stored.
 - **`[ROLL-07]` 2027 start, Jan–Feb.** Start new season, `seed-season.js --calendar-only`, the
-  schedule paste, Open season. `[ROLL-19]` Hall of Fame v2 ships with it; only its champion-hero part
-  is live. The `[ROLL-21]`, `[ROLL-22]` and `[ROLL-23]` fixes must ship before it.
+  schedule paste, Open season. The `[ROLL-21]`, `[ROLL-22]` and `[ROLL-23]` fixes must ship before it.
+- **`[ROLL-19]` Hall of Fame v2 is live** (web, portal and data plane from `5234ba9`, 2026-12-09),
+  shipped ahead of `[ROLL-07]`. Still to run: Archive on 2026 again, then Take backup, to backfill
+  `p22Award` and `p22Awards` into the archive and `career_stats`. It will be the first run of the
+  changed Archive code against a real Firestore.
+- **Pick trends are live** (`[H-3]`, `5234ba9`). The server writes `app_state/pick_trends` on every
+  scoring run and the Popular view reads it. Recalculate scores created it in production on
+  2026-12-09.
 - **The code freeze (Nov 20 until `[ROLL-06]`) is over.** The parked post-season branches can merge
   into `staging` again.
 - **Production no longer serves Survival rules.** The 2026-11-12 rules deploy removed the
   `survival_picks` and `survival_standings` rules, which existed only in the live ruleset. The data
   is untouched. Podium Survival (parked for 2027) must bring its own rules.
 - **Firing the results trigger on purpose** (the post-deploy check in `deploy-data-plane.sh`): use
-  Delete results on a race with no results. The results form refuses partial saves.
+  Delete results on a race with no results. The results form refuses partial saves. Once a season is
+  complete no such race exists, and Delete results on a scored race erases real results: skip the
+  step. That was the case on 2026-12-09, so the triggers deployed from `5234ba9` had not fired when
+  this was written.
