@@ -3,3 +3,5 @@ local-verified: 2026-12-09T02:39:51Z by carolinaminted@gmail.com
 staging-verified: 2026-12-09T02:48:59Z by carolinaminted@gmail.com revision=lights-out-league-staging-00053-npw digest=sha256:5319b3ec856bfef2da46a67c378b17beb3082d44f2897247ba3d71f505f34dd3
 
 portal-deployed: 2026-12-09T03:24:35Z by carolinaminted@gmail.com project=lights-out-league-prod functions=concludeSeason,archiveSeason,backupLeague,startNewSeason,openSeason,manualLeaderboardSync,validateInvitationCode,verifyAuthCode,sendPasswordResetLink,sendAuthCode runtime=nodejs22
+
+data-plane-deployed: 2026-12-09T03:26:52Z by carolinaminted@gmail.com project=formula-fantasy-1 triggers=updateLeaderboardOnCancellation,updateLeaderboardOnResults runtime=nodejs22
