@@ -235,6 +235,22 @@ The text colors go through `--color-tone-*` so they can drop steps on light: `gr
 borders and `/10` fills stay as Tailwind steps — at those opacities they are tints and read on
 either canvas.
 
+### Medals
+
+P1–P3 ink, wherever a final or current place is shown: the race chart, the champion hero and the
+Hall of Fame. Consume it through `MEDAL_TEXT` in `tokens.ts` (`MEDAL_TEXT[place]`), never as
+`text-yellow-400`.
+
+| Place | Token | Dark | Light |
+|---|---|---|---|
+| P1 | `--color-medal-gold` | `yellow-400` | `yellow-700` `#A16207` |
+| P2 | `--color-medal-silver` | `gray-300` | `gray-600` `#4B5563` |
+| P3 | `--color-medal-bronze` | `orange-400` | `orange-700` `#C2410C` |
+
+The light values are the lightest step of each hue that clears AA on the light canvas; `gray-500`
+reaches only 4.51:1, too close to the line for text. Gold sits next to the Sprint yellow in both
+themes, so never use a medal colour as a scoring-category accent.
+
 ### Constructor Colors
 
 Team colors are **data, not tokens** — they come from the Firestore constructor row, falling back to the
@@ -369,6 +385,14 @@ in the micro-label recipe. Turns `primary-red` when exhausted.
 The two heading levels. `PageHeader` centers a title with an optional icon in a red plate
 (`p-2 bg-primary-red/10 rounded-full border border-primary-red/20` + soft red glow) and left/right slots.
 `SectionHeader` is a left-aligned row with a `primary-red` icon and an optional action on the right.
+
+### Hall of Fame
+`components/league/SeasonPodium.tsx` holds the two pieces the champion hero and the Hall of Fame
+share. `SeasonPodium` uses real podium order: P2 left, P1 centre and tallest, P3 right. Co-champions
+share the P1 step, and an empty step shows a dash. `P22AwardCard` is a parody trophy, so it never
+glows or moves: a dashed border, a tilted `TrashIcon` badge, and one roast line chosen from the
+season label so it stays the same all off-season. Only the hero, a single winner tile, glows; a
+season in the Hall does not.
 
 ### Others
 `Banner`, `BrandMark`, `Countdown`, `Drawer`, `EmptyState`, `EventSelector`, `Modal`, `SegmentedControl`,

@@ -29,6 +29,16 @@ test('archives, verifies, writes meta and career stats, and marks the season arc
   before.forEach((data, path) => assert.deepEqual(db.docs.get(path), data, path));
 });
 
+test('career stats read the P22 Award from the archived standings copies', async () => {
+  const s = seed();
+  s['public_users/u2'] = { ...s['public_users/u2'], breakdown: { p22: 4 } };
+  const db = fakeFirestore(s);
+  await archiveSeason(db, { seasonId: '2026', FieldValue });
+  assert.equal(db.docs.get('career_stats/u2').p22Awards, 1);
+  assert.equal(db.docs.get('career_stats/u1').p22Awards, 0);
+  assert.equal(db.docs.get('career_stats/u2').worstFinish, 2);
+});
+
 test('refuses unless the season is concluded (or archived, for a re-run), writing nothing', async () => {
   const db = fakeFirestore(seed('active'));
   const size = db.docs.size;

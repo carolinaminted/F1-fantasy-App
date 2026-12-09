@@ -37,3 +37,15 @@ export const celebrate = ({ load, take, bursts }: CelebrationOptions): (() => vo
     started?.reset();
   };
 };
+
+/**
+ * A `take` for a celebration owed once per browser tab: true the first time it is asked for
+ * `key`. With storage unavailable it celebrates anyway.
+ */
+export const takeOncePerTab = (key: string): boolean => {
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+  } catch { /* storage unavailable: celebrate anyway */ }
+  return true;
+};

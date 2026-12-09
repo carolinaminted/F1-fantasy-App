@@ -120,7 +120,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         {seasonOver ? (
           <ChampionHero label={label} finalPodium={finalPodium} p22Award={p22Award} holdConfetti={introPlaying} takeCelebration={takeCelebration} onViewStandings={() => setActivePage('leaderboard')}
             onOpenHallOfFame={status === 'archived'
-              ? () => setActivePage('leaderboard', { search: `view=hall&season=${seasonId}` })
+              ? () => setActivePage('league-hub', { search: `view=hall&season=${seasonId}` })
               : undefined} />
         ) : !schedulesLoaded ? (
           <Tile glow padding="lg">

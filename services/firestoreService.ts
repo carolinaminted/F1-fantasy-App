@@ -7,7 +7,7 @@ import { User as FirebaseUser } from '@firebase/auth';
 import { LEAGUE_DUES_AMOUNT } from '../constants.ts';
 import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderboardSync } from './apiService.ts';
 import { getCallable } from './callableService.ts';
-import { parsePodium, type PodiumEntry } from './seasonConfig.ts';
+import { parsePodium, parseP22Award, type PodiumEntry, type P22AwardEntry } from './seasonConfig.ts';
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -37,6 +37,8 @@ export interface SeasonArchiveSummary {
     seasonId: string;
     label: string;
     finalPodium: PodiumEntry[];
+    /** `null` when the archive predates the field; derive it from the standings with `deriveP22Award`. */
+    p22Award: P22AwardEntry[] | null;
 }
 
 /** Every archived season, newest first. Archives are read-only to every client. */
@@ -47,6 +49,7 @@ export const getSeasonArchives = async (): Promise<SeasonArchiveSummary[]> => {
             seasonId: d.id,
             label: typeof d.data().label === 'string' ? d.data().label : d.id,
             finalPodium: parsePodium(d.data().finalPodium),
+            p22Award: d.data().p22Award === undefined ? null : parseP22Award(d.data().p22Award),
         }))
         .sort((a, b) => b.seasonId.localeCompare(a.seasonId));
 };

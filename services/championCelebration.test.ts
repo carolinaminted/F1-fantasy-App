@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { celebrate, type Confetti } from './championCelebration.ts';
+import { celebrate, takeOncePerTab, type Confetti } from './championCelebration.ts';
 
 const setup = (t: TestContext) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -84,4 +84,32 @@ test('one sign-in celebrates once, however often the podium remounts', async (t)
   await settle();
   t.mock.timers.tick(900);
   assert.deepEqual(fired, [0, 450, 900]);
+});
+
+const stubSessionStorage = (t: TestContext, storage: Pick<Storage, 'getItem' | 'setItem'>) => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { value: storage, configurable: true });
+  t.after(() => {
+    if (before) Object.defineProperty(globalThis, 'sessionStorage', before);
+    else delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+  });
+};
+
+test('once per tab: granted the first time for a key, refused after, and keys are independent', (t) => {
+  const store = new Map<string, string>();
+  stubSessionStorage(t, {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => { store.set(k, v); },
+  });
+  assert.equal(takeOncePerTab('hall_2026'), true);
+  assert.equal(takeOncePerTab('hall_2026'), false);
+  assert.equal(takeOncePerTab('hall_2025'), true);
+});
+
+test('once per tab: storage that throws still grants the celebration', (t) => {
+  stubSessionStorage(t, {
+    getItem: () => { throw new Error('blocked'); },
+    setItem: () => { throw new Error('blocked'); },
+  });
+  assert.equal(takeOncePerTab('hall_2026'), true);
 });

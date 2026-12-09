@@ -72,15 +72,21 @@ const diffArchive = (writes, readBack) => {
 const computeCareerStats = (archives) => {
   const stats = {};
   archives.forEach(({ seasonId, standings }) => {
+    // Derived from the standings copies rather than the archive root's p22Award, so archives
+    // written before that field existed count too.
+    const p22Holders = new Set(p22AwardOf(standings.map((r) => ({ ...r, p22: r.p22 || 0 }))).map((a) => a.uid));
     standings.forEach(({ uid, finalRank, totalPoints }) => {
       const s = stats[uid] || (stats[uid] = {
-        seasonsPlayed: 0, championships: 0, podiums: 0, bestFinish: null, totalPoints: 0, seasons: {},
+        seasonsPlayed: 0, championships: 0, podiums: 0, bestFinish: null, worstFinish: null, totalPoints: 0,
+        p22Awards: 0, seasons: {},
       });
       s.seasonsPlayed += 1;
       // A title is counted as a championship, not also as a podium (user decision 2026-09-27).
       if (finalRank === 1) s.championships += 1;
       else if (finalRank <= 3) s.podiums += 1;
       s.bestFinish = s.bestFinish === null ? finalRank : Math.min(s.bestFinish, finalRank);
+      s.worstFinish = s.worstFinish === null ? finalRank : Math.max(s.worstFinish, finalRank);
+      if (p22Holders.has(uid)) s.p22Awards += 1;
       s.totalPoints += totalPoints;
       s.seasons[seasonId] = { finalRank, totalPoints };
     });
