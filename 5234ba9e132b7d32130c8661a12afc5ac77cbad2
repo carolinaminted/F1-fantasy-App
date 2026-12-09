@@ -7,3 +7,5 @@ portal-deployed: 2026-12-09T03:24:35Z by carolinaminted@gmail.com project=lights
 data-plane-deployed: 2026-12-09T03:26:52Z by carolinaminted@gmail.com project=formula-fantasy-1 triggers=updateLeaderboardOnCancellation,updateLeaderboardOnResults runtime=nodejs22
 
 candidate-verified: 2026-12-09T03:33:23Z by carolinaminted@gmail.com
+
+promoted: 2026-12-09T03:33:41Z by carolinaminted@gmail.com from=lights-out-league-web-00019-qik to=lights-out-league-web-00021-cit mode=production
