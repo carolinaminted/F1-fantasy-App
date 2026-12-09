@@ -26,6 +26,7 @@ const { evaluateCodeAttempt } = require("./auth-code");
 const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
 const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
+const { countPickTrends } = require("./pick-trends");
 
 // Run as a dedicated least-privilege account instead of the default compute service account,
 // which holds roles/editor. See runtime-service-account.js for which identity lands where.
@@ -112,11 +113,14 @@ const recalculateEntireLeague = async () => {
     }
 
     const leaderboardScores = [];
+    const picksByUser = {};
 
     picksSnap.forEach(pickDoc => {
         const userId = pickDoc.id;
+        const allUserPicks = pickDoc.data();
+        picksByUser[userId] = allUserPicks;
         const { totalPoints, breakdown } = scoreUserSeason(
-            pickDoc.data(), raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
+            allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
 
         // Use the name from the users collection, fallback to ID if completely missing
         const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
@@ -143,6 +147,11 @@ const recalculateEntireLeague = async () => {
             rank: score.rank,
             lastUpdated: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+    });
+    // Replaced whole, so an event that loses its results or is cancelled drops out.
+    batch.set(db.collection('app_state').doc('pick_trends'), {
+        ...countPickTrends(picksByUser, raceResults, scoredEventIds, cancelledEventIds),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
