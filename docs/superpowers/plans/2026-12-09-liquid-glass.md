@@ -85,7 +85,7 @@ prints only comment lines. When it is finished, remove it from `NOT_YET_SWEPT` i
    localStorage.setItem('lol_theme','dark'); localStorage.setItem('lol_glass','clear'); location.reload()
    ```
    Repeat with `light` and with `frosted`.
-4. Capture each page the task touched, at 390×844 and at 1440×900, in all four combinations. Save the screenshots under `/private/tmp/claude-501/s/534014958927/scratchpad/glass-shots/<task>/`, named `<page>-<theme>-<glass>-<width>.png`.
+4. Capture each page the task touched, at 390×844 and at 1440×900, in all four combinations. Save the screenshots under `/Users/jhh/Codebase/jhh-ai/.worktrees/lol-liquid-glass/.superpowers/glass-shots/<task>/` (gitignored, and it survives across sessions), named `<page>-<theme>-<glass>-<width>.png`.
 5. **Stop and show the user** the screenshot paths, with a one-line note per page. Wait for their go before the next wave.
 
 ---
@@ -1278,15 +1278,19 @@ export const GlassEngineProvider = GlassEngineContext.Provider;
 
 const canGlass = typeof window !== 'undefined' && 'WebGL2RenderingContext' in window;
 
+// The provider covers the shell; the path check covers what renders outside App (the Toast
+// lives in ToastProvider, in index.tsx), so admin never loads the engine either way.
+const onAdmin = () => window.location.pathname.startsWith('/admin');
+
 export function GlassLensSlot(props: GlassLensProps) {
   const enabled = useContext(GlassEngineContext);
-  if (!enabled || !canGlass) return null;
+  if (!enabled || !canGlass || onAdmin()) return null;
   return <Suspense fallback={null}><Lens {...props} /></Suspense>;
 }
 
 export function GlassLayerSlot(props: GlassLayerProps) {
   const enabled = useContext(GlassEngineContext);
-  if (!enabled || !canGlass) return null;
+  if (!enabled || !canGlass || onAdmin()) return null;
   return <Suspense fallback={null}><Layer {...props} /></Suspense>;
 }
 ```
@@ -1437,11 +1441,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Files:**
 - Create: `components/ui/GlassButton.tsx`
-- Modify: `components/ui/index.ts`, `components/Toast.tsx`, the primary CTAs (Step 3), `utils/glassSweep.test.ts`
+- Modify: `components/ui/index.ts`, `components/Toast.tsx`, `components/Dashboard.tsx` (~177), `components/PicksForm.tsx` (~596), `components/AuthScreen.tsx` (six submits, ~400–646), `utils/glassSweep.test.ts`
 
 **Interfaces:**
 - Consumes: `GlassLayerSlot` (Task 8).
-- Produces: `GlassButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'md' | 'lg' }>`.
+- Produces: `GlassButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'md' | 'lg' | 'xl' }>`.
 
 - [ ] **Step 1: Create `components/ui/GlassButton.tsx`**
 
@@ -1449,7 +1453,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 import React from 'react';
 import { GlassLayerSlot } from '../liquid-glass/lazy.tsx';
 
-type GlassButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'md' | 'lg' };
+type GlassButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'md' | 'lg' | 'xl' };
+
+// Height and type size live here, never in a caller's className: two h-* classes on one element
+// resolve by Tailwind's emit order, not by the order you wrote them.
+const SIZE = { md: 'h-10 px-5 text-sm', lg: 'h-12 px-7 text-base', xl: 'h-14 px-8 text-xl' } as const;
 
 /**
  * The primary CTA, and only the primary CTA (DESIGN.md: glow is rare). Red tinted glass: the
@@ -1466,7 +1474,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       'relative isolate inline-flex items-center justify-center gap-2 rounded-full glass-cta',
       'font-black uppercase italic tracking-wider text-on-primary',
       'disabled:cursor-not-allowed disabled:opacity-40',
-      size === 'lg' ? 'h-12 px-7 text-base' : 'h-10 px-5 text-sm',
+      SIZE[size],
       className,
     ].join(' ')}
     {...rest}
@@ -1484,19 +1492,23 @@ export default GlassButton;
 
 Keep the toast pinned to `data-theme="dark"`. Find each toast body's container (run `grep -n className components/Toast.tsx`), apply the sweep rules (`glass-raised rounded-3xl`), and add `data-glass-host=""` plus `relative isolate`. Make `<GlassLayerSlot tint={0.55} blur={6} swell={false} pull={false} />` its first child. Remove `'components/Toast.tsx'` from `NOT_YET_SWEPT` once its grep is clean.
 
-- [ ] **Step 3: Adopt GlassButton for the three primary CTAs**
+- [ ] **Step 3: Adopt GlassButton for the primary CTAs**
 
-Find them with:
-```bash
-grep -nE "Make (your )?picks|Submit|Lock in|Sign in|Log in" components/HomePage.tsx components/Dashboard.tsx components/PicksForm.tsx components/picks/LineupReview.tsx components/AuthScreen.tsx
-```
-For each one (the main Make-picks CTA on Home or Dashboard, the lineup submit in Picks, the sign-in submit on AuthScreen), replace the `<button … bg-primary-red …>` with `<GlassButton size="lg" …>` and keep every handler, `type`, `disabled` and aria attribute. Do not convert secondary or destructive buttons.
+These are the only conversions (verified against `bcf26ec`; re-check the line numbers with `grep -n 'type="submit"\|Make Picks' <file>`):
+
+| File | Button | Becomes |
+|---|---|---|
+| `components/Dashboard.tsx` ~177 | Make Picks / Edit Picks (`w-full h-12 rounded-xl bg-primary-red …`) | `<GlassButton size="lg" className="w-full" onClick={…}>` |
+| `components/PicksForm.tsx` ~596 | Lock In Picks (`type="submit"`, `w-full h-14 … text-xl`) | `<GlassButton type="submit" size="xl" className="w-full" disabled={…}>`, keeping the Lock/Submit icon and the label logic |
+| `components/AuthScreen.tsx` ~400, 425, 454, 554, 601, 646 | each form's `type="submit"` (`w-full bg-primary-red … py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20`) | `<GlassButton type="submit" size="lg" className="w-full" disabled={…}>` |
+
+Keep every handler, `type`, `disabled` expression, label and aria attribute. Drop the old `disabled:bg-accent-gray` / `disabled:cursor-wait` classes, because GlassButton's `disabled:opacity-40` replaces them. `ChampionHero`'s small buttons and the Dashboard's `py-2 px-5` button at ~197 are secondary: do not convert them.
 
 - [ ] **Step 4: Verify and commit**
 
 Run: `npm test && npm run lint && npm run build -- --mode staging && npm run check:glass-chunk`.
 ```bash
-git add components/ui/GlassButton.tsx components/ui/index.ts components/Toast.tsx components/HomePage.tsx components/Dashboard.tsx components/PicksForm.tsx components/picks/LineupReview.tsx components/AuthScreen.tsx utils/glassSweep.test.ts
+git add components/ui/GlassButton.tsx components/ui/index.ts components/Toast.tsx components/Dashboard.tsx components/PicksForm.tsx components/AuthScreen.tsx utils/glassSweep.test.ts
 git commit -m "feat(ui): add GlassButton for primary CTAs and a glass toast
 
 Refs: [GLASS-05]
