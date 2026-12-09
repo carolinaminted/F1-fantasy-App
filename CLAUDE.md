@@ -37,12 +37,12 @@ domain or DNS changes, IAM edits, traffic shifts — without explicit per-action
   production serves the committed file exactly.
   `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset production
   served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
-- Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T01:57:43.332Z`
-  (full database, 664 docs, taken after the 2026 season was archived, final standings; restore with
-  `gcloud firestore import`). `manual-2026-12-02T00-18-49Z` in the same folder (524 docs) is the last
-  export from before Abu Dhabi.
-  The backup predates the 2026-12-09 release, so it lacks `app_state/pick_trends`. That document is
-  derived: Recalculate scores on the Admin page rebuilds it.
+- Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T21:10:22.334Z`
+  (full database, 669 docs, taken after the 2026-12-09 release and the Archive re-run that backfilled
+  the P22 award, final standings; restore with `gcloud firestore import`). In the same folder,
+  `2026-12-09T01:57:43.332Z` (664 docs) is the last export from before that release, so it lacks
+  `app_state/pick_trends` and the P22 fields, and `manual-2026-12-02T00-18-49Z` (524 docs) is the
+  last export from before Abu Dhabi.
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -422,9 +422,9 @@ newer than the archive, so Start new season is the next lifecycle step. Records:
 - **`[ROLL-07]` 2027 start, Jan–Feb.** Start new season, `seed-season.js --calendar-only`, the
   schedule paste, Open season. The `[ROLL-21]`, `[ROLL-22]` and `[ROLL-23]` fixes must ship before it.
 - **`[ROLL-19]` Hall of Fame v2 is live** (web, portal and data plane from `5234ba9`, 2026-12-09),
-  shipped ahead of `[ROLL-07]`. Still to run: Archive on 2026 again, then Take backup, to backfill
-  `p22Award` and `p22Awards` into the archive and `career_stats`. It will be the first run of the
-  changed Archive code against a real Firestore.
+  shipped ahead of `[ROLL-07]`. Archive was re-run on 2026 at 2026-12-09T21:09Z, the
+  first run of the changed Archive code against a real Firestore, and Take backup followed.
+  `season_archives/2026` now carries `p22Award` and all 41 `career_stats` documents carry `p22Awards`.
 - **Pick trends are live** (`[H-3]`, `5234ba9`). The server writes `app_state/pick_trends` on every
   scoring run and the Popular view reads it. Recalculate scores created it in production on
   2026-12-09.
