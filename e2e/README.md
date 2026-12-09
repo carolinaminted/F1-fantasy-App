@@ -183,10 +183,10 @@ npm run e2e:compare -- --prune-bases                          # remove the base 
   Head is served on 3100 and base on 3101, always with `--mode staging`, and only on a free port.
 - **Same moment.** One frozen timestamp (`page.clock.setFixedTime`) is shared by both sides, and
   the base and head shots of each surface are taken back to back. `Math.random` is seeded.
-- **Matrix.** 29 surfaces (`surfaces.ts`) × dark and light × Chromium desktop (1440×1000) and
-  mobile (390×844), so 116 rows. `--full` adds WebKit mobile, whose failures are warnings.
-  `standings-popular` is left out until `fix/leaderboard-picks-fetch` [H-3] merges: on staging its
-  picks fetch loops and the view never settles (see the comment in `surfaces.ts`).
+- **Matrix.** 31 surfaces (`surfaces.ts`) × dark and light × Chromium desktop (1440×1000) and
+  mobile (390×844), so 124 rows. `--full` adds WebKit mobile, whose failures are warnings.
+  The Hall of Fame is two of them, `league-hall` and `league-hall-season`; the second opens the
+  one season archived on staging.
 - **Selection.** A changed file selects the surfaces whose entry component imports it, directly or
   through other files. `App.tsx`, `routes.ts`, `styles/**`, `components/ui/**`, `contexts/**`,
   `services/**` and root build files select everything, and so does any changed file no surface

@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import { isIgnored, isShared, selectSurfaces } from './select.ts';
 
 const closures = new Map<string, Set<string>>([
-  ['standings', new Set(['components/LeaderboardPage.tsx', 'components/standings/HallOfFameView.tsx'])],
-  ['standings-hall', new Set(['components/LeaderboardPage.tsx', 'components/standings/HallOfFameView.tsx'])],
+  ['standings', new Set(['components/LeaderboardPage.tsx', 'components/standings/RaceChart.tsx'])],
+  ['league-hall', new Set(['components/LeagueHubPage.tsx', 'components/league/HallOfFame.tsx', 'components/standings/RaceChart.tsx'])],
   ['league', new Set(['components/LeagueHubPage.tsx', 'components/league/DuesStatus.tsx'])],
 ]);
 
 test('a file reached by some surfaces selects only those', () => {
-  const s = selectSurfaces(['components/standings/HallOfFameView.tsx'], closures);
-  assert.deepEqual(s, { all: false, ids: ['standings', 'standings-hall'], reasons: ['components/standings/HallOfFameView.tsx → standings, standings-hall'] });
+  const s = selectSurfaces(['components/standings/RaceChart.tsx'], closures);
+  assert.deepEqual(s, { all: false, ids: ['standings', 'league-hall'], reasons: ['components/standings/RaceChart.tsx → standings, league-hall'] });
 });
 
 test('a shared file selects everything', () => {
   const s = selectSurfaces(['styles/theme.css'], closures);
   assert.equal(s.all, true);
-  assert.deepEqual(s.ids, ['standings', 'standings-hall', 'league']);
+  assert.deepEqual(s.ids, ['standings', 'league-hall', 'league']);
   assert.deepEqual(s.reasons, ['shared styles/theme.css → all']);
 });
 

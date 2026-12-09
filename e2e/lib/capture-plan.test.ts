@@ -25,10 +25,10 @@ test('parseSurfaceFilter returns null for all and refuses unknown ids', () => {
 });
 
 test('keys and paths are stable and per side', () => {
-  const key = captureKey('capture-mobile', 'standings-hall', 'light');
-  assert.equal(key, 'capture-mobile/standings-hall--light');
+  const key = captureKey('capture-mobile', 'league-hall', 'light');
+  assert.equal(key, 'capture-mobile/league-hall--light');
   assert.deepEqual(capturePaths('/r', 'base', key), {
-    png: '/r/base/capture-mobile/standings-hall--light.png',
-    aria: '/r/base/capture-mobile/standings-hall--light.aria.yml',
+    png: '/r/base/capture-mobile/league-hall--light.png',
+    aria: '/r/base/capture-mobile/league-hall--light.aria.yml',
   });
 });

@@ -10,8 +10,8 @@ import { REPO_ROOT } from './paths.ts';
 const appSource = (rel: string) => readFileSync(join(REPO_ROOT, rel), 'utf8');
 const block = (src: string, start: string, end: string) => { const i = src.indexOf(start); return src.slice(i, src.indexOf(end, i)); };
 
-test('there are 29 surfaces with unique kebab-case ids and app-relative paths', () => {
-  assert.equal(SURFACES.length, 29);
+test('there are 31 surfaces with unique kebab-case ids and app-relative paths', () => {
+  assert.equal(SURFACES.length, 31);
   assert.equal(new Set(SURFACES.map((s) => s.id)).size, SURFACES.length);
   for (const s of SURFACES) {
     assert.match(s.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -36,7 +36,8 @@ test('admin tools match routes.ts ADMIN_TOOLS', () => {
 test('closures follow real imports and stop at shared files', () => {
   const read = fsReader(REPO_ROOT);
   const closure = (id: string) => importClosure(SURFACES.find((s) => s.id === id)!.entries, read, isShared);
-  assert.ok(closure('standings-hall').has('components/standings/HallOfFameView.tsx'));
+  assert.ok(closure('league-hall').has('components/league/HallOfFame.tsx'));
+  assert.ok(closure('league-hall-season').has('components/league/SeasonPodium.tsx'));
   assert.ok(closure('race-results').has('components/SchedulePage.tsx'));
   // Dashboard imports ../App; App.tsx is shared, so its lazy imports must not leak into home.
   assert.ok(!closure('home').has('components/LeaderboardPage.tsx'));
