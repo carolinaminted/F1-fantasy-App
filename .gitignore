@@ -37,3 +37,6 @@ functions/.env.*
 # Firestore snapshots taken by functions/scripts/fix-2026-schedule.js before it deletes
 # anything. They contain member picks — never commit them.
 .backups/
+
+# Brainstorming companion mockups (superpowers visual companion)
+.superpowers/
