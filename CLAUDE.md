@@ -36,9 +36,10 @@ domain or DNS changes, IAM edits, traffic shifts — without explicit per-action
 - Rules: still on `1c32b0a`. `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules`
   is the ruleset production served before the season rules. `deploy-prod-rules.sh` prints the
   restore commands.
-- Data: the managed export `gs://formula-fantasy-1-season-backups/season-2026/manual-2026-12-02T00-18-49Z`
-  (full database, 524 docs, taken minutes before the 2026-12-01 release, Qatar scored; restore with
-  `gcloud firestore import`).
+- Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T01:57:43.332Z`
+  (full database, 664 docs, taken after the 2026 season was archived, final standings; restore with
+  `gcloud firestore import`). `manual-2026-12-02T00-18-49Z` in the same folder (524 docs) is the last
+  export from before Abu Dhabi.
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -399,20 +400,25 @@ staging design and the captured production baseline.
 **Season rollover is in production since 2026-11-12** (`1c32b0a`; tracked as `[ROLL-xx]` in the
 Lights Out League tracker). Production serves the season rules, `season_config/current` and
 `app_state/season_calendar` are seeded for 2026, both Functions deployments read them, and the portal
-hosts the five season callables. No lifecycle step has run in production yet. Record:
-`../worklog/november-2026-release.md`.
+hosts the five season callables. The 2026 season is closed: production is `archived`, with a backup
+newer than the archive, so Start new season is the next lifecycle step. Records:
+`../worklog/november-2026-release.md`, `../worklog/season-rollover.md`.
 
 - **`[ROLL-20]` is live** (portal from `212454d`, 2026-12-01): `archiveSeason` archives the March
   2026 leftover `app_state/survival_config`, so Archive no longer refuses.
-- **`[ROLL-06]` season close, Dec 6–13.** Conclude, Archive and Take backup from Season Control. Take
-  backup is the first production run of the portal service account's export grant
-  (`datastore.importExportAdmin` on `formula-fantasy-1`, cross-project).
+- **`[ROLL-06]` season close is done.** Conclude and Archive ran on 2026-12-06. A post-race penalty
+  swapped Abu Dhabi P4 and P5 that evening, so Archive was re-run on 2026-12-09 (UTC) and Take backup
+  followed: the first production run of the portal service account's cross-project export grant, and
+  it succeeded.
+- **A results edit after Archive leaves the archive stale.** The scoring trigger still re-scores the
+  live standings, but `season_archives/{seasonId}` and `career_stats` only change when Archive is
+  re-run, and a backup must follow it. Conclude cannot re-run, so `season_config/current.finalPodium`
+  (the Home banner) keeps the points Conclude stored.
 - **`[ROLL-07]` 2027 start, Jan–Feb.** Start new season, `seed-season.js --calendar-only`, the
   schedule paste, Open season. `[ROLL-19]` Hall of Fame v2 ships with it; only its champion-hero part
-  is live.
-- **Code freeze from Nov 20 until `[ROLL-06]`.** The 2026-12-01 release (`[ROLL-20]`, `[PROD-09]`,
-  `[PROD-10]`) was the agreed exception; the 2026-12-07 web-only release of `[ROLL-24]` (the
-  champion confetti fix) was a second.
+  is live. The `[ROLL-21]`, `[ROLL-22]` and `[ROLL-23]` fixes must ship before it.
+- **The code freeze (Nov 20 until `[ROLL-06]`) is over.** The parked post-season branches can merge
+  into `staging` again.
 - **Production no longer serves Survival rules.** The 2026-11-12 rules deploy removed the
   `survival_picks` and `survival_standings` rules, which existed only in the live ruleset. The data
   is untouched. Podium Survival (parked for 2027) must bring its own rules.
