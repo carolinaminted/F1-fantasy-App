@@ -85,7 +85,7 @@ content (`z-index` below the page, `pointer-events: none`). It draws:
 - crisp detail: an SVG circuit line in Rosso with a dashed white centre line, and a large outlined
   italic race-number watermark. Without crisp detail, Clear and Frosted look the same; this was
   established in the mockups
-- per theme: light theme lowers orb opacity on a pale `#ECEEF3` canvas
+- per theme: light theme lowers orb opacity over the existing light canvas token (`#F7F7F5`)
 
 It holds still under `prefers-reduced-motion`. It does not track scroll or route in this
 release.
@@ -133,7 +133,7 @@ Every hero control keeps its current props and ARIA. A call site never changes.
   must look finished on its own.
 - `prefers-reduced-motion` uses the CSS lens with no spring.
 - Admin routes never mount the engine.
-- `scripts/bundle-audit.sh` gets a budget check that fails if engine code lands in the entry chunk.
+- A new `scripts/check-glass-chunk.mjs` (run after a build) fails if engine code lands in an eagerly loaded chunk. `bundle-audit.sh` audits a deployed URL, so it is not the place for this.
 
 **Gate: the spike (GLASS-01) comes first.** The engine snapshots the DOM behind a surface; it is
 unproven that this handles the CSS-blurred, animated light field, or scrolling on iOS Safari. A
@@ -182,7 +182,7 @@ There are no functional tests in this repo; verification is checks plus looking.
   all four combinations, at 390 px and desktop width. The user reviews it before the next wave.
 - **Measured:**
   - contrast against the brightest orb (section 1 rule)
-  - the bundle budget (section 4)
+  - the chunk check (section 4)
   - scroll frame rate on Standings and SchedulePage in a Chrome performance trace, with no long
     frames caused by the light field
   - reduced motion and reduced transparency, each checked by emulation
