@@ -5,3 +5,5 @@ staging-verified: 2026-12-09T02:48:59Z by carolinaminted@gmail.com revision=ligh
 portal-deployed: 2026-12-09T03:24:35Z by carolinaminted@gmail.com project=lights-out-league-prod functions=concludeSeason,archiveSeason,backupLeague,startNewSeason,openSeason,manualLeaderboardSync,validateInvitationCode,verifyAuthCode,sendPasswordResetLink,sendAuthCode runtime=nodejs22
 
 data-plane-deployed: 2026-12-09T03:26:52Z by carolinaminted@gmail.com project=formula-fantasy-1 triggers=updateLeaderboardOnCancellation,updateLeaderboardOnResults runtime=nodejs22
+
+candidate-verified: 2026-12-09T03:33:23Z by carolinaminted@gmail.com
