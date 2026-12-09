@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { captureKey, capturePaths, parseSides, parseSurfaceFilter } from './capture-plan.ts';
+import { captureGrep, captureKey, capturePaths, parseCaptureKeys, parseSides, parseSurfaceFilter, projectsOfKeys } from './capture-plan.ts';
 
 test('parseSides reads one or two named sides', () => {
   assert.deepEqual(parseSides(undefined), []);
@@ -31,4 +31,20 @@ test('keys and paths are stable and per side', () => {
     png: '/r/base/capture-mobile/league-hall--light.png',
     aria: '/r/base/capture-mobile/league-hall--light.aria.yml',
   });
+});
+
+test('capture keys parse, refuse junk, and give each project its own title filter', () => {
+  assert.equal(parseCaptureKeys(undefined), null);
+  assert.equal(parseCaptureKeys(''), null);
+  const keys = parseCaptureKeys('capture-mobile/home--light, capture-desktop/admin-home--dark')!;
+  assert.deepEqual(projectsOfKeys(keys), ['capture-mobile', 'capture-desktop']);
+  assert.throws(() => parseCaptureKeys('capture-mobile/home--sepia'), /bad capture key/);
+  assert.throws(() => parseCaptureKeys('home--light'), /bad capture key/);
+  const mobile = captureGrep(keys, 'capture-mobile');
+  assert.ok(mobile.test('base home light [base]'));
+  assert.ok(mobile.test('home light [head]'));
+  assert.ok(!mobile.test('base admin-home light [base]'), 'home must not match admin-home');
+  assert.ok(!mobile.test('base home dark [base]'));
+  assert.ok(captureGrep(keys, 'capture-desktop').test('head admin-home dark [head]'));
+  assert.ok(!captureGrep(keys, 'capture-webkit-mobile').test('base home light [base]'));
 });

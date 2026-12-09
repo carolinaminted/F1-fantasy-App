@@ -191,6 +191,13 @@ npm run e2e:compare -- --prune-bases                          # remove the base 
   through other files. `App.tsx`, `routes.ts`, `styles/**`, `components/ui/**`, `contexts/**`,
   `services/**` and root build files select everything, and so does any changed file no surface
   reaches. Server code, rules, docs, tests and `e2e/**` are ignored (`lib/select.ts`).
+- **Re-capture.** Chromium sometimes renders upright Exo 2 text 1 to 3 percent heavier for a
+  while, so a same-code run can show a few hundred pixels on text edges (cause not found; see
+  `worklog/playwright-adoption.md`). So each changed row is captured again on both sides, that row
+  only, into `recapture-<n>/`, up to `--recaptures` times (default 2, 0 turns it off). It is
+  reported changed only if it differs every time. One that matches once is unchanged, marked
+  "matched on re-capture" with its first diff kept. A re-capture that fails is a warning, and the
+  row stays changed.
 - **Reading a run.** `e2e-results/<run>/index.html` lists hard failures first, then changed
   surfaces most-changed first (base, head, diff, and the aria-snapshot patch), with unchanged ones
   collapsed. `report.json` holds the same data for an agent. Runs exit 1 only on hard failures.

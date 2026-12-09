@@ -1,6 +1,6 @@
 import { GuardError } from './guards.ts';
 
-export type CompareArgs = { base: string; head: string; all: boolean; surfaces: string[] | null; full: boolean; plan: boolean; pruneBases: boolean };
+export type CompareArgs = { base: string; head: string; all: boolean; surfaces: string[] | null; full: boolean; plan: boolean; pruneBases: boolean; recaptures: number };
 export type CaptureArgs = { label: string; target: string; surfaces: string[] | null; full: boolean };
 
 type Parsed = { values: Map<string, string>; flags: Set<string> };
@@ -28,7 +28,9 @@ function parse(argv: string[], valueFlags: string[], boolFlags: string[]): Parse
 const list = (raw?: string) => (raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : null);
 
 export function parseCompareArgs(argv: string[]): CompareArgs {
-  const p = parse(argv, ['--base', '--head', '--surfaces'], ['--all', '--full', '--plan', '--prune-bases']);
+  const p = parse(argv, ['--base', '--head', '--surfaces', '--recaptures'], ['--all', '--full', '--plan', '--prune-bases']);
+  const recaptures = p.values.get('--recaptures') ?? '2';
+  if (!/^[0-5]$/.test(recaptures)) throw new Error('--recaptures must be a whole number from 0 to 5');
   return {
     base: p.values.get('--base') ?? 'staging',
     head: p.values.get('--head') ?? 'worktree',
@@ -37,6 +39,7 @@ export function parseCompareArgs(argv: string[]): CompareArgs {
     full: p.flags.has('--full'),
     plan: p.flags.has('--plan'),
     pruneBases: p.flags.has('--prune-bases'),
+    recaptures: Number(recaptures),
   };
 }
 

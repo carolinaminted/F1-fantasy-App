@@ -9,6 +9,8 @@ function badge(row: CaptureRow): string {
     if (row.sizeChanged) bits.push('size');
     if (row.ariaChanged) bits.push('aria');
   }
+  if (row.noise) bits.push(`differed, then matched on re-capture ${row.recaptures!.at(-1)!.attempt}`);
+  else if (row.recaptures?.length) bits.push(`re-captured ${row.recaptures.length}×: ${row.recaptures.map((x) => x.status).join(', ')}`);
   if (row.unstable) bits.push('unstable');
   return bits.join(' · ');
 }

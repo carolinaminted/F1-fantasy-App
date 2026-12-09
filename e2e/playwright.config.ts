@@ -1,7 +1,7 @@
 import { defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { join, resolve, sep } from 'node:path';
 import { assertAllowedBaseUrl, assertNoProdInEnv, assertStagingEnvFile, GuardError, resolveBaseUrl } from './lib/guards.ts';
-import { parseSides } from './lib/capture-plan.ts';
+import { captureGrep, parseCaptureKeys, parseSides } from './lib/capture-plan.ts';
 import { RESULTS_DIR } from './lib/paths.ts';
 import { journeyGrepInvert, spikesEnabled } from './lib/run-mode.ts';
 
@@ -25,8 +25,11 @@ const managed = process.env.E2E_SERVERS_MANAGED === '1';
 
 // Chromium text antialiasing differs run to run (subpixel positioning, LCD smoothing); these flags make glyph edges deterministic.
 const CHROMIUM_STABLE_TEXT = ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning', '--force-color-profile=srgb'];
+// A re-capture from compare.ts runs only the rows that differed.
+const captureKeys = parseCaptureKeys(process.env.E2E_CAPTURE_KEYS);
 const capture = (name: string, use: PlaywrightTestConfig['use']) => ({
   name, testMatch: /capture\.spec\.ts/, dependencies: ['setup'],
+  ...(captureKeys ? { grep: captureGrep(captureKeys, name) } : {}),
   use: use?.browserName === 'chromium' ? { ...use, launchOptions: { args: CHROMIUM_STABLE_TEXT } } : use,
 });
 const captureProjects = sides.length ? [

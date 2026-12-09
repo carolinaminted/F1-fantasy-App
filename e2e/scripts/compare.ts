@@ -5,7 +5,7 @@ import { assertAllowedBaseUrl, assertNoProdInEnv, assertStagingEnvFile } from '.
 import { classifyTarget, resolveTarget, type Resolved } from '../lib/sides.ts';
 import { ensureCheckout, pruneBaseWorktrees } from '../lib/checkouts.ts';
 import { startVite, stopAllServers } from '../lib/servers.ts';
-import { finalizeRun, printSummary, runName, runPlaywrightCapture, selectionFor } from '../lib/orchestrate.ts';
+import { collectRun, finalizeRun, printSummary, recaptureChanged, runName, runPlaywrightCapture, selectionFor, type Collected } from '../lib/orchestrate.ts';
 import { RESULTS_DIR } from '../lib/paths.ts';
 import type { SideInfo } from '../lib/report.ts';
 
@@ -58,21 +58,26 @@ async function serve(r: Resolved, port: number, name: string): Promise<string> {
 const frozenAt = Date.now();
 let headURL = '';
 let baseURL = '';
+let collected: Collected;
 try {
   headURL = await serve(head, 3100, 'head');
   baseURL = await serve(base, 3101, 'base');
-  const capture = runPlaywrightCapture({
+  const captureRun = {
     runDir, frozenAt, full: args.full, surfaceIds: selection.ids, setupBaseURL: head.kind === 'url' ? baseURL : headURL,
     sides: [{ name: 'base', baseURL }, { name: 'head', baseURL: headURL }],
-  });
+  };
+  const capture = runPlaywrightCapture(captureRun);
   if (capture.interrupted) { await stopAllServers(); process.exit(130); }
+  // Servers stay up: a changed row is captured again before it is reported as changed.
+  collected = collectRun(runDir, ['base', 'head']);
+  if (recaptureChanged({ capture: captureRun, collected, attempts: args.recaptures }).interrupted) { await stopAllServers(); process.exit(130); }
 } finally {
   await stopAllServers();
 }
 
 const info = (name: string, target: string, r: Resolved, url: string): SideInfo =>
   r.kind === 'url' ? { name, target, url } : { name, target, sha: r.sha, dirty: r.kind === 'worktree' ? r.dirty : undefined, url };
-const report = finalizeRun({ runDir, run, startedAt, frozenAt, selection, sides: [info('base', args.base, base, baseURL), info('head', args.head, head, headURL)] });
+const report = finalizeRun({ runDir, run, startedAt, frozenAt, selection, collected, sides: [info('base', args.base, base, baseURL), info('head', args.head, head, headURL)] });
 printSummary(report, runDir);
 // Visual diffs never fail a run; only hard failures do.
 process.exit(report.hardFailures.length ? 1 : 0);

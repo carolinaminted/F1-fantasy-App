@@ -10,7 +10,10 @@ export type CaptureRow = {
   diffPixels: number; diffRatio: number; sizeChanged: boolean; ariaChanged: boolean; unstable: boolean;
   images: Record<string, string>;  // side name, or 'diff', to a path relative to the run folder
   ariaPatch?: string; failures: string[];
+  // Present once a changed row was captured again; noise means a later attempt matched.
+  recaptures?: Recapture[]; noise?: boolean;
 };
+export type Recapture = { attempt: number; status: RowStatus; diffPixels: number; sizeChanged: boolean; ariaChanged: boolean };
 export type Failure = { title: string; project: string; error: string };
 export type Report = {
   run: string; startedAt: string; durationMs: number; frozenAt: number; sides: SideInfo[]; selection: Selection;
@@ -88,5 +91,30 @@ export function buildRows(
     }
     rows.push(row);
   }
-  return rows.sort((a, b) => RANK[a.status] - RANK[b.status] || b.diffRatio - a.diffRatio || Number(b.ariaChanged) - Number(a.ariaChanged) || a.key.localeCompare(b.key));
+  return sortRows(rows);
+}
+
+export const sortRows = (rows: CaptureRow[]): CaptureRow[] =>
+  rows.sort((a, b) => RANK[a.status] - RANK[b.status] || b.diffRatio - a.diffRatio || Number(b.ariaChanged) - Number(a.ariaChanged) || a.key.localeCompare(b.key));
+
+// Rows to capture again: changed, and every earlier re-capture also differed. One that failed or
+// went missing on a re-capture is not retried; it stays changed, since nothing showed it was noise.
+export const pendingRecapture = (rows: CaptureRow[]): string[] =>
+  rows.filter((r) => r.status === 'changed' && (r.recaptures ?? []).every((x) => x.status === 'changed')).map((r) => r.key);
+
+// A real change persists; the glyph noise (worklog/playwright-adoption.md) rarely repeats. So a row
+// that matches on any re-capture is unchanged, and keeps its first diff as evidence of the noise.
+export function applyRecapture(rows: CaptureRow[], attemptRows: CaptureRow[], attempt: number): void {
+  const pending = new Set(pendingRecapture(rows));
+  const byKey = new Map(attemptRows.map((r) => [r.key, r]));
+  for (const row of rows) {
+    if (!pending.has(row.key)) continue;
+    const a = byKey.get(row.key);
+    const record: Recapture = a
+      ? { attempt, status: a.status, diffPixels: a.diffPixels, sizeChanged: a.sizeChanged, ariaChanged: a.ariaChanged }
+      : { attempt, status: 'missing', diffPixels: 0, sizeChanged: false, ariaChanged: false };
+    (row.recaptures ??= []).push(record);
+    if (record.status === 'unchanged') { row.status = 'unchanged'; row.noise = true; }
+  }
+  sortRows(rows);
 }

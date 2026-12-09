@@ -36,7 +36,27 @@ export function parseSurfaceFilter(raw: string | undefined, known: string[]): st
 
 export const captureKey = (project: string, surface: string, theme: Theme): string => `${project}/${surface}--${theme}`;
 
-export const capturePaths = (runDir: string, side: string, key: string): { png: string; aria: string } => ({
+const KEY = /^(capture-[a-z0-9-]+)\/([a-z0-9][a-z0-9-]*)--(dark|light)$/;
+
+// A re-capture names exact rows; null means capture everything selected.
+export function parseCaptureKeys(raw: string | undefined): string[] | null {
+  const keys = (raw ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!keys.length) return null;
+  const bad = keys.filter((k) => !KEY.test(k));
+  if (bad.length) throw new GuardError(`bad capture key(s) in E2E_CAPTURE_KEYS: ${bad.join(', ')}`);
+  return keys;
+}
+
+export const projectsOfKeys = (keys: string[]): string[] => [...new Set(keys.map((k) => KEY.exec(k)![1]))];
+
+// Matches the capture test titles `${surface} ${theme} [${side}]` for one project's keys. Surface ids
+// hold no spaces, so the leading boundary keeps `home` from matching `admin-home`.
+export function captureGrep(keys: string[], project: string): RegExp {
+  const titles = keys.map((k) => KEY.exec(k)!).filter((m) => m[1] === project).map((m) => `${m[2]} ${m[3]}`);
+  return titles.length ? new RegExp(`(?:^|\\s)(?:${titles.join('|')}) \\[`) : /$^/;
+}
+
+export const capturePaths =(runDir: string, side: string, key: string): { png: string; aria: string } => ({
   png: join(runDir, side, `${key}.png`),
   aria: join(runDir, side, `${key}.aria.yml`),
 });
