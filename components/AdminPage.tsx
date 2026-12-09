@@ -194,8 +194,8 @@ const AdminPage: React.FC<AdminPageProps> = ({
             ],
         },
         {
-            title: 'Season',
-            subtitle: 'End one season, start the next',
+            title: 'League-wide',
+            subtitle: 'Changes every member sees',
             tools: [
                 {
                     icon: CheckeredFlagIcon,
@@ -203,12 +203,6 @@ const AdminPage: React.FC<AdminPageProps> = ({
                     description: 'Conclude and archive the season, then set up the next one.',
                     tool: 'season',
                 },
-            ],
-        },
-        {
-            title: 'Announcements',
-            subtitle: 'Talking to the league',
-            tools: [
                 {
                     icon: SpeakerphoneIcon,
                     title: 'Announcements & Red Flag',
