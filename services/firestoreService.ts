@@ -287,6 +287,11 @@ export const saveEventSchedule = async (eventId: string, schedule: EventSchedule
     await setDoc(ref, { [eventId]: schedule }, { merge: true });
 };
 
+export const replaceEventSchedules = async (schedules: Record<string, EventSchedule>) => {
+    const ref = doc(db, 'app_state', 'event_schedules');
+    await setDoc(ref, schedules);
+};
+
 export const getAllUsers = async (pageSize = 50, lastDoc: any = null) => {
     let q = query(collection(db, 'users'), orderBy('displayName'), limit(pageSize));
     if (lastDoc) {
