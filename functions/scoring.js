@@ -51,7 +51,7 @@ const calculateEventScore = (picks, results, system, drivers) => {
     });
 
     if (picks.fastestLap && picks.fastestLap === results.fastestLap) {
-        flPoints += system.fastestLap;
+        flPoints += system.fastestLap || 0;
     }
 
     // P22 Tracker Logic

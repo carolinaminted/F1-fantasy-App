@@ -119,7 +119,8 @@ export const calculatePointsForEvent = (
     let teamSprintQualifyingPoints = 0;
 
     // Sum Team Points
-    const pickedTeams = [...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[];
+    // A team counts once however many slots hold it, as in functions/scoring.js.
+    const pickedTeams = new Set([...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[]);
     pickedTeams.forEach(teamId => {
         const scores = teamScores[teamId];
         if (scores) {
