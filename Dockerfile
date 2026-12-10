@@ -14,7 +14,7 @@ RUN case "$BUILD_MODE" in production|staging|prod-staging) ;; *) echo "Unsupport
     && npm run build -- --mode "$BUILD_MODE" \
     && node scripts/csp-hash.mjs
 
-FROM nginx:1.31.11-alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+FROM nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
 
 ARG BUILD_MODE=staging
 
