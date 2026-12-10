@@ -5,15 +5,20 @@ import { join, relative } from 'node:path';
 
 /**
  * Every surface goes through a glass material utility (DESIGN.md, Material). This test finds
- * hand-rolled surface classes in components/ and App.tsx. NOT_YET_SWEPT is the honest to-do
+ * hand-rolled surface classes in components/ and App.tsx, translucent or solid. NOT_YET_SWEPT is the honest to-do
  * list: a listed file must still contain one (so the list only shrinks), and an unlisted file
  * must contain none. It is empty when the redesign is complete.
  */
 const ROOT = new URL('..', import.meta.url).pathname;
 const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbon-fiber/;
+// A solid surface token hides the light field as surely as a translucent one. A line keeps one
+// only with a `glass:solid` note on it or the line above (the canvas itself, an opaque
+// transition), or on a native <option>, whose popup the OS paints.
+const SOLID = /(?<![\w-])bg-(?:carbon-black|accent-gray)(?![\w/-])/;
 
 const NOT_YET_SWEPT = new Set<string>([
   'components/AdminAnnouncementsPage.tsx',
+  'components/AdminInvitationPage.tsx',
   'components/AdminPage.tsx',
   'components/AdminUserProfileView.tsx',
   'components/AuthScreen.tsx',
@@ -21,6 +26,8 @@ const NOT_YET_SWEPT = new Set<string>([
   'components/DevUiGallery.tsx',
   'components/EasterEgg.tsx',
   'components/ErrorBoundary.tsx',
+  'components/LoadingSkeleton.tsx',
+  'components/ManageEntitiesPage.tsx',
   'components/ManageSchedulePage.tsx',
   'components/ManageUsersPage.tsx',
   'components/RedFlagScreen.tsx',
@@ -29,6 +36,8 @@ const NOT_YET_SWEPT = new Set<string>([
   'components/ScoringSettingsPage.tsx',
   'components/SessionWarningModal.tsx',
   'components/admin/AdminToolShell.tsx',
+  'components/admin/ConfirmModal.tsx',
+  'components/admin/Toggle.tsx',
 ]);
 
 const stripComments = (src: string) =>
@@ -42,7 +51,16 @@ const walk = (dir: string): string[] =>
   });
 
 const files = [...walk(join(ROOT, 'components')), join(ROOT, 'App.tsx')].map(p => relative(ROOT, p));
-const offending = files.filter(f => SURFACE.test(stripComments(readFileSync(join(ROOT, f), 'utf8'))));
+const hasSolid = (src: string) => {
+  const lines = src.split('\n');
+  return lines.some((line, i) =>
+    SOLID.test(stripComments(line)) && !line.includes('<option') && !`${lines[i - 1] ?? ''}${line}`.includes('glass:solid'));
+};
+
+const offending = files.filter(f => {
+  const src = readFileSync(join(ROOT, f), 'utf8');
+  return SURFACE.test(stripComments(src)) || hasSolid(src);
+});
 
 test('no hand-rolled surface outside the not-yet-swept list', () => {
   const stray = offending.filter(f => !NOT_YET_SWEPT.has(f));

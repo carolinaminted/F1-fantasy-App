@@ -154,16 +154,16 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
 
     const RightAction = (
         <div className="flex flex-col items-center md:items-end gap-2">
-            <div className="flex bg-accent-gray rounded-lg p-1 shadow-lg">
+            <div className="flex glass-pill rounded-full p-1">
                 <button
                     onClick={() => setViewMode('upcoming')}
-                    className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${viewMode === 'upcoming' ? 'bg-primary-red text-on-primary shadow-sm' : 'text-highlight-silver hover:text-pure-white'}`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${viewMode === 'upcoming' ? 'bg-primary-red text-on-primary shadow-sm' : 'text-highlight-silver hover:text-pure-white'}`}
                 >
                     Upcoming
                 </button>
                 <button
                     onClick={() => setViewMode('full')}
-                    className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${viewMode === 'full' ? 'bg-primary-red text-on-primary shadow-sm' : 'text-highlight-silver hover:text-pure-white'}`}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${viewMode === 'full' ? 'bg-primary-red text-on-primary shadow-sm' : 'text-highlight-silver hover:text-pure-white'}`}
                 >
                     Full Season
                 </button>
@@ -354,7 +354,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                         className="md:flex-1 md:overflow-y-auto custom-scrollbar animate-fade-in px-4 md:px-4 pb-24 md:pb-8 pt-2"
                         style={{ overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}
                     >
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="glass-dense rounded-3xl p-3 md:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {events.map(event => {
                                 const isCancelled = cancelledEventIds.has(event.id);
                                 const isCompletedResult = hasResults(event.id);
@@ -976,11 +976,11 @@ const ResultTable: React.FC<{
             {restResults.length > 0 && (
                 <div className="px-4 pb-4">
                     <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 z-20 bg-carbon-black shadow-md">
-                            <tr className="bg-carbon-black">
-                                <th className="sticky top-0 z-20 bg-carbon-black py-2.5 px-3 w-12 text-center text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Pos</th>
-                                <th className="sticky top-0 z-20 bg-carbon-black py-2.5 px-3 text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Driver</th>
-                                <th className="sticky top-0 z-20 bg-carbon-black py-2.5 px-3 hidden sm:table-cell text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Team</th>
+                        <thead className="sticky top-0 z-20 glass-chrome">
+                            <tr>
+                                <th className="sticky top-0 z-20 py-2.5 px-3 w-12 text-center text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Pos</th>
+                                <th className="sticky top-0 z-20 py-2.5 px-3 text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Driver</th>
+                                <th className="sticky top-0 z-20 py-2.5 px-3 hidden sm:table-cell text-[11px] font-bold uppercase text-highlight-silver border-b border-pure-white/10">Team</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-pure-white/5">
@@ -1169,12 +1169,12 @@ const EventGridCard: React.FC<{
             onClick={onClick}
             className={`w-full text-left relative overflow-hidden rounded-xl border transition-all hover:scale-[1.02] flex flex-col h-full min-h-[180px] ${
                 isCancelled 
-                    ? 'bg-carbon-black border-red-500/40 opacity-85' 
+                    ? 'bg-pure-white/5 border-red-500/40 opacity-85' 
                     : isCompleted 
-                        ? 'bg-carbon-black border-emerald-500/30' 
+                        ? 'bg-pure-white/5 border-emerald-500/30' 
                         : isNext
-                            ? 'bg-carbon-black border-primary-red/60 shadow-[0_0_20px_rgba(218,41,28,0.2)]'
-                            : 'bg-carbon-black'
+                            ? 'bg-pure-white/5 border-primary-red/60 shadow-[0_0_20px_rgba(218,41,28,0.2)]'
+                            : 'bg-pure-white/5'
             }`}
             style={{ 
                 borderColor: !isCancelled && !isCompleted && !isNext ? alphaOf(accentColor, 0.38) : undefined, 

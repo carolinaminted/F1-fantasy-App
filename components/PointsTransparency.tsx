@@ -120,7 +120,7 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                             title="Sprint Race" 
                             subtitle="Saturday Sprint (Top 8)" 
                             icon={SprintIcon} 
-                            headerColor="bg-carbon-black text-pure-white"
+                            headerColor="bg-pure-white/10 text-pure-white"
                         >
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 {pointsSystem.sprintFinish.map((p, i) => (

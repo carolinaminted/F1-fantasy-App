@@ -18,7 +18,7 @@ const DOTS: [string, number, string, string, boolean?][] = [
 ];
 
 export const LightField: React.FC = () => (
-  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-carbon-black">
+  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-carbon-black">{/* glass:solid: the canvas the light paints on */}
     <span className="light-orb light-orb-red" />
     <span className="light-orb light-orb-blue" />
     <span className="light-orb light-orb-purple" />

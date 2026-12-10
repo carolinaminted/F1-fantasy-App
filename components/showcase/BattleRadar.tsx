@@ -27,7 +27,7 @@ const RivalCard: React.FC<{
   <Tile padding="sm">
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
-        <span className={`w-7 h-7 rounded-lg bg-carbon-black border border-pure-white/15 text-highlight-silver flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0`}>
+        <span className={`w-7 h-7 rounded-lg bg-pure-white/10 border border-pure-white/15 text-highlight-silver flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0`}>
           {user.rank}
         </span>
         <div className="min-w-0">
@@ -93,7 +93,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
             const next = users.find(u => u.id === e.target.value);
             if (next) onSelectSubject(next);
           }}
-          className="w-full bg-carbon-black border border-pure-white/10 rounded-xl px-3 py-2.5 text-sm font-bold text-pure-white focus:outline-none focus:border-primary-red transition-colors"
+          className="w-full glass-pill rounded-xl px-3 py-2.5 text-sm font-bold text-pure-white focus:outline-none focus:border-primary-red transition-colors"
         >
           {users.map(u => (
             <option key={u.id} value={u.id} className="bg-carbon-black text-pure-white">

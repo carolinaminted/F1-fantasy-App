@@ -425,7 +425,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                     <button 
                         onClick={() => setIsEditing(true)} 
                         disabled={isFormDisabled}
-                        className="bg-primary-red hover:opacity-90 text-on-primary font-bold py-2 px-6 rounded-lg disabled:bg-accent-gray disabled:cursor-not-allowed transition-transform hover:scale-105 shadow-lg shadow-primary-red/20"
+                        className="bg-primary-red hover:opacity-90 text-on-primary font-bold py-2 px-6 rounded-lg disabled:bg-pure-white/10 disabled:text-highlight-silver disabled:cursor-not-allowed transition-transform hover:scale-105 shadow-lg shadow-primary-red/20"
                     >
                         {isFormDisabled ? 'Editing Locked' : 'Edit Picks'}
                     </button>
@@ -725,7 +725,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                     onChange={(e) => onSelect(e.target.value || null)}
                     disabled={disabled}
                     style={color && isSelected ? { borderColor: color, boxShadow: `0 0 0 1px ${color}` } : {}}
-                    className="w-full glass-pill rounded-xl py-2 px-4 text-sm text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red appearance-none disabled:bg-accent-gray disabled:cursor-not-allowed transition-all"
+                    className="w-full glass-pill rounded-xl py-2 px-4 text-sm text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red appearance-none disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                     <option value="">{placeholder}</option>
                     {options.map(opt => (

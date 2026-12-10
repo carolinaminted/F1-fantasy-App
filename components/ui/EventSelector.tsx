@@ -111,7 +111,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 type="button"
                 disabled={disabled}
                 onClick={() => !disabled && setIsDropdownOpen(!isDropdownOpen)}
-                className={`w-full bg-carbon-black border border-accent-gray rounded-lg shadow-sm py-1.5 pl-3 pr-8 text-pure-white font-semibold transition-all text-sm h-9 text-left relative flex items-center ${
+                className={`w-full glass-pill rounded-xl py-1.5 pl-3 pr-8 text-pure-white font-semibold transition-all text-sm h-9 text-left relative flex items-center ${
                     disabled 
                     ? 'opacity-50 cursor-not-allowed' 
                     : 'focus:outline-none focus:ring-1 focus:ring-primary-red focus:border-transparent'
@@ -132,10 +132,10 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                             <button
                                 key={filter.value}
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setActiveFilter(filter.value); }}
-                                className={`flex-1 min-w-fit px-2 py-1 text-[10px] font-bold rounded-lg transition-colors border whitespace-nowrap ${
+                                className={`flex-1 min-w-fit px-2 py-1 text-[10px] font-bold rounded-full transition-colors border whitespace-nowrap ${
                                     activeFilter === filter.value
                                     ? 'bg-primary-red text-on-primary border-primary-red'
-                                    : 'bg-carbon-black text-highlight-silver border-pure-white/10 hover:border-highlight-silver hover:text-pure-white'
+                                    : 'glass-pill text-highlight-silver hover:text-pure-white'
                                 }`}
                             >
                                 {filter.label}

@@ -9,7 +9,7 @@ interface EditProfileFormProps {
 }
 
 const FIELD_CLASS =
-  'w-full rounded border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none';
+  'w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none';
 
 /**
  * The account-edit form, extracted in Gate 12. Validation and the `updateUserProfile`

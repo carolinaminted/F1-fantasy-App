@@ -125,7 +125,7 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
                 readOnly
                 value={memo}
                 rows={2}
-                className={`w-full resize-none rounded-lg border border-pure-white/10 bg-carbon-black px-3.5 py-3 pr-14 text-sm text-highlight-silver ${NUMERIC}`}
+                className={`w-full resize-none glass-pill rounded-xl px-3.5 py-3 pr-14 text-sm text-highlight-silver ${NUMERIC}`}
               />
               <button
                 onClick={handleCopy}

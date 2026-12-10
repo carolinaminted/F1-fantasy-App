@@ -1039,7 +1039,7 @@ const App: React.FC = () => {
 
       {/* Full Page Transition Overlay (Logging In) */}
       {isTransitioning && (
-          <div className="fixed inset-0 z-[1000] bg-carbon-black flex items-center justify-center p-8 animate-fade-in">
+          <div className="fixed inset-0 z-[1000] bg-carbon-black flex items-center justify-center p-8 animate-fade-in">{/* glass:solid: the login transition covers the whole app on purpose */}
               {/* Version 1: Race Comms (Red) */}
               {transitionVariant === 1 && (
                   <div className="relative flex flex-col items-center text-center">

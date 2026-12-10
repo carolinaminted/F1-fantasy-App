@@ -52,7 +52,7 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
           <label className="hidden text-[10px] font-bold uppercase text-highlight-silver sm:block">
             Deduction
           </label>
-          <div className="flex items-center gap-1 rounded border border-pure-white/15 bg-carbon-black px-2 py-1 transition-colors focus-within:border-primary-red">
+          <div className="flex items-center gap-1 glass-pill rounded-xl px-2 py-1 transition-colors focus-within:border-primary-red">
             <input
               type="number" min="0" max="100"
               value={penaltyPercent}
@@ -74,7 +74,7 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
             value={reason}
             onChange={e => setReason(e.target.value)}
             placeholder="e.g. Late Submission"
-            className="w-full rounded border border-pure-white/15 bg-carbon-black px-2.5 py-1.5 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+            className="w-full glass-pill rounded-xl px-2.5 py-1.5 text-sm text-pure-white focus:border-primary-red focus:outline-none"
           />
         </div>
         <div className="flex gap-2 pt-1">

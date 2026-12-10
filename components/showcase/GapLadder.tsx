@@ -202,7 +202,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
             placeholder="Search principal or rank…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-pure-white/10 bg-carbon-black px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
+            className="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
           />
           {search && (
             <button
@@ -257,7 +257,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
                       <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0 ${
                         isLeader
                           ? 'bg-amber-400 text-carbon-black'
-                          : 'bg-carbon-black border border-pure-white/15 text-highlight-silver'
+                          : 'bg-pure-white/10 border border-pure-white/15 text-highlight-silver'
                       }`}>
                         {user.rank}
                       </span>
