@@ -6,8 +6,9 @@ import {
 } from '../types.ts';
 import {
   Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell, GlassButton,
-  CATEGORY_THEME, teamColor, withAlpha, NUMERIC,
+  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT,
 } from './ui/index.ts';
+import { standingsRow } from './ui/tokens.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
@@ -267,23 +268,26 @@ const Dashboard: React.FC<DashboardProps> = ({
             } />
           {topSix.length > 0 ? (
             <Tile padding="sm">
-              {topSix.map((u, i) => {
-                const lit = i === 0 || u.id === user?.id;
-                return (
-                  <div key={u.id}
-                    className={`flex items-center gap-3 px-2 py-2.5 ${
-                      lit ? 'rounded-xl glass-dense' : 'border-b border-pure-white/10 last:border-b-0'
-                    }`}>
-                    <span className={`w-6 text-center font-black ${NUMERIC} ${i === 0 ? 'text-medal-gold' : 'text-highlight-silver'}`}>
-                      {i + 1}
-                    </span>
-                    <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
-                    <span className={`text-sm font-bold ${NUMERIC} text-highlight-silver`}>
-                      {(u.totalPoints ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                );
-              })}
+              <div className="flex flex-col gap-1">
+                {topSix.map((u, i) => {
+                  const { lit, style } = standingsRow(i + 1, u.id === user?.id);
+                  const nextLit = i + 1 < topSix.length && standingsRow(i + 2, topSix[i + 1].id === user?.id).lit;
+                  return (
+                    <div key={u.id} style={style}
+                      className={`flex items-center gap-3 px-2 py-2.5 ${
+                        lit ? 'rounded-xl glass-dense' : i + 1 < topSix.length && !nextLit ? 'border-b border-pure-white/10' : ''
+                      }`}>
+                      <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[i + 1] ?? 'text-highlight-silver'}`}>
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
+                      <span className={`text-sm font-bold ${NUMERIC} text-highlight-silver`}>
+                        {(u.totalPoints ?? 0).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </Tile>
           ) : (
             /* The league table is fetched on sign-in, so this is a brief wait rather than a

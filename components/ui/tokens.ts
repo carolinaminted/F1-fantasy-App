@@ -1,5 +1,6 @@
 import { CONSTRUCTORS } from '../../constants.ts';
 import type { Constructor } from '../../types.ts';
+import type { CSSProperties } from 'react';
 
 /**
  * The four scoring categories already carry fixed colors across the app —
@@ -79,6 +80,30 @@ export const NUMERIC = 'font-mono tabular-nums';
 /** P1–P3 ink. Literal class strings so Tailwind's scanner sees them. */
 export const MEDAL_TEXT: Readonly<Record<number, string>> = {
   1: 'text-medal-gold', 2: 'text-medal-silver', 3: 'text-medal-bronze',
+};
+
+/** Glow hues for a lifted podium row. The dark medal steps (yellow-400, gray-300, orange-400): hues for light, not inks, which darken in the light theme. */
+export const MEDAL_GLOW: Readonly<Record<1 | 2 | 3, string>> = { 1: '#FACC15', 2: '#D1D5DB', 3: '#FB923C' };
+export const YOU_OUTLINE = '#DA291C';
+
+/**
+ * A row in a standings list. Lifted rows (P1–P3 and yours) are their own glass-dense element; their
+ * accents are inline because a class loses to the material's border and box-shadow shorthands.
+ * The shadow restates glass-dense's own, with the medal ring and glow in place of --g-lift.
+ */
+export const standingsRow = (place: number, isYou: boolean): { lit: boolean; style?: CSSProperties } => {
+  const podium = place >= 1 && place <= 3;
+  if (!podium && !isYou) return { lit: false };
+  const style: CSSProperties = {};
+  if (podium) {
+    const hue = MEDAL_GLOW[place as 1 | 2 | 3];
+    style.boxShadow = `var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec), 0 0 0 1px ${withAlpha(hue, 0.55)}, 0 0 18px -4px ${withAlpha(hue, 0.6)}`;
+  }
+  if (isYou) {
+    style.borderColor = YOU_OUTLINE;
+    style.borderWidth = 1.5;
+  }
+  return { lit: true, style };
 };
 
 /** Resolve a constructor's brand color, falling back to the static grid if the DB row is stale. */

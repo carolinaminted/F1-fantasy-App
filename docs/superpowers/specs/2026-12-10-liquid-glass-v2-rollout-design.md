@@ -20,7 +20,7 @@ only glass and v1 is deleted.
 |---|---|
 | Scope | Members and admin. Admin keeps no WebGL. |
 | Inner pieces inside a tile | Full glass: every sub-panel and card is its own glass surface. |
-| List rows | One glass list. Plain rows are clear with hairlines; your row, the leader, selected and hovered rows get their own glass. |
+| List rows | One glass list. Plain rows are clear with hairlines, dropped above a lifted row. In standings lists P1–P3 are lifted with a gold, silver or bronze glow and your row with a red outline at any position (2026-12-10, after the iPhone check); selected and hovered rows are lifted too. Driver result lists keep team colours. |
 | Bending | Every `StatTile`, plus each page's top tile. Budgeted per page. |
 | Delivery | Page by page, each batch reviewed locally; one merge to `staging` after every batch is signed off. |
 | Approach | Widen the Home scope page by page, then promote v2 to the default and delete v1. |
@@ -85,9 +85,15 @@ own fixed fill and so look the same in Clear and Frosted:
   with their own rim and lift. A nested `backdrop-filter` samples its parent (the backdrop root),
   not the page, so in Clear a nested panel reads as a lighter, edged panel rather than a second
   window. Batch 0 shows this on the iPhone before any page converts.
-- **Lists** are one glass surface. Plain rows have no fill and a hairline divider. Your row, the
-  leader, the selected row and the hovered row get their own `glass-dense` layer. This covers the
-  standings, constructor, Insights, Home preview, admin `DataTable` and `EventSelector` rows.
+- **Lists** are one glass surface. Plain rows have no fill and a hairline divider, dropped when
+  the row below is lifted, since that row's rim is the divider. Lifted rows are their own
+  `glass-dense` element with a 4px gap between them. In a standings list P1–P3 are lifted with a
+  gold, silver or bronze ring and glow, and your row with a red outline at any position, keeping
+  its medal glow on the podium (decided 2026-12-10, after the iPhone check). `standingsRow` in
+  `components/ui/tokens.ts` is the one place that pattern lives. It covers the standings,
+  constructor, Insights and Home preview rows; the selected and hovered row of the admin
+  `DataTable` and `EventSelector` are lifted the same way, without a medal. Driver result lists
+  (Home's Last Grand Prix) keep the winner's plain `glass-dense` row with its team edge.
 - **Tone panels** (cancelled, usage-limit, danger zone, announcements, blocked access) are glass
   with a tone tint and edge layered on the material, as `DESIGN.md` already allows for tone
   tints. `Banner`'s four solid tones move to `glass-raised` with the same tint treatment.
