@@ -3,6 +3,7 @@
 Tracker: `[GLASS-00]` (children `GLASS-01`…`GLASS-09`) in 🏁 Lights Out League.
 Branch: `feat/liquid-glass`, cut from `origin/staging` at `bcf26ec`.
 Agreed 2026-12-09 in a brainstorming session with browser mockups.
+Status: built 2026-12-09 (GLASS-01…09 on `feat/liquid-glass`); not merged to `staging`.
 
 ## Goal
 

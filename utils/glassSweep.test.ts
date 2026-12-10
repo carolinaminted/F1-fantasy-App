@@ -5,9 +5,8 @@ import { join, relative } from 'node:path';
 
 /**
  * Every surface goes through a glass material utility (DESIGN.md, Material). This test finds
- * hand-rolled surface classes in components/ and App.tsx, translucent or solid. NOT_YET_SWEPT is the honest to-do
- * list: a listed file must still contain one (so the list only shrinks), and an unlisted file
- * must contain none. It is empty when the redesign is complete.
+ * hand-rolled surface classes in components/ and App.tsx, translucent or solid. An unlisted file
+ * must contain none; a file in NOT_YET_SWEPT must still contain one, so the list can only shrink.
  */
 const ROOT = new URL('..', import.meta.url).pathname;
 const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbon-fiber/;
@@ -16,9 +15,8 @@ const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbo
 // transition), or on a native <option>, whose popup the OS paints.
 const SOLID = /(?<![\w-])bg-(?:carbon-black|accent-gray)(?![\w/-])/;
 
-const NOT_YET_SWEPT = new Set<string>([
-  'components/DevUiGallery.tsx',
-]);
+// Empty: every surface is a material. A new entry here is a regression.
+const NOT_YET_SWEPT = new Set<string>([]);
 
 const stripComments = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
