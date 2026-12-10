@@ -26,6 +26,7 @@
   --g-hi2: rgba(255, 255, 255, 0.07);
   --g-hi-hover: rgba(255, 255, 255, 0.18);
   --g-edge: rgba(255, 255, 255, 0.08);
+  --g-pill-edge: rgba(255, 255, 255, 0.08);
   --g-spec: rgba(255, 255, 255, 0.6);
   --g-rim: rgba(255, 255, 255, 0.95);
   --g-rim2: rgba(255, 255, 255, 0.45);
@@ -44,6 +45,7 @@
   --g-hi2: rgba(255, 255, 255, 0.02);
   --g-hi-hover: rgba(255, 255, 255, 0.08);
   --g-edge: rgba(255, 255, 255, 0.10);
+  --g-pill-edge: rgba(255, 255, 255, 0.10);
   --g-spec: rgba(255, 255, 255, 0.18);
   --g-rim: rgba(255, 255, 255, 0.25);
   --g-rim2: rgba(255, 255, 255, 0.06);
@@ -62,6 +64,8 @@
   --g-hi2: rgba(255, 255, 255, 0.22);
   --g-hi-hover: rgba(255, 255, 255, 0.45);
   --g-edge: rgba(255, 255, 255, 0.55);
+  /* A pill usually sits on a card of the same white; a white hairline would vanish there. */
+  --g-pill-edge: rgba(10, 10, 10, 0.22);
   --g-spec: rgba(255, 255, 255, 1);
   --g-rim: rgba(255, 255, 255, 1);
   --g-rim2: rgba(255, 255, 255, 0.7);
@@ -80,6 +84,7 @@
   --g-hi2: rgba(255, 255, 255, 0.05);
   --g-hi-hover: rgba(255, 255, 255, 0.2);
   --g-edge: rgba(0, 0, 0, 0.06);
+  --g-pill-edge: rgba(10, 10, 10, 0.22);
   --g-spec: rgba(255, 255, 255, 1);
   --g-rim: rgba(255, 255, 255, 0.7);
   --g-rim2: rgba(255, 255, 255, 0.3);
@@ -145,7 +150,7 @@
   background:
     linear-gradient(180deg, var(--g-sheen), transparent 55%) padding-box,
     linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
-    linear-gradient(140deg, var(--g-rim), var(--g-edge) 35%, var(--g-edge) 65%, var(--g-rim2)) border-box;
+    linear-gradient(140deg, var(--g-rim), var(--g-pill-edge) 35%, var(--g-pill-edge) 65%, var(--g-rim2)) border-box;
   -webkit-backdrop-filter: var(--g-blur);
   backdrop-filter: var(--g-blur);
   box-shadow: inset 0 1px 0 var(--g-spec);
