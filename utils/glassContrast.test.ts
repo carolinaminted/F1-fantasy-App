@@ -62,3 +62,15 @@ for (const tone of ['success', 'error', 'info'] as const) {
     });
   }
 }
+
+// A pinned-dark subtree under the light theme repeats the dark blocks; if the copies drift, its
+// glass stops matching the dark-theme glass the contrast cases above measured.
+for (const glass of ['clear', 'frosted'] as const) {
+  test(`pinned-dark subtree under light · ${glass} repeats the dark block exactly`, () => {
+    const decls = (body: string) => body.split(';').map(d => d.trim()).filter(Boolean);
+    assert.deepEqual(
+      decls(block(`:root[data-theme="light"][data-glass="${glass}"] [data-theme="dark"]`)),
+      decls(block(`:root[data-theme="dark"][data-glass="${glass}"]`)),
+    );
+  });
+}

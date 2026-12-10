@@ -38,8 +38,8 @@ const SessionWarningModal: React.FC<SessionWarningModalProps> = ({ isOpen, expir
     const formattedTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4 animate-fade-in">
-            <div className="bg-accent-gray border border-primary-red/50 rounded-xl p-8 max-w-sm w-full text-center shadow-[0_0_50px_rgba(218,41,28,0.2)] ring-1 ring-pure-white/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in">
+            <div className="glass-raised rounded-3xl p-8 max-w-sm w-full text-center">
                 <div className="w-16 h-16 bg-primary-red/20 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
                     <HistoryIcon className="w-8 h-8 text-primary-red" />
                 </div>
