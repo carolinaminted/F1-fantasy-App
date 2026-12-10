@@ -138,7 +138,6 @@ const Dashboard: React.FC<DashboardProps> = ({
           </Tile>
         ) : nextEvent ? (
           <Tile glow padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 bg-carbon-fiber opacity-[0.07] pointer-events-none" />
             <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
               <div className="flex-1 min-w-0 text-center lg:text-left">
                 <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap mb-2">

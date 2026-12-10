@@ -33,9 +33,13 @@ export const SlotCard: React.FC<SlotCardProps> = ({
     ? {
         borderColor: withAlpha(color, 0.65),
         backgroundColor: withAlpha(color, 0.14),
-        boxShadow: `inset 3px 0 0 0 ${color}`,
+        // The team bar, kept alongside the material's specular edge rather than replacing it.
+        boxShadow: `inset 3px 0 0 0 ${color}, inset 0 1px 0 var(--g-spec)`,
       }
-    : {};
+    : filled
+      ? {}
+      // An empty slot keeps its dashed rim: without it, a clear pill on a light glass card vanishes.
+      : { borderStyle: 'dashed', borderColor: 'color-mix(in srgb, var(--color-pure-white) 25%, transparent)' };
 
   return (
     <div className="relative group">
@@ -45,11 +49,8 @@ export const SlotCard: React.FC<SlotCardProps> = ({
         disabled={!interactive}
         style={style}
         className={[
-          'w-full min-h-[4.5rem] rounded-xl border px-3 py-2.5 text-left transition-all duration-200',
-          filled
-            ? 'border-pure-white/15'
-            : 'border-dashed border-pure-white/20 bg-carbon-black/40',
-          interactive ? 'cursor-pointer hover:border-pure-white/40 active:scale-[0.99]' : 'cursor-default',
+          'w-full min-h-[4.5rem] glass-pill rounded-full px-6 py-2.5 text-left transition-all duration-200',
+          interactive ? 'glass-interactive' : 'cursor-default',
           disabled && !readOnly ? 'opacity-50' : '',
         ].filter(Boolean).join(' ')}
       >
@@ -86,7 +87,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
           type="button"
           onClick={onClear}
           aria-label={`Clear ${name}`}
-          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-highlight-silver/70 hover:text-pure-white hover:bg-pure-white/15 transition-colors"
+          className="absolute top-3 right-4 w-6 h-6 rounded-full flex items-center justify-center text-highlight-silver/70 hover:text-pure-white hover:bg-pure-white/15 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />

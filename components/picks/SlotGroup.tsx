@@ -40,7 +40,7 @@ export const SlotGroup: React.FC<SlotGroupProps> = ({
     (entityType === 'teams' ? allConstructors : allDrivers).find(e => e.id === id) as Entity | undefined;
 
   return (
-    <div className="rounded-xl border border-pure-white/10 bg-accent-gray/30 p-3 md:p-4">
+    <div className="glass rounded-3xl p-3 md:p-4">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className="w-4 h-4 text-primary-red shrink-0" />}

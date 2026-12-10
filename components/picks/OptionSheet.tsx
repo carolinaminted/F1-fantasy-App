@@ -57,7 +57,7 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={entityType === 'drivers' ? 'Search drivers or teams…' : 'Search teams…'}
-          className="w-full mb-4 bg-carbon-black/70 border border-pure-white/10 rounded-lg px-3 py-2.5 text-sm text-pure-white placeholder:text-highlight-silver/50 focus:outline-none focus:border-primary-red/60"
+          className="w-full mb-4 glass-pill rounded-xl px-3 py-2.5 text-sm text-pure-white placeholder:text-highlight-silver/50 focus:outline-none focus:border-primary-red/60"
         />
       )}
 
@@ -89,8 +89,8 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
               className={[
                 'rounded-xl border p-3 text-left transition-all duration-200',
                 unavailable
-                  ? 'border-pure-white/10 bg-carbon-black/40 opacity-45 cursor-not-allowed'
-                  : 'hover:scale-[1.02] cursor-pointer',
+                  ? 'border-pure-white/10 bg-pure-white/5 opacity-45 cursor-not-allowed'
+                  : 'hover:bg-pure-white/5 hover:scale-[1.02] cursor-pointer',
                 isCurrent ? 'ring-2 ring-pure-white/40' : '',
               ].filter(Boolean).join(' ')}
             >

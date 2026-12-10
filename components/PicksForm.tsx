@@ -347,7 +347,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
   if (isEventCancelled) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-        <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-primary-red/30 shadow-2xl animate-fade-in-up relative overflow-hidden">
+        <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 animate-fade-in-up relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
           {/* Diagonal CANCELLED watermark */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
             <span className="text-9xl font-black text-primary-red -rotate-12 select-none whitespace-nowrap">
@@ -376,7 +376,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
   if (isFormDisabled) {
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-primary-red/30 shadow-2xl ring-1 ring-primary-red/50 relative overflow-hidden">
+            <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.5)' }}>
                 <div className="absolute inset-0 bg-checkered-flag opacity-[0.02] pointer-events-none"></div>
                 <LockIcon className="w-16 h-16 text-primary-red mx-auto mb-4 relative z-10" />
                 <h2 className="text-3xl font-bold text-ghost-white mb-2 relative z-10">Picks Are Locked</h2>
@@ -402,7 +402,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     const submittedAt = pickSubmittedAt(initialPicksForEvent);
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-pure-white/10 shadow-2xl animate-fade-in-up relative overflow-hidden">
+            <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 animate-fade-in-up relative overflow-hidden">
                 <h2 className="text-3xl font-black uppercase italic text-ghost-white mb-4 relative z-10">
                     {justConfirmed ? 'Picks Locked In' : 'Picks Submitted'}
                 </h2>
@@ -415,7 +415,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 )}
 
                 {!isEffectiveLocked && (
-                    <div className="mt-6 p-4 bg-carbon-black/40 rounded-lg inline-block border border-pure-white/5 backdrop-blur-sm relative z-10">
+                    <div className="mt-6 p-4 glass rounded-3xl inline-block relative z-10">
                         <p className="text-[10px] text-highlight-silver uppercase tracking-widest font-bold mb-2">Time Remaining to Edit</p>
                         <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
                     </div>
@@ -449,7 +449,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
   return (
     <>
       <form onSubmit={handleSubmit} className="max-w-6xl mx-auto space-y-4">
-        <div className="bg-carbon-fiber rounded-lg p-4 ring-1 ring-pure-white/10 flex flex-col md:flex-row justify-between md:items-center gap-4 flex-none border border-pure-white/5 relative overflow-hidden">
+        <div className="glass rounded-3xl p-4 flex flex-col md:flex-row justify-between md:items-center gap-4 flex-none relative overflow-hidden">
           {/* CANCELLED WATERMARK */}
           {isEventCancelled && (
               <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none overflow-hidden z-0">
@@ -483,7 +483,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                   <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
               )}
           </div>
-          <div className="text-center bg-carbon-black/20 p-2 rounded-lg md:bg-transparent md:p-0 flex flex-col items-center justify-center gap-2 min-w-[120px] z-10">
+          <div className="text-center bg-pure-white/5 p-2 rounded-lg md:bg-transparent md:p-0 flex flex-col items-center justify-center gap-2 min-w-[120px] z-10">
               <div>
                   <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
                       {isEventCancelled ? "Event Status" : isEffectiveLocked ? "Picks Locked" : "Picks Open"}
@@ -496,7 +496,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 {isSubmitted ? (
                     <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-green-600/80 text-on-primary px-3 py-1 rounded-full shadow-lg shadow-green-900/20">Submitted</span>
                 ) : (
-                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-accent-gray/50 text-ghost-white px-3 py-1 rounded-full border border-pure-white/10">Unsubmitted</span>
+                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider glass-pill text-ghost-white px-3 py-1 rounded-full">Unsubmitted</span>
                 )}
               </div>
           </div>
@@ -516,10 +516,10 @@ const PicksForm: React.FC<PicksFormProps> = ({
                     </p>
                 </div>
                 <div className="flex flex-col gap-2 min-w-[140px]">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver bg-carbon-black/40 px-3 py-1.5 rounded border border-pure-white/5">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver glass-pill px-3 py-1.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Scoring: Disabled
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver bg-carbon-black/40 px-3 py-1.5 rounded border border-pure-white/5">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver glass-pill px-3 py-1.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Usage: Exempt
                     </div>
                 </div>
@@ -576,7 +576,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
             />
         </div>
 
-        <div className="bg-carbon-fiber rounded-lg p-4 md:p-6 ring-1 ring-pure-white/10 flex flex-col md:flex-row items-end gap-4 md:gap-8 border border-pure-white/5">
+        <div className="glass rounded-3xl p-4 md:p-6 flex flex-col md:flex-row items-end gap-4 md:gap-8">
              <div className="w-full md:flex-1 space-y-2">
                 <div className="flex items-center gap-2">
                     <FastestLapIcon className="w-5 h-5 text-primary-red" />
@@ -667,11 +667,11 @@ const PicksForm: React.FC<PicksFormProps> = ({
       
       {modalContent && (
         <div 
-          className="fixed inset-0 bg-carbon-black/80 flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
+          className="fixed inset-0 glass-scrim flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
           onClick={() => setModalContent(null)}
         >
           <div 
-            className="bg-carbon-fiber rounded-t-2xl md:rounded-lg w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up shadow-2xl ring-1 ring-pure-white/10 border border-pure-white/10" 
+            className="glass-raised rounded-t-3xl md:rounded-3xl w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up" 
             onClick={(e) => e.stopPropagation()}
           >
               <div className="md:hidden w-full flex justify-center pt-3 pb-1" onClick={() => setModalContent(null)}>
@@ -725,7 +725,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                     onChange={(e) => onSelect(e.target.value || null)}
                     disabled={disabled}
                     style={color && isSelected ? { borderColor: color, boxShadow: `0 0 0 1px ${color}` } : {}}
-                    className="w-full bg-carbon-black/70 border border-accent-gray rounded-md shadow-sm py-2 px-4 text-sm text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red appearance-none disabled:bg-accent-gray disabled:cursor-not-allowed transition-all"
+                    className="w-full glass-pill rounded-xl py-2 px-4 text-sm text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red appearance-none disabled:bg-accent-gray disabled:cursor-not-allowed transition-all"
                 >
                     <option value="">{placeholder}</option>
                     {options.map(opt => (
@@ -750,7 +750,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                 transition-all duration-200 min-h-[3.5rem]
                 ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'cursor-pointer'}
                 ${isSelected && !color && !disabled ? 'bg-primary-red/20 border-primary-red shadow-lg shadow-primary-red/20' : ''}
-                ${!showColor && !isSelected && !disabled ? 'border-accent-gray bg-carbon-black/50 hover:border-highlight-silver' : ''}
+                ${!showColor && !isSelected && !disabled ? 'border-accent-gray bg-pure-white/5 hover:border-highlight-silver' : ''}
             `}
         >
             <p className={`font-bold text-sm md:text-base leading-tight ${isSelected || forceColor ? 'text-pure-white' : 'text-ghost-white'}`}>
