@@ -387,7 +387,7 @@ const AuthScreen: React.FC = () => {
                               placeholder="LOL-XXXX-XXXX"
                               maxLength={13}
                               required
-                              className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-primary-red focus:border-primary-red uppercase"
+                              className="block w-full glass-pill rounded-xl py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-primary-red focus:border-primary-red uppercase"
                             />
                             {failedAttempts > 0 && failedAttempts < 5 && (
                                 <p className="text-xs text-yellow-500 mt-2 text-center">
@@ -420,7 +420,7 @@ const AuthScreen: React.FC = () => {
                           onChange={(e) => { setEmail(e.target.value); setError(null); }}
                           placeholder="principal@example.com"
                           required
-                          className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red"
                         />
                       </div>
                       <GlassButton
@@ -450,7 +450,7 @@ const AuthScreen: React.FC = () => {
                           placeholder="123456"
                           required
                           maxLength={6}
-                          className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white text-center text-2xl tracking-widest focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white text-center text-2xl tracking-widest focus:outline-none focus:ring-primary-red focus:border-primary-red"
                         />
                       </div>
                       <GlassButton
@@ -483,7 +483,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="John"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                                 />
                             </div>
                             <div>
@@ -495,7 +495,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="Doe"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                                 />
                             </div>
                         </div>
@@ -508,7 +508,7 @@ const AuthScreen: React.FC = () => {
                                 placeholder="Team Name"
                                 required
                                 maxLength={20}
-                                className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                             />
                         </div>
                         <div>
@@ -521,7 +521,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="••••••••"
                                     required
                                     minLength={6}
-                                    className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
                                 />
                                 <button
                                     type="button"
@@ -542,7 +542,7 @@ const AuthScreen: React.FC = () => {
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
-                                    className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
                                 />
                                 <button
                                     type="button"
@@ -572,7 +572,7 @@ const AuthScreen: React.FC = () => {
       {/* Race Start Easter Egg Overlay */}
       <EasterEggOverlay {...egg} />
 
-      <div className="bg-carbon-fiber rounded-xl p-8 border border-pure-white/10 shadow-2xl relative z-10">
+      <div className="glass-raised rounded-3xl p-8 relative z-10">
         <div 
           className="flex flex-col items-center mb-6 cursor-pointer select-none active:scale-95 transition-transform"
           onClick={handleLogoClick}
@@ -599,7 +599,7 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); setResetMessage(null); }}
                         required
-                        className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                     />
                 </div>
                 <GlassButton
@@ -624,7 +624,7 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); }}
                         required
-                        className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                     />
                 </div>
                 <div>
@@ -636,7 +636,7 @@ const AuthScreen: React.FC = () => {
                             value={password}
                             onChange={(e) => { setPassword(e.target.value); setError(null); }}
                             required
-                            className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                            className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
                         />
                         <button
                             type="button"

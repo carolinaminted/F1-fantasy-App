@@ -6,7 +6,7 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 export const AppSkeleton: React.FC = () => (
-  <div className="min-h-screen bg-carbon-black flex flex-col md:flex-row text-ghost-white">
+  <div className="min-h-screen flex flex-col md:flex-row text-ghost-white">
     {/* Sidebar Skeleton (Desktop) */}
     <div className="hidden md:flex flex-col w-64 p-4 border-r border-accent-gray gap-6 h-screen">
        <div className="flex items-center gap-3 mb-4">
@@ -44,7 +44,7 @@ export const AppSkeleton: React.FC = () => (
         </div>
 
         {/* Bottom Nav Skeleton (Mobile) */}
-        <div className="md:hidden h-20 bg-carbon-black border-t border-accent-gray grid grid-cols-4 gap-4 p-4 pb-safe">
+        <div className="md:hidden h-20 glass-chrome grid grid-cols-4 gap-4 p-4 pb-safe">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-8 mx-auto rounded-full" />)}
         </div>
     </div>
