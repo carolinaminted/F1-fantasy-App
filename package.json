@@ -14,10 +14,10 @@
     "@firebase/analytics": "^0.10.19",
     "@firebase/app": "^0.14.5",
     "@firebase/auth": "^1.11.1",
-    "@firebase/firestore": "^4.9.2",
+    "@firebase/firestore": "^4.21.0",
     "@firebase/functions": "^0.11.0",
     "canvas-confetti": "1.9.2",
-    "firebase": "^12.5.0",
+    "firebase": "^13.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.2"
