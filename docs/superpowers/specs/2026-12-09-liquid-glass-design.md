@@ -19,7 +19,7 @@ Light), so there are four combinations, and all four are first-class.
 |---|---|
 | Purpose | Production redesign; ships through the normal gates |
 | Rendering | Hybrid: a CSS material system on every surface; WebGL refraction on a few hero controls |
-| Backdrop | Ambient light field: drifting Rosso, Quali-blue and FL-purple orbs, plus crisp detail (circuit line, race-number watermark) so the glass reads |
+| Backdrop | Ambient light field: drifting Rosso, Quali-blue and FL-purple orbs, plus crisp detail (small glowing dots, race-number watermark) so the glass reads; desktop gets more of both orbs and dots |
 | Themes | Glass replaces the look of both Dark and Light; the theme switch is unchanged |
 | Glass style | Member preference, Clear (default) or Frosted; `prefers-reduced-transparency` forces Frosted |
 | Where it is set | Profile → Appearance, beside Theme |
@@ -82,9 +82,13 @@ content (`z-index` below the page, `pointer-events: none`). It draws:
 
 - four orbs: large blurred circles in Rosso, Quali blue and FL purple, plus a faint Sprint
   yellow, drifting on 16–31 s alternating keyframes using `transform` only (GPU composited)
-- crisp detail: an SVG circuit line in Rosso with a dashed white centre line, and a large outlined
+- more on desktop (≥ 1024 px): three extra, dimmer orbs and six extra dots, so the wide canvas is
+  not empty between the corners
+- crisp detail: small glowing dots in the same colours (6 on mobile, 12 on desktop; never more
+  opaque than the Rosso orb's peak), and a large outlined
   italic race-number watermark. Without crisp detail, Clear and Frosted look the same; this was
-  established in the mockups
+  established in the mockups. A circuit line was dropped after the GLASS-01 spike: it distracted
+  from scrolling and read as overlapping the content
 - per theme: light theme lowers orb opacity over the existing light canvas token (`#F7F7F5`)
 
 It holds still under `prefers-reduced-motion`. It does not track scroll or route in this

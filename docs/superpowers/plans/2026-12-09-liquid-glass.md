@@ -424,7 +424,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces CSS utilities: `glass`, `glass-dense`, `glass-raised`, `glass-chrome`, `glass-pill`, `glass-scrim`, `glass-interactive`, `glass-lens`, `glass-cta`.
 - Produces CSS variables, per combination: `--g-blur`, `--g-tint`, `--g-tint-dense`, `--g-tint-raised`, `--g-hi`, `--g-hi2`, `--g-hi-hover`, `--g-edge`, `--g-spec`, `--g-rim`, `--g-rim2`, `--g-sheen`, `--g-lift`, `--g-scrim`, `--lens-bg`, `--lens-shadow`.
-- Produces CSS variables, per theme: `--lf-orb-red`, `--lf-orb-blue`, `--lf-orb-purple`, `--lf-orb-yellow` (peak opacities).
+- Produces CSS variables, per theme: `--lf-orb-red`, `--lf-orb-blue`, `--lf-orb-purple`, `--lf-orb-yellow`, `--lf-dot` (peak opacities).
 - Produces from `utils/contrast.ts`: `type Rgb = [number, number, number]`; `type Rgba = [number, number, number, number]`; `parseRgba(s: string): Rgba`; `over(top: Rgba, bottom: Rgb): Rgb`; `brighten(c: Rgb, k: number): Rgb`; `luminance(c: Rgb): number`; `contrast(a: Rgb, b: Rgb): number`.
 
 - [ ] **Step 1: Write the failing test** — `utils/contrast.test.ts`
@@ -517,10 +517,10 @@ export const contrast = (a: Rgb, b: Rgb): number => {
  */
 
 :root, :root[data-theme="dark"] {
-  --lf-orb-red: 0.55; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.14;
+  --lf-orb-red: 0.55; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.14; --lf-dot: 0.55;
 }
 :root[data-theme="light"] {
-  --lf-orb-red: 0.33; --lf-orb-blue: 0.26; --lf-orb-purple: 0.22; --lf-orb-yellow: 0.20;
+  --lf-orb-red: 0.33; --lf-orb-blue: 0.26; --lf-orb-purple: 0.22; --lf-orb-yellow: 0.20; --lf-dot: 0.33;
 }
 
 :root, :root[data-theme="dark"][data-glass="clear"] {
@@ -691,6 +691,27 @@ export const contrast = (a: Rgb, b: Rgb): number => {
 .light-orb-blue   { width: 38vmax; height: 38vmax; top: 38%; left: -18vmax; background: var(--color-category-quali); opacity: var(--lf-orb-blue); animation-duration: 23s; }
 .light-orb-purple { width: 34vmax; height: 34vmax; bottom: -12vmax; right: -6vmax; background: var(--color-category-fl); opacity: var(--lf-orb-purple); animation-duration: 27s; }
 .light-orb-yellow { width: 22vmax; height: 22vmax; top: 22%; left: 42%; background: var(--color-category-sprint); opacity: var(--lf-orb-yellow); animation-duration: 31s; }
+/* Desktop has the room: three more, dimmer, so the wide canvas is not empty between the corners. */
+.light-orb-red2    { width: 26vmax; height: 26vmax; top: 58%; left: 14%; background: #DA291C; opacity: calc(var(--lf-orb-red) * 0.55); animation-duration: 24s; animation-delay: -6s; }
+.light-orb-blue2   { width: 22vmax; height: 22vmax; top: 4%; left: 16%; background: var(--color-category-quali); opacity: calc(var(--lf-orb-blue) * 0.7); animation-duration: 29s; animation-delay: -9s; }
+.light-orb-purple2 { width: 20vmax; height: 20vmax; top: 28%; right: 4%; background: var(--color-category-fl); opacity: calc(var(--lf-orb-purple) * 0.75); animation-duration: 19s; animation-delay: -3s; }
+/* Small glowing dots: sharp enough for the glass to bend, so Clear and Frosted read differently.
+   Colour comes from --c; a dot never exceeds --lf-dot, which is at most the Rosso orb's peak that
+   the contrast check measures against. */
+.light-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--s) * 2) var(--c);
+  filter: blur(calc(var(--s) / 5));
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--lf-dot);
+  will-change: transform;
+  animation: light-drift 19s ease-in-out infinite alternate;
+}
+.light-wide { display: none; }
+@media (min-width: 1024px) { .light-wide { display: block; } }
 @keyframes light-drift {
   0%   { transform: translate(0, 0) scale(1); }
   50%  { transform: translate(4vmax, -5vmax) scale(1.12); }
@@ -803,7 +824,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `components/ui/index.ts` (export), `index.tsx`, `App.tsx:927`, `App.tsx:~985` (carbon-fiber overlay), `App.tsx:1094`
 
 **Interfaces:**
-- Consumes: `.light-orb*`, `.light-watermark` from `styles/glass.css`.
+- Consumes: `.light-orb*`, `.light-dot`, `.light-wide`, `.light-watermark` from `styles/glass.css`.
 - Produces: `LightField: React.FC` (no props).
 
 - [ ] **Step 1: Create `components/ui/LightField.tsx`**
@@ -813,27 +834,38 @@ import React from 'react';
 
 /**
  * What the glass refracts. Mounted once, fixed, behind the app. Soft orbs alone are not enough:
- * blurring a blur looks the same at any strength, so Clear and Frosted read the same. The crisp
- * circuit line and the outlined number are what make the glass visible. Transform-only motion
+ * blurring a blur looks the same at any strength, so Clear and Frosted read the same. The small
+ * glowing dots and the outlined number are what make the glass visible. No circuit line: it was
+ * tried in the GLASS-01 spike and distracted from scrolling. Transform-only motion
  * (composited); base.css's reduced-motion rule stills it.
  */
+// [colour, size px, top, left, desktop only]. Desktop has the room, so it gets six more.
+const DOTS: [string, number, string, string, boolean?][] = [
+  ['#DA291C', 14, '18%', '22%'], ['var(--color-category-quali)', 10, '52%', '58%'],
+  ['var(--color-category-fl)', 12, '70%', '30%'], ['var(--color-category-sprint)', 8, '84%', '80%'],
+  ['#DA291C', 9, '90%', '12%'], ['var(--color-category-quali)', 7, '12%', '48%'],
+  ['#DA291C', 12, '26%', '90%', true], ['var(--color-category-fl)', 9, '76%', '50%', true],
+  ['var(--color-category-sprint)', 11, '46%', '34%', true], ['var(--color-category-quali)', 13, '86%', '62%', true],
+  ['var(--color-category-fl)', 8, '34%', '70%', true], ['#DA291C', 6, '62%', '88%', true],
+];
+
 export const LightField: React.FC = () => (
   <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-carbon-black">
     <span className="light-orb light-orb-red" />
     <span className="light-orb light-orb-blue" />
     <span className="light-orb light-orb-purple" />
     <span className="light-orb light-orb-yellow" />
+    <span className="light-orb light-orb-red2 light-wide" />
+    <span className="light-orb light-orb-blue2 light-wide" />
+    <span className="light-orb light-orb-purple2 light-wide" />
+    {DOTS.map(([c, s, top, left, wide], i) => (
+      <span
+        key={i}
+        className={wide ? 'light-dot light-wide' : 'light-dot'}
+        style={{ '--c': c, '--s': `${s}px`, top, left, animationDelay: `${-i * 2}s` } as React.CSSProperties}
+      />
+    ))}
     <span className="light-watermark">01</span>
-    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-      <path
-        d="M60 110 C 200 50, 360 90, 345 240 S 170 340, 215 455 S 375 540, 330 670 S 100 800, 60 670 S 30 430, 85 330 S -10 170, 60 110 Z"
-        fill="none" stroke="#DA291C" strokeWidth="3" strokeLinejoin="round" opacity="0.8"
-      />
-      <path
-        d="M60 110 C 200 50, 360 90, 345 240 S 170 340, 215 455 S 375 540, 330 670 S 100 800, 60 670 S 30 430, 85 330 S -10 170, 60 110 Z"
-        fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 12" className="text-pure-white" opacity="0.45"
-      />
-    </svg>
   </div>
 );
 
@@ -854,7 +886,7 @@ Import `LightField` from `./components/ui/LightField.tsx`, and render `<LightFie
 
 - [ ] **Step 4: Look at it**
 
-Run: `npm run dev -- --mode staging`. Signed out, the sign-in screen should show orbs, the circuit and "01" behind it, in dark and in light. If the AuthScreen root paints an opaque `bg-carbon-black`, that is expected until Task 12.
+Run: `npm run dev -- --mode staging`. Signed out, the sign-in screen should show orbs, the glowing dots and "01" behind it, in dark and in light. At 1440 px wide there are three more orbs and six more dots than at 390 px. If the AuthScreen root paints an opaque `bg-carbon-black`, that is expected until Task 12.
 
 - [ ] **Step 5: Verify and commit**
 
