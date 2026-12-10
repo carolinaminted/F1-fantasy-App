@@ -166,19 +166,19 @@
    not literal colors. `text-pure-white` renders near-black here and `bg-carbon-black`
    renders near-white. Renaming them to --color-ink / --color-canvas would be honest
    but is a ~1,800-site rewrite; flipping the values is a 40-line change. Read the
-   names as: carbon-black = canvas, accent-gray = surface, pure-white = ink,
+   names as: carbon-black = canvas, accent-gray = borders and a few text accents
+   (surfaces are glass materials, styles/glass.css), pure-white = ink,
    ghost-white = body copy, highlight-silver = muted.
 
    Left unlayered on purpose — unlayered CSS beats every layered rule, so this wins
    over the @theme output regardless of source order (same reasoning as the
    @layer components note in base.css).
 
-   The canvas is #F7F7F5 rather than pure white so the surface token can sit *darker*
-   than it: TILE_BASE paints `bg-accent-gray/40`, and a 40% tint needs somewhere to go
-   in both directions to still read as a lifted surface.                              */
+   The canvas is #F7F7F5 rather than pure white so white glass still reads as a
+   lifted surface over it.                                                            */
 :root[data-theme="light"] {
   --color-carbon-black:     #F7F7F5;  /* canvas            */
-  --color-accent-gray:      #D9D9D4;  /* surface (used /40) */
+  --color-accent-gray:      #D9D9D4;  /* borders, text accents */
   --color-pure-white:       #0A0A0A;  /* ink + hairlines    */
   --color-ghost-white:      #1C1C1C;  /* body copy          */
   --color-highlight-silver: #56565A;  /* muted / micro-labels */
