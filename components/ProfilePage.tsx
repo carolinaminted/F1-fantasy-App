@@ -17,6 +17,7 @@ import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { AccountMenu } from './profile/AccountMenu.tsx';
 import { EditProfileForm } from './profile/EditProfileForm.tsx';
 import { UsageSection } from './profile/UsageSection.tsx';
+import { AppearanceSettings } from './profile/AppearanceSettings.tsx';
 import { HistoryList, type EventCategory } from './profile/HistoryList.tsx';
 import { firestoreTimestampToDate } from '../utils/dateUtils.ts';
 import type { Page } from '../App.tsx';
@@ -432,6 +433,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
 
         {identity}
+        {showEditControls && <AppearanceSettings />}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <div className="space-y-8">
