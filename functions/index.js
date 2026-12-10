@@ -22,11 +22,18 @@ const { backupLeague } = require("./season-ops/backup");
 const { resolveBackupBucket } = require("./backup-buckets");
 const { LONG_RUNNING } = require("./deploy-targets");
 const { openSeason } = require("./season-ops/open");
-const { evaluateCodeAttempt } = require("./auth-code");
+const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS, newVerificationToken } = require("./auth-code");
 const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
-const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
+const guards = require("./auth-guards");
+const { setAdminRole } = require("./admin-role");
+const { resolvePointsSystem, scoreLeague } = require("./scoring");
 const { countPickTrends } = require("./pick-trends");
+const { submitPicks } = require("./submit-picks");
+const crypto = require("node:crypto");
+const { INVITE_ERROR, isWellFormedCode, isRedeemable } = require("./invite-state");
+const invitationCodes = require("./invitation-codes");
+const registration = require("./registration");
 
 // Run as a dedicated least-privilege account instead of the default compute service account,
 // which holds roles/editor. See runtime-service-account.js for which identity lands where.
@@ -112,21 +119,20 @@ const recalculateEntireLeague = async () => {
         logger.info(`Excluding ${cancelledEventIds.size} cancelled event(s): ${[...cancelledEventIds].join(', ')}`);
     }
 
-    const leaderboardScores = [];
     const picksByUser = {};
-
     picksSnap.forEach(pickDoc => {
-        const userId = pickDoc.id;
-        const allUserPicks = pickDoc.data();
-        picksByUser[userId] = allUserPicks;
-        const { totalPoints, breakdown } = scoreUserSeason(
-            allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
-
-        // Use the name from the users collection, fallback to ID if completely missing
-        const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
-
-        leaderboardScores.push({ userId, displayName, totalPoints, breakdown });
+        picksByUser[pickDoc.id] = pickDoc.data();
     });
+
+    const leaderboardScores = scoreLeague(
+        picksSnap.docs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger,
+    ).map(({ userId, totalPoints, breakdown }) => ({
+        userId,
+        // Use the name from the users collection, fallback to ID if completely missing
+        displayName: userProfileMap[userId] || `Team ${userId.substring(0, 4)}`,
+        totalPoints,
+        breakdown,
+    }));
 
     leaderboardScores.sort((a, b) => b.totalPoints - a.totalPoints);
 
@@ -185,23 +191,15 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
             if (data.count >= limit) {
                 // The raw header is logged so the trusted hop count in client-ip.js can be checked against real traffic.
                 logger.warn("rate_limited", { event: "rate_limited", operation, ip, xForwardedFor: request.rawRequest?.headers?.["x-forwarded-for"] ?? null });
-                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`);
+                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`, { reason: 'rate_limited' });
             }
             t.update(docRef, { count: data.count + 1 });
         }
     });
 };
 
-const requireAdmin = async (request, action) => {
-    if (!request.auth) {
-        throw new HttpsError('unauthenticated', 'Login required.');
-    }
-    const userDoc = await db.collection('users').doc(request.auth.uid).get();
-    if (!userDoc.exists || !userDoc.data().isAdmin) {
-        logger.error(`Unauthorized ${action} attempt from ${request.auth.uid}`);
-        throw new HttpsError('permission-denied', 'Only admins can do this.');
-    }
-};
+const requireAdmin = (request, action) => guards.requireAdmin(request, action, logger);
+const auditAdminAction = (auth, entry) => guards.auditAdminAction({ db, FieldValue: admin.firestore.FieldValue, logger }, auth, entry);
 
 // --- EXPORTED FUNCTIONS ---
 
@@ -223,17 +221,23 @@ exports.updateLeaderboardOnCancellation = onDocumentWritten(
 );
 
 exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
-    await requireAdmin(request, 'manual sync');
+    const actor = requireAdmin(request, 'manual_leaderboard_sync');
 
     await checkRateLimit(request, 'manual_sync', 5, 300);
 
+    let count;
     try {
-        const count = await recalculateEntireLeague();
-        return { success: true, usersProcessed: count };
+        count = await recalculateEntireLeague();
     } catch (err) {
         logger.error("manualLeaderboardSync internal failure:", err);
         throw new HttpsError('internal', 'Recalculation failed on server.');
     }
+    await auditAdminAction(actor, {
+        action: 'manual_leaderboard_sync',
+        changes: `Recalculated the leaderboard for ${count} members`,
+        usersProcessed: count,
+    });
+    return { success: true, usersProcessed: count };
 });
 
 /**
@@ -241,24 +245,27 @@ exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
  * and throw a message written for the admin, which is passed back as failed-precondition.
  */
 const seasonOpCallable = (action, run, options = {}) => onCall({ cors: true, ...options }, async (request) => {
-    await requireAdmin(request, action);
-    await checkRateLimit(getClientIp(request), 'season_ops', 5, 300);
+    const actor = requireAdmin(request, action);
+    await checkRateLimit(request, 'season_ops', 5, 300);
     const seasonId = request.data && request.data.seasonId;
     if (typeof seasonId !== 'string' || !seasonId) {
         throw new HttpsError('invalid-argument', 'seasonId is required.');
     }
-    const log = (ok) => db.collection('admin_logs').add({
-        action, seasonId, uid: request.auth.uid, ok, at: admin.firestore.FieldValue.serverTimestamp(),
+    // season_ops/{seasonId} records each step's state and outcome but not who ran it; this row does.
+    const audit = (failure) => auditAdminAction(actor, {
+        action, seasonId, ok: failure === null, changes: `Season ${seasonId}: ${failure === null ? 'succeeded' : `failed (${failure})`}`,
     });
+    let result;
     try {
-        const result = await run(db, { seasonId, FieldValue: admin.firestore.FieldValue });
-        await log(result.ok !== false);
-        return result;
+        result = await run(db, { seasonId, FieldValue: admin.firestore.FieldValue });
     } catch (err) {
-        await log(false);
+        await audit(String(err.message || err));
         logger.error(`${action} failed:`, err);
         throw new HttpsError('failed-precondition', err.message);
     }
+    // Archive reports a failed verification by returning ok: false rather than throwing.
+    await audit(result.ok === false ? `${result.mismatches.length} archive mismatches` : null);
+    return result;
 });
 
 exports.concludeSeason = seasonOpCallable('season_conclude', concludeSeason);
@@ -277,11 +284,60 @@ exports.backupLeague = seasonOpCallable('season_backup', (database, { seasonId, 
 exports.startNewSeason = seasonOpCallable('season_start', resetSeason, LONG_RUNNING.startNewSeason);
 exports.openSeason = seasonOpCallable('season_open', openSeason);
 
+exports.setAdminRole = onCall({ cors: true }, async (request) => {
+    const actor = requireAdmin(request, 'set_admin_role');
+    await checkRateLimit(request, 'set_admin_role', 10, 300);
+
+    const { uid, admin: grant } = request.data || {};
+    const result = await setAdminRole({ auth: admin.auth(), db }, { actorUid: actor.uid, uid, admin: grant });
+    await auditAdminAction(actor, {
+        action: 'set_admin_role',
+        changes: `${grant ? 'Granted' : 'Revoked'} admin for ${uid}`,
+        target: uid,
+        admin: grant,
+    });
+    return result;
+});
+
+// A member's own picks only: there is no on-behalf parameter and no admin lock bypass. Admins edit
+// another member's lineup from Admin > Users, which keeps its direct write and admin log.
+exports.submitPicks = onCall({ cors: true }, async (request) => {
+    const auth = guards.requireAuth(request);
+    await checkRateLimit(request, 'submit_picks', 30, 600);
+    return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue: admin.firestore.FieldValue });
+});
+
+exports.createInvitationCodes = onCall({ cors: true }, async (request) => {
+    const actor = requireAdmin(request, 'create_invitation_codes');
+    await checkRateLimit(request, 'create_invitation_codes', 10, 300);
+
+    const codes = await invitationCodes.createInvitationCodes(db, admin.firestore.FieldValue, {
+        count: request.data?.count,
+        createdBy: actor.uid,
+    });
+    await auditAdminAction(actor, {
+        action: 'create_invitation_codes',
+        changes: `Created ${codes.length} invitation code(s)`,
+        count: codes.length,
+    });
+    return { codes };
+});
+
+exports.registerMember = onCall({ cors: true }, async (request) => {
+    await checkRateLimit(request, 'register_member', 5, 600);
+    return registration.registerMember(
+        { db, auth: admin.auth(), FieldValue: admin.firestore.FieldValue, logger },
+        request.data,
+        Date.now(),
+    );
+});
+
 exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
   const email = normalizeEmail(request.data.email);
   if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
   await checkRateLimit(request, 'send_auth_code', 3, 600);
+  await registration.claimInviteForEmail(db, admin.firestore.FieldValue, request.data?.invitationCode, email);
 
   const rateLimitRef = db.collection("rate_limits").doc(email);
   const rateLimitDoc = await rateLimitRef.get();
@@ -297,17 +353,11 @@ exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecr
   let gmailEmail = credentials.user || "your-email@gmail.com";
   let gmailPassword = credentials.pass || "your-app-password";
   
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const code = crypto.randomInt(100000, 1000000).toString();
   await db.collection("email_verifications").doc(email).set({
     code: code, email: email, expiresAt: Date.now() + 600000,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
-
-  // Security Fix: Demo Mode Code Exposure in Production
-  // Only in dev/test environments - remove from production bundle 
-  if (process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_MODE === 'true') {
-      return { success: true, demoMode: true, code: code };
-  }
 
   if (gmailEmail === "your-email@gmail.com" || gmailPassword === "your-app-password") {
       throw new HttpsError("failed-precondition", "Email service not configured.");
@@ -360,32 +410,42 @@ exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
     await checkRateLimit(request, 'verify_auth_code', 10, 600);
 
     const docRef = db.collection("email_verifications").doc(email);
+    const { token, tokenHash } = newVerificationToken();
     // Transactional so parallel guesses cannot all read the same failure count and slip past the cap.
     const result = await db.runTransaction(async (t) => {
         const doc = await t.get(docRef);
         const outcome = evaluateCodeAttempt(doc.exists ? doc.data() : null, code, Date.now());
         if (outcome.action === 'delete') t.delete(docRef);
+        if (outcome.action === 'verify') {
+            t.update(docRef, {
+                verified: true,
+                verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+                expiresAt: Date.now() + REGISTRATION_WINDOW_MS,
+                failedAttempts: 0,
+                tokenHash,
+            });
+        }
+        // A re-entered code moves registration to the browser that entered it last.
+        if (outcome.action === 'reissue') t.update(docRef, { tokenHash });
         if (outcome.action === 'increment') t.update(docRef, { failedAttempts: outcome.failedAttempts });
         return outcome;
     });
 
     if (!result.valid) return { valid: false, message: result.message };
-    return { valid: true };
+    return { valid: true, verificationToken: token };
 });
 
 exports.validateInvitationCode = onCall({ cors: true }, async (request) => {
-    const { code } = request.data;
+    const code = request.data?.code;
+    // Kept as invalid-argument: deploy-portal.sh's anonymous probe expects a 400 for empty input.
     if (!code) throw new HttpsError("invalid-argument", "Code required");
     await checkRateLimit(request, 'validate_invitation', 5, 600);
 
-    const codeRef = db.collection("invitation_codes").doc(code);
-    return await db.runTransaction(async (t) => {
-        const doc = await t.get(codeRef);
-        if (!doc.exists) throw new HttpsError("not-found", "Invalid code");
-        if (doc.data().status !== 'active') throw new HttpsError("failed-precondition", "Code used");
-        t.update(codeRef, { status: 'reserved', reservedAt: admin.firestore.FieldValue.serverTimestamp() });
-        return { valid: true };
-    });
+    // Read-only since [SEC-03]: the lock happens in sendAuthCode, against an email.
+    if (!isWellFormedCode(code)) throw new HttpsError("not-found", INVITE_ERROR);
+    const snap = await db.doc(`invitation_codes/${code}`).get();
+    if (!isRedeemable(snap.exists ? snap.data() : null)) throw new HttpsError("not-found", INVITE_ERROR);
+    return { valid: true };
 });
 
 exports.sendPasswordResetLink = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {

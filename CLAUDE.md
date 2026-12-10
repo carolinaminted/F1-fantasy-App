@@ -147,7 +147,7 @@ Two durable branches, adopted 2026-08-26. **Do not create another dated branch.*
 |---|---|
 | `staging` | Integration branch, and what staging deploys from. Feature branches cut from it and merge back into it. |
 | `prod` | Release branch, cut from a `staging` commit already deployed and validated in staging. Prod-staging and production images build from here. |
-| `main`, `develop`, `live-*`, `prod-migration`, `lol-codex` | Historical. Retained for the migration record, never advanced. `main` is still GitHub's default. |
+| `main`, `develop`, `live-*`, `prod-migration`, `lol-codex` | Historical. Retained for the migration record, never advanced. GitHub's default branch has been `staging` since 2026-12-09, not `main`. |
 
 Work flows `feature` → `staging` → `prod`, never the reverse. A release is a `staging` → `prod`
 merge of a commit that has already run in staging — so `prod` never contains code no environment

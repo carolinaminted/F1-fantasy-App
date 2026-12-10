@@ -134,6 +134,7 @@ export interface InvitationCode {
     usedByEmail?: string;
     reservedAt?: any; // Timestamp
     reservedFor?: string; // Admin manual reservation note
+    reservedEmail?: string; // Set when a sign-up asks for a verification code; the invite is locked to it
 }
 
 export interface AdminLogEntry {

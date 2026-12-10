@@ -100,6 +100,21 @@ test('unscored, cancelled and resultless events score nothing in either engine',
   assert.equal(r.totalPoints, 25);
 });
 
+test('a team picked in two slots scores once in both engines', () => {
+  // The picks form refuses a second slot for the same team, but nothing server-side does yet.
+  const results: RaceResults = { e1: { grandPrixFinish: ['d0'], fastestLap: null, p22Driver: null } };
+  const r = assertParity('duplicate team', { e1: pick({ aTeams: ['mcl', 'mcl'] }) }, results, ['e1']);
+  assert.equal(r.gp, ACTIVE.grandPrixFinish[0]);
+});
+
+test('a points system with no fastestLap value scores the fastest lap as 0 in both engines', () => {
+  const { fastestLap: _omitted, ...noFl } = ALT;
+  const results: RaceResults = { e1: { grandPrixFinish: ['d0'], fastestLap: 'd0', p22Driver: null, scoringSnapshot: noFl as PointsSystem } };
+  const r = assertParity('no fastestLap', { e1: pick({ aDrivers: ['d0', null, null], fastestLap: 'd0' }) }, results, ['e1']);
+  assert.equal(r.fl, 0);
+  assert.ok(Number.isFinite(r.totalPoints));
+});
+
 // --- Generated seasons -------------------------------------------------------------------------
 
 const rng = (seed: number) => () => {

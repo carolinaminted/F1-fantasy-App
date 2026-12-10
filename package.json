@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "tsc --noEmit",
     "check:glass-chunk": "node scripts/check-glass-chunk.mjs",
-    "test": "node --experimental-transform-types --no-warnings --test services/*.test.ts utils/*.test.ts",
+    "test": "node --experimental-transform-types --no-warnings --test services/*.test.ts utils/*.test.ts scripts/*.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

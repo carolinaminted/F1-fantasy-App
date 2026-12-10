@@ -22,6 +22,11 @@ test('refuses display-name syntax and markup', () => {
   assert.equal(normalizeEmail('<b>a</b>@example.com'), null);
 });
 
+test('refuses a slash, which would address a nested document path', () => {
+  assert.equal(normalizeEmail('a/b@example.com'), null);
+  assert.equal(normalizeEmail('a@ex/ample.com'), null);
+});
+
 test('refuses embedded whitespace and newlines', () => {
   assert.equal(normalizeEmail('a b@example.com'), null);
   assert.equal(normalizeEmail('a@example.com\nBcc: b@example.com'), null);
