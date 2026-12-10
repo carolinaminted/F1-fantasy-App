@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { parseRgba, over, brighten, contrast, type Rgb } from './contrast.ts';
 
 /**
- * Worst case for legibility: text on a material sitting over the Rosso orb's peak. The model is
- * canvas, then the orb at its peak opacity, then backdrop brightness(), then the tint, then
- * (optionally) the white highlight. Saturate() and blur are ignored: blur only lowers the peak,
- * and saturating a near-pure red barely moves its luminance. The ink values are the theme.css tokens.
+ * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The
+ * model is canvas, then the orb at its peak opacity, then backdrop brightness(), then the tint, then
+ * (optionally) the white highlight, at rest or hovered. Blur is ignored because it only lowers a
+ * peak. Saturate() is ignored too, a simplification: the orbs are already saturated colours.
+ * The ink values are the theme.css tokens.
  */
 const css = readFileSync(new URL('../styles/glass.css', import.meta.url), 'utf8');
 
@@ -28,19 +29,30 @@ const THEMES = {
 };
 const RED: Rgb = [218, 41, 28];
 
+// Every orb, not only the red one: in dark Clear the blue orb under a hovered tile's highlight was
+// the worst case for silver. The hover highlight (glass-interactive) counts as a resting state.
+const ORB_RGB: Record<'dark' | 'light', Record<string, Rgb>> = {
+  dark:  { red: RED, blue: [59, 130, 246], purple: [168, 85, 247], yellow: [234, 179, 8] },
+  light: { red: RED, blue: [37, 99, 235],  purple: [147, 51, 234], yellow: [161, 98, 7] },
+};
+
 for (const theme of ['dark', 'light'] as const) {
-  const orb = Number(prop(block(`:root[data-theme="${theme}"] {`), '--lf-orb-red'));
+  const orbs = block(`:root[data-theme="${theme}"] {`);
+  const canvas = THEMES[theme].canvas;
+  const backdrops: [string, Rgb][] = [['canvas', canvas], ...Object.entries(ORB_RGB[theme]).map(
+    ([name, rgb]): [string, Rgb] => [`${name} orb`, over([...rgb, Number(prop(orbs, `--lf-orb-${name}`))], canvas)])];
   for (const glass of ['clear', 'frosted'] as const) {
     const body = block(`:root[data-theme="${theme}"][data-glass="${glass}"]`);
     const bright = Number(/brightness\(([\d.]+)\)/.exec(prop(body, '--g-blur'))?.[1] ?? 1);
     for (const layer of ['--g-tint', '--g-tint-dense', '--g-tint-raised']) {
-      test(`${theme} · ${glass} · ${layer}: text reaches 4.5:1 over the red orb`, () => {
-        const backdrop = brighten(over([...RED, orb], THEMES[theme].canvas), bright);
-        const tinted = over(parseRgba(prop(body, layer)), backdrop);
-        const lit = over(parseRgba(prop(body, '--g-hi')), tinted);
-        for (const [name, ink] of Object.entries(THEMES[theme].inks)) {
-          const worst = Math.min(contrast(ink, tinted), contrast(ink, lit));
-          assert.ok(worst >= 4.5, `${name} ink is ${worst.toFixed(2)}:1`);
+      test(`${theme} · ${glass} · ${layer}: text reaches 4.5:1 anywhere on the light field, hover included`, () => {
+        for (const [where, field] of backdrops) {
+          const tinted = over(parseRgba(prop(body, layer)), brighten(field, bright));
+          const surfaces = [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(prop(body, hi)), tinted))];
+          for (const [name, ink] of Object.entries(THEMES[theme].inks)) {
+            const worst = Math.min(...surfaces.map(s => contrast(ink, s)));
+            assert.ok(worst >= 4.5, `${name} ink over the ${where} is ${worst.toFixed(2)}:1`);
+          }
         }
       });
     }
@@ -77,8 +89,7 @@ for (const glass of ['clear', 'frosted'] as const) {
 
 // Category text ink (theme.css, --color-category-*-ink) must read on glass anywhere on the light
 // field: over the bare canvas and over each orb at its peak, under every material, with and
-// without the rim highlight (hover included). Orb colours are the category colours, which are
-// Tailwind steps on dark and literals on light; they are copied here as hex.
+// without the rim highlight (hover included). Orb colours come from ORB_RGB above.
 const themeCss = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf8');
 const themeBlock = (opener: string): string => {
   const start = themeCss.indexOf(opener);
@@ -86,16 +97,12 @@ const themeBlock = (opener: string): string => {
   return themeCss.slice(start, themeCss.indexOf('}', start));
 };
 const INK_BLOCKS = { dark: '@theme {', light: ':root[data-theme="light"] {', pinned: '\n[data-theme="dark"] {' };
-const ORB_COLOURS: Record<'dark' | 'light', Record<string, Rgb>> = {
-  dark:  { red: RED, blue: [59, 130, 246], purple: [168, 85, 247], yellow: [234, 179, 8] },
-  light: { red: RED, blue: [37, 99, 235],  purple: [147, 51, 234], yellow: [161, 98, 7] },
-};
 const hexRgb = (h: string): Rgb => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 
 for (const theme of ['dark', 'light'] as const) {
   const orbs = block(`:root[data-theme="${theme}"] {`);
   const canvas = THEMES[theme].canvas;
-  const backdrops: Rgb[] = [canvas, ...Object.entries(ORB_COLOURS[theme]).map(
+  const backdrops: Rgb[] = [canvas, ...Object.entries(ORB_RGB[theme]).map(
     ([name, rgb]) => over([...rgb, Number(prop(orbs, `--lf-orb-${name}`))], canvas))];
   for (const category of ['gp', 'quali', 'sprint', 'fl'] as const) {
     test(`${theme} · category ${category} ink reaches 4.5:1 on glass anywhere on the light field`, () => {

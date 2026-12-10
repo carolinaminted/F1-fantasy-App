@@ -377,11 +377,13 @@ Light theme lowers the orb opacities. The field does not track scroll or route.
 
 ### Contrast
 
-Body text on any material reaches **WCAG AA (4.5:1) in every combination, measured over the brightest
-point of the light field**, the Rosso orb's centre. [`utils/glassContrast.test.ts`](utils/glassContrast.test.ts)
-parses `glass.css` and enforces it for every theme × glass × material, the Toast tones, the
-pinned-dark blocks, and the category text inks (see **Scoring Categories**). If a Clear tint fails, its minimum tint goes up; `highlight-silver` stays the floor
-for read text.
+Body text on any material reaches **WCAG AA (4.5:1) in every combination, measured over the bare
+canvas and over every orb's peak**, with the rim highlight at rest and hovered.
+[`utils/glassContrast.test.ts`](utils/glassContrast.test.ts) parses `glass.css` and enforces it for
+every theme × glass × material, the Toast tones, the pinned-dark blocks, and the category text inks
+(see **Scoring Categories**). If a Clear tint fails, its minimum tint goes up; if only the hover
+fails, the hover highlight comes down (dark Clear's is `0.16` for that reason). `highlight-silver`
+stays the floor for read text.
 
 ### Depth
 
@@ -551,7 +553,7 @@ an animation that carries meaning, add a static affordance alongside it.
   so controls that only style `focus:*` are still keyboard-navigable. Don't remove outlines without a
   visible replacement.
 - **Reduced motion:** globally handled (see above).
-- **Contrast:** 4.5:1 on every material in every combination, over the brightest orb, enforced by
+- **Contrast:** 4.5:1 on every material in every combination, anywhere on the light field, enforced by
   `utils/glassContrast.test.ts` (see **Material**). `highlight-silver` is the floor for text that must be
   read — use it, not an ad-hoc `white/40`.
 - **Reduced transparency:** forces Frosted (see **Material**).
