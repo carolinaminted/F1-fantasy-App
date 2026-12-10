@@ -360,10 +360,16 @@ Home carries `data-glass-v2`, and `glass.css` scopes a second set of values to i
   (`:root[data-theme="light"]:has([data-glass-v2])`), and every coloured ink has a darker shade of
   its own hue so it reads on the thinner glass;
 - red read text uses `text-tone-danger`, which follows `primary-red` everywhere else;
-- `Tile` and `StatTile` take `lens`: a WebGL layer that bends the backdrop over the
-  `glass-crystal` inner glow. Home uses it on the hero and the four Your Season tiles. Once the
-  engine is ready it replaces the CSS tint with its own (`LENS_TINT`, 0.36 in light and 0.18 in
-  dark, in `Tile.tsx`); the CSS figures above are the look before it loads and in Frosted.
+- `Tile` and `StatTile` take `lens`: a WebGL layer that bends the backdrop. Home uses it on the
+  hero and the four Your Season tiles. Once the engine is ready it replaces the CSS tint with its
+  own: `LENS_TINT` is 0.36 in light and `LENS_OPTICS` pins dark at 0.18 (`components/ui/lens.ts`).
+  Its host rule, `[data-glass-host][data-glass-ready]` in `glass-layer.tsx`, also sets
+  `border-color: transparent` and `box-shadow: none` with `!important`. So on a lens tile in Clear
+  the CSS hairline, the rim (`--g-rim-inset`), the `glass-crystal` inner glow and the hero's red
+  glow show only before the engine loads and in Frosted, as does the CSS tint above; the engine
+  draws its own rim.
+- inside the scope the hero's red glow comes from `--g-glow` (the `[data-glass-v2]` block). Outside
+  it the v1 glow class has not rendered since `a8de925` (GLASS-17).
 - while Home is mounted, `body` and `#root` get `min-height: 100dvh` (`body:has([data-glass-v2])`):
   the shell is all fixed, so without it they are 0px tall and the lens engine has no page to draw.
 
