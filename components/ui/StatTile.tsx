@@ -50,7 +50,7 @@ export const StatTile: React.FC<StatTileProps> = ({
   const theme = accent ? CATEGORY_THEME[accent] : undefined;
   const deltaTone = delta === undefined || delta === 0
     ? 'text-highlight-silver'
-    : delta > 0 ? 'text-green-400' : 'text-primary-red';
+    : delta > 0 ? 'text-green-400' : 'text-tone-danger';
 
   return (
     <Tile className={className} padding="md" accent={accentEdge ? accent : undefined} accentEdge={accentEdge}>

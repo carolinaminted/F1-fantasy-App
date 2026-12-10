@@ -188,3 +188,42 @@ for (const glass of ['clear', 'frosted'] as const) {
     assert.ok(parseRgba(v2('dark', glass, '--g-border'))[3] > 0, 'the hairline is --g-border');
   });
 }
+
+// Light v2. Dark text loses contrast over a stronger orb, so the scope carries its own darker
+// shade of every coloured ink, and the stronger field applies only while a v2 surface is mounted.
+const LIGHT_V2_INKS = [
+  '--color-highlight-silver',
+  '--color-category-gp-ink', '--color-category-quali-ink', '--color-category-sprint-ink', '--color-category-fl-ink',
+  '--color-tone-success', '--color-tone-warning', '--color-tone-info', '--color-tone-danger',
+  '--color-medal-gold', '--color-medal-silver', '--color-medal-bronze',
+];
+for (const glass of ['clear', 'frosted'] as const) {
+  test(`v2 light · ${glass}: body and every scoped ink reach 4.5:1 with the filter chain modelled`, () => {
+    v2Holds(THEMES.light.inks.body, 'light', glass, 'body ink');
+    for (const token of LIGHT_V2_INKS) {
+      v2Holds(hexRgb(prop(v2Block('light', glass), token)), 'light', glass, token);
+    }
+  });
+  test(`v2 light · ${glass}: nothing lies under the fill`, () => {
+    for (const name of UNDER_THE_FILL) {
+      assert.equal(parseRgba(v2('light', glass, name))[3], 0, `${name} must be fully transparent`);
+    }
+    assert.ok(maybe(v2Block('light', glass), '--g-rim-inset'), 'the rim moves to --g-rim-inset');
+  });
+  // Home holds a pinned-dark stage (EasterEggOverlay). Under the light theme it must get the dark
+  // v2 values, not the light ones it would inherit from the scope.
+  test(`v2 pinned-dark subtree under light · ${glass} repeats the dark v2 block exactly`, () => {
+    const decls = (body: string) => body.split(';').map(d => d.trim()).filter(Boolean);
+    assert.deepEqual(
+      decls(block(`:root[data-theme="light"][data-glass="${glass}"] [data-glass-v2] [data-theme="dark"]:not([data-toast]) {`)),
+      decls(v2Block('dark', glass)),
+    );
+  });
+  test(`v2 dark · ${glass}: red read text reaches 4.5:1`, () => {
+    v2Holds(hexRgb(prop(v2Block('dark', glass), '--color-tone-danger')), 'dark', glass, '--color-tone-danger');
+  });
+}
+test('the stronger light field is scoped to a mounted v2 surface, and v1 keeps its orbs', () => {
+  assert.equal(prop(block(':root[data-theme="light"] {'), '--lf-orb-red'), '0.33');
+  assert.equal(prop(block(V2_ORBS.light), '--lf-orb-red'), '0.50');
+});

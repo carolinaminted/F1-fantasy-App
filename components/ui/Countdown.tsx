@@ -65,7 +65,7 @@ export const Countdown: React.FC<CountdownProps> = ({
 
   if (expired) {
     return (
-      <div className={`flex items-center gap-2 text-primary-red font-bold ${className}`}>
+      <div className={`flex items-center gap-2 text-tone-danger font-bold ${className}`}>
         <LockIcon className="w-5 h-5" />
         <span className="uppercase tracking-widest text-sm">{expiredLabel}</span>
       </div>
@@ -77,7 +77,7 @@ export const Countdown: React.FC<CountdownProps> = ({
 
   const urgent = difference < 5 * 60 * 1000;
   const warning = difference < 60 * 60 * 1000;
-  const color = warning ? 'text-primary-red' : 'text-ghost-white';
+  const color = warning ? 'text-tone-danger' : 'text-ghost-white';
   const pulse = urgent ? 'animate-pulse-red' : warning ? 'animate-pulse' : '';
   const s = SIZE[size];
 

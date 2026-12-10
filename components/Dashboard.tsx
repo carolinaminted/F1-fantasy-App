@@ -275,7 +275,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     className={`flex items-center gap-3 px-2 py-2.5 rounded-lg ${
                       isYou ? 'bg-pure-white/[0.07] ring-1 ring-inset ring-pure-white/25' : ''
                     } ${i > 0 ? 'mt-0.5' : ''}`}>
-                    <span className={`w-6 text-center font-black ${NUMERIC} ${i === 0 ? 'text-yellow-400' : 'text-highlight-silver'}`}>
+                    <span className={`w-6 text-center font-black ${NUMERIC} ${i === 0 ? 'text-medal-gold' : 'text-highlight-silver'}`}>
                       {i + 1}
                     </span>
                     <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
@@ -318,7 +318,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                   {lastScored.name}
                 </span>
                 {lastEventPoints !== null && (
-                  <span className={`text-sm font-bold ${NUMERIC} text-primary-red shrink-0`}>
+                  <span className={`text-sm font-bold ${NUMERIC} text-tone-danger shrink-0`}>
                     +{lastEventPoints} pts
                   </span>
                 )}

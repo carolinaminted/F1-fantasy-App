@@ -48,7 +48,7 @@ export const TONE_THEME: Record<Tone, { text: string; border: string; bg: string
   neutral: { text: 'text-highlight-silver', border: 'border-pure-white/10',  bg: 'bg-pure-white/5' },
   success: { text: 'text-tone-success',     border: 'border-green-500/40',   bg: 'bg-green-500/10' },
   warning: { text: 'text-tone-warning',     border: 'border-amber-500/40',   bg: 'bg-amber-500/10' },
-  danger:  { text: 'text-primary-red',      border: 'border-primary-red/40', bg: 'bg-primary-red/10' },
+  danger:  { text: 'text-tone-danger',      border: 'border-primary-red/40', bg: 'bg-primary-red/10' },
   info:    { text: 'text-tone-info',        border: 'border-indigo-500/40',  bg: 'bg-indigo-500/10' },
 };
 

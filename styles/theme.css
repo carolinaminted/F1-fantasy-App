@@ -148,6 +148,7 @@
   --color-tone-success: oklch(79.2% .209 151.711);  /* exactly green-400  */
   --color-tone-warning: oklch(82.8% .189 84.429);   /* exactly amber-400  */
   --color-tone-info:    oklch(78.5% .115 274.713);  /* exactly indigo-300 */
+  --color-tone-danger:  var(--color-primary-red);  /* follows the red; the v2 glass scope overrides it */
   --color-status-live:  #EF4444;  /* red-500    — session in progress */
   --color-status-done:  #10B981;  /* emerald-500 — session complete   */
 
@@ -272,6 +273,7 @@
   --color-tone-success: oklch(79.2% .209 151.711);
   --color-tone-warning: oklch(82.8% .189 84.429);
   --color-tone-info:    oklch(78.5% .115 274.713);
+  --color-tone-danger:  var(--color-primary-red);
   --color-status-live:  #EF4444;
   --color-status-done:  #10B981;
 
