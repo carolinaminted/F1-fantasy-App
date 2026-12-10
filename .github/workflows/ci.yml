@@ -47,25 +47,21 @@ jobs:
         working-directory: functions
         run: npm test
 
-      # Report-only until transitive advisories in the Vite/Firebase tree clear.
-      - name: Audit app dependencies (report-only)
-        continue-on-error: true
+      - name: Audit app dependencies
         run: |
           npm audit --audit-level=high > "$RUNNER_TEMP/audit.txt" && status=0 || status=$?
           cat "$RUNNER_TEMP/audit.txt"
           if [ "$status" -ne 0 ]; then
-            echo "::warning title=App npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
+            echo "::error title=App npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
           fi
           exit "$status"
 
-      # Report-only until [SEC-12] lands; then delete continue-on-error to make it blocking.
-      - name: Audit functions dependencies (report-only)
+      - name: Audit functions dependencies
         working-directory: functions
-        continue-on-error: true
         run: |
           npm audit --audit-level=high > "$RUNNER_TEMP/audit.txt" && status=0 || status=$?
           cat "$RUNNER_TEMP/audit.txt"
           if [ "$status" -ne 0 ]; then
-            echo "::warning title=Functions npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
+            echo "::error title=Functions npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
           fi
           exit "$status"
