@@ -26,7 +26,7 @@ The loading screens (login transition, `AppSkeleton`) were the first piece of v2
 | Clear fill | "Thin": a low tint and almost no white wash, with the rim drawn on the edge only |
 | Bending tiles | The hero (champion hero and the in-season next-race tile) and the four Your Season stat tiles, if the spike passes |
 | Look of the bending tiles | Thin fill plus an inner edge glow ("Crystal"), in CSS; it is the finished look without WebGL |
-| Light theme | Stronger orbs, a thin white tint, a darker muted ink and a darker Grand Prix ink |
+| Light theme | Stronger orbs while Home is mounted, a thin white tint, and a darker shade of every coloured ink |
 | Light Frosted | 62% white tint over the stronger orbs |
 | Legibility rule | Unchanged: WCAG AA (4.5:1) for read text over every orb's peak. The test learns `saturate()` |
 | Trial scope | A `data-glass-v2` attribute on the Home root. Header, tab bar, rail, overlays and other pages keep v1 |
@@ -113,9 +113,12 @@ dense surface. `glass-raised` and `glass-chrome` values are rollout decisions.
 
 ## 4. Light values
 
-**The field, app-wide.** The light orbs go to about 1.5× their strength:
+**The field, while a v2 surface is mounted.** The light orbs go to about 1.5× their strength:
 `--lf-orb-red 0.50`, `--lf-orb-blue 0.42`, `--lf-orb-purple 0.38`, `--lf-orb-yellow 0.28`,
-`--lf-dot 0.50`. The field is mounted once behind every page, so this is not scoped to Home.
+`--lf-dot 0.50`, under `:root[data-theme="light"]:has([data-glass-v2])`. *Amended 2026-12-10 while
+planning:* the first draft made this app-wide. Over the stronger orbs the v1 light blocks fail the
+existing category-ink assertions (about 4.1:1), so the Risks fallback became the design. Orbs and
+dots ease their opacity, so the field does not jump between Home and another page.
 
 **Inside the scope:**
 
@@ -128,16 +131,31 @@ dense surface. `glass-raised` and `glass-chrome` values are rollout decisions.
 | Rim | 95% white top-left, 55% bottom-right | the same |
 | Lift | `0 14px 34px -14px rgba(20, 20, 30, 0.30)` | the same |
 | Muted ink (`--color-highlight-silver`) | `#424247` | `#424247` |
-| Grand Prix ink (`--color-category-gp-ink`) | `#8A120A` | `#8A120A` |
+| Category inks: GP, Quali, Sprint, FL | `#8B150D`, `#184099`, `#643D04`, `#62229C` | the same |
+| Tone inks: success, warning, info, danger | `#0D5126`, `#733506`, `#3A34A9`, `#8B150D` | the same |
+| Medal inks: gold, silver, bronze | `#653E04`, `#3E4752`, `#7E2A08` | the same |
 
-The two inks are overridden as variables inside the scope. Tailwind's token classes compile to
+*Amended 2026-12-10 while planning:* the first draft darkened only the muted and Grand Prix inks.
+With the thin tint the background over the red orb has a relative luminance near 0.47, so every
+coloured read ink fails there, not only the red one (the current inks land between 2.4:1 and
+3.1:1). Each gets a darker shade of its own hue, computed to reach 4.6:1 in both light blocks.
+Hues do not change. Only a tint near 50% would keep today's inks, which is the option the user
+turned down.
+
+Red read text (`text-primary-red`) cannot be darkened in a scope, because the same token is the
+brand fill. A new `--color-tone-danger` token follows `primary-red` everywhere and is overridden in
+the scope: the dark red above in light, and the dark Grand Prix ink `#F4BFBB` in dark, where red
+text over the red orb is about 1.7:1. Home's P1 rank moves from a raw `text-yellow-400` to
+`text-medal-gold`.
+
+The inks are overridden as variables inside the scope. Tailwind's token classes compile to
 `var()` references, so no component changes, which is the mechanism the theme flip already uses.
 
 Why light differs from dark: white text gains contrast as dark glass gets clearer, but dark text
 loses contrast over a stronger orb. The red orb sets the limit. Measured in the mock with these
 values: muted text 5.0:1 on Clear and 7.3:1 on Frosted at the worst point of the hero. The current
-Grand Prix ink (`#C41E12`) measured 2.9:1 there; `#8A120A` measures 4.8:1. This is the second
-correction.
+Grand Prix ink (`#C41E12`) measured 2.9:1 there; a darker red of the same hue (`#8A120A` in the mock)
+measured 4.8:1. This is the second correction, widened above to every coloured ink.
 
 ## 5. Bending tiles
 
@@ -174,7 +192,8 @@ it, and the Crystal look stands in every case.
   chain applied in the order it is written: body and muted ink, the hover highlight, the category
   inks, and the pinned-dark equality;
 - reads the muted and Grand Prix inks from the scoped overrides for light;
-- checks the v1 light blocks against the stronger orbs.
+- asserts the scoped tone and medal inks in light, and the scoped danger ink in all four blocks;
+- asserts the v1 light field is unchanged and the stronger one sits under `:has()`.
 
 **The v1 blocks keep the old model during the trial.** With `saturate()` modelled, v1's dark Clear
 fails, as the 4.0:1 measurement shows. Fixing v1's values is the rollout, so until then the test
@@ -189,9 +208,8 @@ sampled from screenshots and must agree with the test to within 0.5.
 - `npm run lint`, `npm test`, `npm run build -- --mode staging`.
 - Screenshots of Home in all four combinations at 390 and 1440, with sampled contrast at the hero
   and the stat labels.
-- One untouched page (Standings) before and after in dark, pixel-compared, to show the utility
-  change did nothing outside the scope. In light it is compared for contrast only, since the field
-  changes.
+- A v1 render of the same mock page (no `data-glass-v2`) before and after, compared byte for byte
+  in all four combinations, to show nothing changed outside the scope.
 - The user reviews Home locally in `--mode staging` and on an iPhone, then signs it off or asks for
   changes. `lol-agents:change-verifier` runs before any merge into `staging`.
 
@@ -212,12 +230,12 @@ sampled from screenshots and must agree with the test to within 0.5.
 - **The v1 legibility gaps stay on every other page until the rollout.** If the rollout would land
   after the production release, the rim fix alone can be promoted first; that is a decision for the
   user at that point.
-- **Stronger light orbs under v1 light pages.** The model puts v1's 46% tint at about 5:1 over
-  them, but it does not model `saturate(200%)`. Standings is measured from a screenshot; if muted
-  text falls under 4.5:1, the stronger orbs are switched on only while Home is mounted.
-- **Red text on Home.** `text-primary-red` used as read text has the same red-on-red problem as the
-  Grand Prix ink. The plan audits each use on Home: a glyph or large graphic needs 3:1, read text
-  moves to the Grand Prix ink.
+- **`:has()` on the root.** The stronger light field depends on it (Safari 15.4, Chrome 105,
+  Firefox 121). A browser without it keeps today's orbs, and the scoped light inks are then darker
+  than they need to be, which is safe.
+- **Coloured text becomes dark in light Clear and Frosted on Home.** Navy, maroon, dark brown and
+  deep purple in place of today's mid-tones. The user reviews this in step 6; the alternative is a
+  tint near 50%.
 - **The spike may fail.** Then Clear ships as see-through CSS tiles with the Crystal look on the
   five, and nothing else changes.
 - **Final values will differ from the mock.** The mock used hand-set values; the test decides the
