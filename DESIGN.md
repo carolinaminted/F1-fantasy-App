@@ -356,12 +356,16 @@ Home carries `data-glass-v2`, and `glass.css` scopes a second set of values to i
 
 - the rim is drawn on the edge (`--g-border`, `--g-rim-inset`), not on the layer under the fill,
   so Clear is see-through: a 14% tint in dark, 18% in light;
-- the light theme's orbs are stronger while Home is mounted (`:root:has([data-glass-v2])`), and
-  every coloured ink has a darker shade of its own hue so it reads on the thinner glass;
+- the light theme's orbs are stronger while Home is mounted
+  (`:root[data-theme="light"]:has([data-glass-v2])`), and every coloured ink has a darker shade of
+  its own hue so it reads on the thinner glass;
 - red read text uses `text-tone-danger`, which follows `primary-red` everywhere else;
 - `Tile` and `StatTile` take `lens`: a WebGL layer that bends the backdrop over the
-  `glass-crystal` inner glow. Home uses it on the hero and the four Your Season tiles.
-- while Home is mounted, `body` and `#root` get `min-height: 100dvh` (`body:has([data-glass-v2])`): the shell is all fixed, so without it they are 0px tall and the lens engine has no page to draw.
+  `glass-crystal` inner glow. Home uses it on the hero and the four Your Season tiles. Once the
+  engine is ready it replaces the CSS tint with its own (`LENS_TINT`, 0.36 in light and 0.18 in
+  dark, in `Tile.tsx`); the CSS figures above are the look before it loads and in Frosted.
+- while Home is mounted, `body` and `#root` get `min-height: 100dvh` (`body:has([data-glass-v2])`):
+  the shell is all fixed, so without it they are 0px tall and the lens engine has no page to draw.
 
 Every other page is still v1. Do not add `data-glass-v2` or `lens` elsewhere until the rollout.
 
