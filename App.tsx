@@ -49,7 +49,9 @@ import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
-import { getUserProfile, getUserPicks, saveUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { getUserProfile, getUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { submitPicks } from './services/callableService.ts';
+import { submitPicksErrorMessage } from './services/submitPicksErrors.ts';
 import { calculateScoreRollup } from './services/scoringService.ts';
 import { parseSeasonConfig, parseSeasonCalendar, type SeasonConfig } from './services/seasonConfig.ts';
 import { SeasonProvider } from './contexts/SeasonContext.tsx';
@@ -327,6 +329,13 @@ const App: React.FC = () => {
    * already reads 'signed-in', so it does not celebrate again.
    */
   const prevAuthRef = useRef<'pending' | 'signed-out' | 'signed-in'>('pending');
+  // The champion confetti a real sign-in is owed. A ref, so claiming it re-renders nothing.
+  const celebrationOwedRef = useRef(false);
+  const takeCelebration = useCallback(() => {
+      const owed = celebrationOwedRef.current;
+      celebrationOwedRef.current = false;
+      return owed;
+  }, []);
 
   // Implement Session Security
   const onSessionExpired = useCallback(() => {
@@ -484,6 +493,7 @@ const App: React.FC = () => {
         if (isFreshSignIn) {
             setTransitionVariant(Math.floor(Math.random() * 3) + 1); // Randomize Variant 1-3
             setIsTransitioning(true);
+            celebrationOwedRef.current = true;
         }
         setIsLoading(true);
         // Before the profile arrives, so the league cache fetch runs alongside it.
@@ -503,7 +513,25 @@ const App: React.FC = () => {
         const profileRef = doc(db, 'users', firebaseUser.uid);
         unsubscribeProfile = onSnapshot(profileRef, async (profileSnap) => {
           if (profileSnap.exists()) {
-            const userProfile = { id: firebaseUser.uid, ...profileSnap.data() } as User;
+            // Admin is the token's custom claim, never the profile field: a member can write their
+            // own profile. The field is only a mirror, so when the two disagree the token is stale
+            // (a role was just granted or revoked) and one forced refresh brings it up to date.
+            const mirroredAdmin = profileSnap.data().isAdmin === true;
+            let isAdmin = false;
+            try {
+              let claims = (await firebaseUser.getIdTokenResult()).claims;
+              if ((claims.admin === true) !== mirroredAdmin) {
+                claims = (await firebaseUser.getIdTokenResult(true)).claims;
+              }
+              isAdmin = claims.admin === true;
+            } catch (error) {
+              // An expired token cannot be refreshed offline. Letting that reject here would leave
+              // the app on its skeleton [PROD-09]; a member view until the next snapshot is safe.
+              console.warn('Could not read the admin claim; continuing as a member.', error);
+            }
+            // The awaits above yield: do not resurrect a session that signed out meanwhile.
+            if (auth.currentUser?.uid !== firebaseUser.uid) return;
+            const userProfile = { id: firebaseUser.uid, ...profileSnap.data(), isAdmin } as User;
             userProfileDataRef.current = userProfile;
             
             const publicData = publicProfileDataRef.current;
@@ -521,9 +549,9 @@ const App: React.FC = () => {
             clearTimeout(safetyTimeout);
             setTimeout(() => setIsTransitioning(false), 2200);
           }
-          // No `else`: a brand new signup reaches here before createUserProfileDocument has
-          // written the document, and this listener fires again the moment it lands. The
-          // grace period above offers the way out when it never does.
+          // No `else`: registerMember writes the profile before the client signs in, but a first
+          // snapshot can still arrive empty from cache; the listener fires again when the server
+          // copy lands, and the grace period above offers the way out when it never does.
         });
 
         // A listener, not a one-shot read: getDoc rejects while the client is offline, and when
@@ -652,6 +680,7 @@ const App: React.FC = () => {
 
       } else {
         prevAuthRef.current = 'signed-out';
+        celebrationOwedRef.current = false;
         setUser(null);
         setSeasonPicks({});
         setRaceResults({});
@@ -702,15 +731,16 @@ const App: React.FC = () => {
     window.scrollTo(0, 0);
   }, [location.pathname, adminSubPage]);
 
-  // Rethrows so PicksForm only shows "locked in" once Firestore has acknowledged the write.
+  // Rethrows so PicksForm only shows "locked in" once the server has accepted the lineup.
   const handlePicksSubmit = async (eventId: string, picks: PickSelection): Promise<void> => {
     if (!user) throw new Error('Not signed in');
     try {
-      await saveUserPicks(user.id, eventId, picks, !!user.isAdmin);
+      await submitPicks(eventId, picks);
       const eventName = mergedEvents.find(e => e.id === eventId)?.name ?? 'this event';
       showToast(`Picks for the ${eventName} are locked in.`, 'success');
     } catch (error) {
       console.error("Failed to submit picks:", error);
+      showToast(submitPicksErrorMessage(error, navigator.onLine), 'error');
       throw error;
     }
   };
@@ -790,7 +820,7 @@ const App: React.FC = () => {
             cancelledEventIds={cancelledEventIds}
             seasonPicks={seasonPicks}
             leaderboardCache={leaderboardCache}
-            introPlaying={isTransitioning}
+            introPlaying={isTransitioning} takeCelebration={takeCelebration}
         />;
       case 'race':
         return <RacePage
@@ -812,6 +842,7 @@ const App: React.FC = () => {
       case 'leaderboard':
         return <LeaderboardPage 
             currentUser={user} 
+            seasonPicks={seasonPicks}
             raceResults={raceResults} 
             pointsSystem={activePointsSystem} 
             allDrivers={allDrivers} 
@@ -829,7 +860,7 @@ const App: React.FC = () => {
         return null;
       case 'admin':
         if (!isUserAdmin(user)) {
-            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
         }
         switch (adminSubPage) {
             case 'dashboard':
@@ -869,7 +900,7 @@ const App: React.FC = () => {
                 return <AdminPage setAdminSubPage={setAdminSubPage} user={user} events={mergedEvents} raceResults={raceResults} cancelledEventIds={cancelledEventIds} maintenanceOn={!!maintenance?.enabled} />;
         }
       default:
-        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
     }
   };
   

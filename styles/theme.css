@@ -140,6 +140,13 @@
   --color-status-live:  #EF4444;  /* red-500    — session in progress */
   --color-status-done:  #10B981;  /* emerald-500 — session complete   */
 
+  /* ---- Medals: P1–P3 ink, consumed through MEDAL_TEXT in components/ui/tokens.ts ----
+     The dark values are the yellow-400 / gray-300 / orange-400 that RaceChart, the
+     champion hero and the Hall of Fame each hardcoded; those never flipped for light. */
+  --color-medal-gold:   oklch(85.2% .199 91.936);  /* exactly yellow-400 */
+  --color-medal-silver: oklch(87.2% .01 258.338);  /* exactly gray-300   */
+  --color-medal-bronze: oklch(75% .183 55.934);    /* exactly orange-400 */
+
   /* ---- Stage: colors that belong to the set pieces ------------------------------
      RedFlagScreen and EasterEgg pin themselves to dark (see the [data-theme="dark"]
      block below) so they keep using the ordinary brand tokens. These are the few
@@ -202,6 +209,11 @@
   --color-tone-info:    #4F46E5;  /* indigo-600 */
   --color-status-live:  #DC2626;  /* red-600     */
   --color-status-done:  #059669;  /* emerald-600 */
+
+  /* Lightest step of each hue that clears AA on this canvas. */
+  --color-medal-gold:   #A16207;  /* yellow-700, 4.6:1 */
+  --color-medal-silver: #4B5563;  /* gray-600 — 500 only reaches 4.51:1 */
+  --color-medal-bronze: #C2410C;  /* orange-700 — 600 only reaches 3.3:1 */
 }
 
 /* ---- Pinning a subtree to dark --------------------------------------------------
@@ -243,4 +255,8 @@
   --color-tone-info:    oklch(78.5% .115 274.713);
   --color-status-live:  #EF4444;
   --color-status-done:  #10B981;
+
+  --color-medal-gold:   oklch(85.2% .199 91.936);
+  --color-medal-silver: oklch(87.2% .01 258.338);
+  --color-medal-bronze: oklch(75% .183 55.934);
 }

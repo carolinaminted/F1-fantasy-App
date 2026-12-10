@@ -1,8 +1,9 @@
 const MAX_EMAIL_LENGTH = 254;
 
 // One address only: nodemailer's `to:` accepts comma-separated lists and display-name syntax,
-// so anything that could be read as more than one recipient is refused outright.
-const SINGLE_ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+// so anything that could be read as more than one recipient is refused outright. A slash is
+// refused too, because normalised addresses become Firestore document IDs.
+const SINGLE_ADDRESS = /^[^\s@,;<>"/]+@[^\s@,;<>"/]+\.[^\s@,;<>"/]+$/;
 
 /** Lowercased address, or `null` when the input is not exactly one plausible address. */
 const normalizeEmail = (raw) => {

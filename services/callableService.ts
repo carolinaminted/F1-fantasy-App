@@ -2,8 +2,10 @@ import {
   httpsCallable,
   httpsCallableFromURL,
   type HttpsCallable,
+  type HttpsCallableOptions,
 } from '@firebase/functions';
 import { functions } from './firebase.ts';
+import type { PickSelection } from '../types.ts';
 
 const portalFunctionsBaseUrl = import.meta.env.VITE_PORTAL_FUNCTIONS_BASE_URL?.trim();
 
@@ -25,10 +27,30 @@ const callableUrl = (name: string): string | null => {
  */
 export const getCallable = <RequestData = unknown, ResponseData = unknown>(
   name: string,
+  options?: HttpsCallableOptions,
 ): HttpsCallable<RequestData, ResponseData> => {
   const url = callableUrl(name);
   return url
-    ? httpsCallableFromURL<RequestData, ResponseData>(functions, url)
-    : httpsCallable<RequestData, ResponseData>(functions, name);
+    ? httpsCallableFromURL<RequestData, ResponseData>(functions, url, options)
+    : httpsCallable<RequestData, ResponseData>(functions, name, options);
 };
 
+/** Room for a cold start, but short enough that an unanswered Lock In ends in "not saved". */
+const SUBMIT_PICKS_TIMEOUT_MS = 30_000;
+
+type Lineup = Pick<PickSelection, 'aTeams' | 'bTeam' | 'aDrivers' | 'bDrivers' | 'fastestLap'>;
+
+/**
+ * Saves the signed-in member's own lineup through the server, which checks the lock and the league
+ * rules first. Only the five lineup fields are sent: submittedAt, submittedBy and penalties are the
+ * server's. Resolves only when the server confirms the save.
+ */
+export const submitPicks = async (eventId: string, picks: PickSelection): Promise<void> => {
+  const { aTeams, bTeam, aDrivers, bDrivers, fastestLap } = picks;
+  const call = getCallable<{ eventId: string; picks: Lineup }, { ok: boolean }>(
+    'submitPicks',
+    { timeout: SUBMIT_PICKS_TIMEOUT_MS },
+  );
+  const { data } = await call({ eventId, picks: { aTeams, bTeam, aDrivers, bDrivers, fastestLap } });
+  if (data?.ok !== true) throw new Error('submitPicks did not confirm the save.');
+};

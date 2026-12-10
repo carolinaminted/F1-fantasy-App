@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Event, EventSchedule } from '../types.ts';
-import { saveEventSchedule } from '../services/firestoreService.ts';
+import { saveEventSchedule, replaceEventSchedules } from '../services/firestoreService.ts';
 import { CalendarIcon } from './icons/CalendarIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
 import { SaveIcon } from './icons/SaveIcon.tsx';
@@ -9,8 +9,6 @@ import { SyncIcon } from './icons/SyncIcon.tsx';
 import { Tile, Modal, Chip, Banner, NUMERIC } from './ui/index.ts';
 import { AdminToolShell, ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
-import { db } from '../services/firebase.ts';
-import { doc, setDoc } from '@firebase/firestore';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 import type { AdminDestination } from '../routes.ts';
 
@@ -56,8 +54,6 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
         setIsSyncing(true);
         try {
             const parsed = JSON.parse(raw);
-            const schedulesRef = doc(db, 'app_state', 'event_schedules');
-            
             const newScheduleData: Record<string, EventSchedule> = { ...existingSchedules };
             Object.entries(parsed).forEach(([id, data]: [string, any]) => {
                 newScheduleData[id] = {
@@ -67,7 +63,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                 } as EventSchedule;
             });
             
-            await setDoc(schedulesRef, newScheduleData);
+            await replaceEventSchedules(newScheduleData);
             onScheduleUpdate();
             showToast("Schedule updated.", 'success');
             setShowImporter(false);
