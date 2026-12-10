@@ -17,6 +17,7 @@ import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { calculatePointsForEvent, calculateScoreRollup } from '../services/scoringService.ts';
 import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
 import ChampionHero from './ChampionHero.tsx';
+import { Skeleton } from './LoadingSkeleton.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 import { rankInCategory } from '../utils/categoryRank.ts';
 
@@ -124,15 +125,15 @@ const Dashboard: React.FC<DashboardProps> = ({
               : undefined} />
         ) : !schedulesLoaded ? (
           <Tile glow padding="lg">
-            <div className="animate-pulse flex flex-col lg:flex-row lg:items-center gap-6">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-6">
               <div className="flex-1 flex flex-col items-center lg:items-start gap-3">
-                <div className="h-4 w-40 rounded bg-pure-white/10" />
-                <div className="h-10 w-64 max-w-full rounded bg-pure-white/10" />
-                <div className="h-4 w-48 rounded bg-pure-white/10" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-10 w-64 max-w-full" />
+                <Skeleton className="h-4 w-48" />
               </div>
               <div className="lg:w-72 shrink-0 flex flex-col gap-3">
-                <div className="h-16 rounded-xl bg-pure-white/10" />
-                <div className="h-12 rounded-xl bg-pure-white/10" />
+                <Skeleton className="h-16 rounded-xl" />
+                <Skeleton className="h-12 rounded-xl" />
               </div>
             </div>
           </Tile>
@@ -288,12 +289,12 @@ const Dashboard: React.FC<DashboardProps> = ({
             /* The league table is fetched on sign-in, so this is a brief wait rather than a
                dead end — no "go and load it yourself" prompt. */
             <Tile padding="sm">
-              <div className="animate-pulse space-y-1">
+              <div className="space-y-1">
                 {[0, 1, 2, 3, 4, 5].map(i => (
                   <div key={i} className="flex items-center gap-3 px-2 py-2.5">
-                    <div className="w-6 h-4 rounded bg-pure-white/10" />
-                    <div className="h-4 flex-1 rounded bg-pure-white/10" style={{ maxWidth: `${70 - i * 6}%` }} />
-                    <div className="w-12 h-4 rounded bg-pure-white/10" />
+                    <Skeleton className="w-6 h-4" />
+                    <div className="flex-1" style={{ maxWidth: `${70 - i * 6}%` }}><Skeleton className="h-4 w-full" /></div>
+                    <Skeleton className="w-12 h-4" />
                   </div>
                 ))}
               </div>
