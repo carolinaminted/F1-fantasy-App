@@ -44,8 +44,10 @@ test('the portal deploys every callable and no trigger', () => {
       'archiveSeason',
       'backupLeague',
       'concludeSeason',
+      'createInvitationCodes',
       'manualLeaderboardSync',
       'openSeason',
+      'registerMember',
       'sendAuthCode',
       'sendPasswordResetLink',
       'setAdminRole',
@@ -88,7 +90,7 @@ test('deploy-portal.sh deploys exactly the portal target', () => {
 
 test('deploy-portal.sh expects an anonymous submitPicks probe to be refused as unauthenticated', () => {
   const script = fs.readFileSync(path.join(__dirname, '..', '..', 'deploy-portal.sh'), 'utf8');
-  assert.match(script, /^\s*manualLeaderboardSync\|setAdminRole\|submitPicks\) echo 401 ;;$/m);
+  assert.match(script, /^\s*manualLeaderboardSync\|setAdminRole\|submitPicks\|createInvitationCodes\) echo 401 ;;$/m);
 });
 
 test('builds the firebase --only value', () => {

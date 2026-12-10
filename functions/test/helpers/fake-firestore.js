@@ -1,8 +1,8 @@
 /**
- * A minimal in-memory Firestore for season-ops and submitPicks tests. Documents live in a Map
- * keyed by full path. Supports only what those use: doc(path), collection(path), get() on both,
- * doc set (with merge or top-level mergeFields), create, update and delete, bulkWriter()
- * set/delete/close, and runTransaction() get/set.
+ * A minimal in-memory Firestore for season-ops, submitPicks and registration tests. Documents live
+ * in a Map keyed by full path. Supports only what those use: doc(path), collection(path), get() on
+ * both, doc set (with merge or top-level mergeFields), create, update and delete, bulkWriter()
+ * set/delete/close, and runTransaction() get/set/update/delete.
  */
 const clone = (v) => (v === undefined ? v : structuredClone(v));
 
@@ -32,7 +32,7 @@ const fakeFirestore = (seed = {}) => {
       docs.set(path, opts?.merge ? { ...existing, ...clone(data) } : clone(data));
     },
     create: async (data) => {
-      if (docs.has(path)) throw new Error(`create of existing doc ${path}`);
+      if (docs.has(path)) throw Object.assign(new Error(`create of existing doc ${path}`), { code: 6 });
       docs.set(path, clone(data));
     },
     update: async (data) => {
@@ -70,13 +70,20 @@ const fakeFirestore = (seed = {}) => {
         close: async () => { ops.forEach((op) => op()); },
       };
     },
-    // Writes apply only once the callback resolves, so a refusal thrown inside it leaves the store
-    // untouched, as a real transaction would.
+    // Reads go straight through; writes are buffered and applied only once the callback resolves,
+    // so a refusal thrown inside it leaves the store untouched, as a real transaction would.
     runTransaction: async (fn) => {
       const writes = [];
       const result = await fn({
         get: (ref) => ref.get(),
         set: (ref, data, opts) => { writes.push(() => ref.set(data, opts)); },
+        update: (ref, data) => {
+          writes.push(() => {
+            if (!docs.has(ref.path)) throw new Error(`update of missing doc ${ref.path}`);
+            docs.set(ref.path, applyUpdate(docs.get(ref.path), data));
+          });
+        },
+        delete: (ref) => { writes.push(() => docs.delete(ref.path)); },
       });
       for (const write of writes) await write();
       return result;

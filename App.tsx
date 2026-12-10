@@ -549,9 +549,9 @@ const App: React.FC = () => {
             clearTimeout(safetyTimeout);
             setTimeout(() => setIsTransitioning(false), 2200);
           }
-          // No `else`: a brand new signup reaches here before createUserProfileDocument has
-          // written the document, and this listener fires again the moment it lands. The
-          // grace period above offers the way out when it never does.
+          // No `else`: registerMember writes the profile before the client signs in, but a first
+          // snapshot can still arrive empty from cache; the listener fires again when the server
+          // copy lands, and the grace period above offers the way out when it never does.
         });
 
         // A listener, not a one-shot read: getDoc rejects while the client is offline, and when

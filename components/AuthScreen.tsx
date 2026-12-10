@@ -2,20 +2,14 @@ import React, { useState } from 'react';
 import { F1FantasyLogo } from './icons/F1FantasyLogo.tsx';
 import { auth } from '../services/firebase.ts';
 // Fix: Use scoped @firebase packages for imports to resolve module errors.
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, deleteUser, fetchSignInMethodsForEmail } from '@firebase/auth';
-import { createUserProfileDocument } from '../services/firestoreService.ts';
+import { signInWithEmailAndPassword } from '@firebase/auth';
 import { getCallable } from '../services/callableService.ts';
 import { validateDisplayName, validateRealName, sanitizeString } from '../services/validation.ts';
 import { SESSION_STORAGE_KEY } from '../constants.ts';
 import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { EyeIcon } from './icons/EyeIcon.tsx';
 import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
-import {
-  sendApiEmailCode,
-  sendApiPasswordReset,
-  validateApiInvitationCode,
-  verifyApiEmailCode,
-} from '../services/apiService.ts';
+import { sendApiPasswordReset } from '../services/apiService.ts';
 
 const AuthScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -38,7 +32,8 @@ const AuthScreen: React.FC = () => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [codeInput, setCodeInput] = useState('');
-  
+  const [verificationToken, setVerificationToken] = useState('');
+
   // UI State
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +83,7 @@ const AuthScreen: React.FC = () => {
       setIsResetting(false);
       setSignupStep('invitation');
       setCodeInput('');
+      setVerificationToken('');
       setResetAttempts(0);
       setPassword('');
       setConfirmPassword('');
@@ -129,15 +125,9 @@ const AuthScreen: React.FC = () => {
       setIsLoading(true);
       try {
           const codeToSubmit = invitationCode.trim().toUpperCase();
-          const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-          let data: { valid?: boolean };
-          if (apiBaseUrl) {
-              data = await validateApiInvitationCode(apiBaseUrl, codeToSubmit);
-          } else {
-              const validateFn = getCallable('validateInvitationCode');
-              const result = await validateFn({ code: codeToSubmit });
-              data = result.data as { valid?: boolean };
-          }
+          const validateFn = getCallable('validateInvitationCode');
+          const result = await validateFn({ code: codeToSubmit });
+          const data = result.data as { valid?: boolean };
 
           if (data.valid) {
               setInvitationCode(codeToSubmit);
@@ -176,20 +166,11 @@ const AuthScreen: React.FC = () => {
 
     setIsLoading(true);
     try {
-        const methods = await fetchSignInMethodsForEmail(auth, email);
-        if (methods.length > 0) {
-            setIsLoading(false);
-            return setError("An account with this email already exists. Please log in.");
-        }
+        // No "account already exists" pre-check: it is an enumeration leak, and with email
+        // enumeration protection on it always comes back empty. registerMember reports it instead.
+        const sendAuthCode = getCallable('sendAuthCode');
+        await sendAuthCode({ email, invitationCode });
 
-        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-        if (apiBaseUrl) {
-            await sendApiEmailCode(apiBaseUrl, email);
-        } else {
-            const sendAuthCode = getCallable('sendAuthCode');
-            await sendAuthCode({ email });
-        }
-        
         setSignupStep('code');
 
     } catch (err: any) {
@@ -217,17 +198,12 @@ const AuthScreen: React.FC = () => {
 
       try {
         try {
-            const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-            let data: { valid?: boolean; message?: string };
-            if (apiBaseUrl) {
-                data = await verifyApiEmailCode(apiBaseUrl, email, codeInput);
-            } else {
-                const verifyAuthCode = getCallable('verifyAuthCode');
-                const result = await verifyAuthCode({ email, code: codeInput });
-                data = result.data as { valid?: boolean; message?: string };
-            }
-            
+            const verifyAuthCode = getCallable('verifyAuthCode');
+            const result = await verifyAuthCode({ email, code: codeInput });
+            const data = result.data as { valid?: boolean; message?: string; verificationToken?: string };
+
             if (data.valid) {
+                 setVerificationToken(data.verificationToken || '');
                  setSignupStep('details');
             } else {
                 setError(data.message || "Invalid code. Please try again.");
@@ -264,42 +240,45 @@ const AuthScreen: React.FC = () => {
 
       setIsLoading(true);
       try {
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-          const user = userCredential.user;
-          
-          // Force token refresh so Firestore security rules see the new auth identity immediately.
-          // Without this, isOwner(userId) checks can fail due to token propagation delay.
-          await user.getIdToken(true);
-          
-          try {
-              await createUserProfileDocument(user, { 
-                  displayName: cleanDisplayName, 
-                  firstName: cleanFirstName, 
-                  lastName: cleanLastName,
-                  invitationCode: invitationCode
-              });
-              
-              // Prime the session guard so we don't immediately expire the fresh session
-              localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
-
-          } catch (profileError) {
-              console.error("Profile creation failed:", profileError);
-              // Use the user ref from userCredential, NOT auth.currentUser (which can be stale)
-              try {
-                  await deleteUser(user);
-              } catch (rollbackError) {
-                  console.error("CRITICAL: Failed to rollback orphaned auth user:", user.uid, rollbackError);
-              }
-              throw new Error("Failed to create user profile.");
-          }
+          const registerMember = getCallable('registerMember');
+          await registerMember({
+              email,
+              invitationCode,
+              password,
+              firstName: cleanFirstName,
+              lastName: cleanLastName,
+              displayName: cleanDisplayName,
+              verificationToken,
+          });
       } catch (error: any) {
-          if (error.code === 'auth/email-already-in-use') {
-            setError('This email is already in use.');
-          } else {
-            setError('Failed to sign up. Please try again.');
-          }
           console.error(error);
           setIsLoading(false);
+          if (error.code === 'functions/already-exists') {
+              resetFlows();
+              setIsLogin(true);
+              setError(error.message);
+              return;
+          }
+          if (error.code === 'functions/failed-precondition') {
+              setSignupStep('email');
+              setError(error.message);
+              return;
+          }
+          setError(error.message || 'Failed to sign up. Please try again.');
+          return;
+      }
+
+      try {
+          await signInWithEmailAndPassword(auth, email, password);
+          // Prime the session guard so we don't immediately expire the fresh session
+          localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
+      } catch (error) {
+          // The account exists; only the automatic sign-in failed.
+          console.error(error);
+          setIsLoading(false);
+          resetFlows();
+          setIsLogin(true);
+          setError('Your account was created. Please sign in.');
       }
   };
 
