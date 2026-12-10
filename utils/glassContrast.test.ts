@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseRgba, over, brighten, contrast, type Rgb } from './contrast.ts';
+import { parseRgba, over, brighten, applyFilter, contrast, type Rgb } from './contrast.ts';
 
 /**
  * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The
@@ -130,3 +130,61 @@ test('a pinned-dark subtree repeats the dark category inks', () => {
     assert.equal(prop(themeBlock(INK_BLOCKS.pinned), name), prop(themeBlock(INK_BLOCKS.dark), name));
   }
 });
+
+// ── v2: the Home trial. Spec: docs/superpowers/specs/2026-12-10-liquid-glass-v2-design.md ──
+// Blocks scoped to [data-glass-v2]. Unlike the v1 cases above, the backdrop goes through the whole
+// filter chain, saturate() included. The v1 blocks keep the old model until the rollout: with
+// saturate() modelled, v1 dark Clear fails (muted text over the red orb measures 4.0:1 on screen),
+// and fixing v1's values is the rollout itself.
+type Theme = 'dark' | 'light';
+type Glass = 'clear' | 'frosted';
+const v1Block = (theme: Theme, glass: Glass) => block(`:root[data-theme="${theme}"][data-glass="${glass}"]`);
+const v2Block = (theme: Theme, glass: Glass) => block(`:root[data-theme="${theme}"][data-glass="${glass}"] [data-glass-v2] {`);
+const maybe = (body: string, name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(body)?.[1].trim();
+/** A v2 value, or the v1 value for anything the v2 block leaves alone. */
+const v2 = (theme: Theme, glass: Glass, name: string) =>
+  maybe(v2Block(theme, glass), name) ?? prop(v1Block(theme, glass), name);
+const V2_ORBS: Record<Theme, string> = {
+  dark: ':root[data-theme="dark"] {',
+  light: ':root[data-theme="light"]:has([data-glass-v2]) {',
+};
+const v2Backdrops = (theme: Theme): [string, Rgb][] => {
+  const orbs = block(V2_ORBS[theme]);
+  const canvas = THEMES[theme].canvas;
+  return [['canvas', canvas], ...Object.entries(ORB_RGB[theme]).map(
+    ([name, rgb]): [string, Rgb] => [`${name} orb`, over([...rgb, Number(prop(orbs, `--lf-orb-${name}`))], canvas)])];
+};
+/** Every surface text can sit on: the tint over each filtered backdrop, at rest, lit and hovered. */
+const v2Surfaces = (theme: Theme, glass: Glass): [string, Rgb][] =>
+  v2Backdrops(theme).flatMap(([where, field]) => {
+    const tinted = over(parseRgba(v2(theme, glass, '--g-tint')), applyFilter(field, v2(theme, glass, '--g-blur')));
+    return [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(v2(theme, glass, hi)), tinted))]
+      .map((surface): [string, Rgb] => [where, surface]);
+  });
+const v2Holds = (ink: Rgb, theme: Theme, glass: Glass, what: string) => {
+  for (const [where, surface] of v2Surfaces(theme, glass)) {
+    const ratio = contrast(ink, surface);
+    assert.ok(ratio >= 4.5, `${what} over the ${where} is ${ratio.toFixed(2)}:1`);
+  }
+};
+const UNDER_THE_FILL = ['--g-rim', '--g-rim2', '--g-edge', '--g-pill-edge'];
+
+for (const glass of ['clear', 'frosted'] as const) {
+  test(`v2 dark · ${glass}: body, muted and category inks reach 4.5:1 with the filter chain modelled`, () => {
+    v2Holds(THEMES.dark.inks.body, 'dark', glass, 'body ink');
+    v2Holds(THEMES.dark.inks.muted, 'dark', glass, 'muted ink');
+    for (const category of ['gp', 'quali', 'sprint', 'fl']) {
+      const ink = hexRgb(prop(themeBlock(INK_BLOCKS.dark), `--color-category-${category}-ink`));
+      v2Holds(ink, 'dark', glass, `${category} ink`);
+    }
+  });
+  // The v1 rim is a border-box background layer: it lies under the whole translucent fill and
+  // washes the tile white from two corners. v2 empties that layer and draws the rim as inset shadows.
+  test(`v2 dark · ${glass}: nothing lies under the fill`, () => {
+    for (const name of UNDER_THE_FILL) {
+      assert.equal(parseRgba(v2('dark', glass, name))[3], 0, `${name} must be fully transparent`);
+    }
+    assert.ok(maybe(v2Block('dark', glass), '--g-rim-inset'), 'the rim moves to --g-rim-inset');
+    assert.ok(parseRgba(v2('dark', glass, '--g-border'))[3] > 0, 'the hairline is --g-border');
+  });
+}

@@ -113,6 +113,8 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <PageShell>
+      {/* The liquid glass v2 trial: styles/glass.css scopes its new values to this attribute. */}
+      <div data-glass-v2="">
       <EasterEggOverlay {...egg} />
 
       {/* ---- Next race ---------------------------------------------------------- */}
@@ -353,6 +355,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       <div className="h-8" />
+      </div>
     </PageShell>
   );
 };
