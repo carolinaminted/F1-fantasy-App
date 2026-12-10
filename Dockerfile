@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ RUN case "$BUILD_MODE" in production|staging|prod-staging) ;; *) echo "Unsupport
     && npm run build -- --mode "$BUILD_MODE" \
     && node scripts/csp-hash.mjs
 
-FROM nginx:alpine
+FROM nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
 
 ARG BUILD_MODE=staging
 

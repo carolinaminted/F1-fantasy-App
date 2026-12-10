@@ -70,7 +70,7 @@ reads it.
 | `season_archives/{seasonId}` and `/{document=**}` | `isMember()` | `false` |
 | `career_stats/{uid}` | `isMember()` | create/update `false`; delete admin |
 | `season_ops/{seasonId}` | admin | `false` |
-| `dues_payments/{id}` | `isAdmin() \|\| resource.data.uid == request.auth.uid` (signed in) | **create:** `isSignedIn()`, `uid == request.auth.uid`, `userEmail == request.auth.token.email`, `keys().hasOnly([uid, userEmail, amount, season, memo, status, timestamp])`, `amount is number && amount > 0 && amount <= 1000`, `status == 'initiated'`, `memo is string && memo.size() <= 120`, `season is string`, `timestamp == request.time`. **update/delete:** admin. |
+| `dues_payments/{id}` | `isAdmin() \|\| resource.data.uid == request.auth.uid` (signed in) | **create:** `isSignedIn()`, `uid == request.auth.uid`, `userEmail == request.auth.token.email`, `keys().hasOnly([uid, userEmail, amount, season, memo, status, timestamp])`, `amount is number && amount > 0 && amount <= 1000`, `status == 'initiated'`, `memo is string && memo.size() <= 120`, `season is string`, `timestamp == request.time`. **update/delete:** admin. (B2 tightens create from `isSignedIn()` to `isMember()`.) |
 | `admin_logs/{id}` | admin | **create:** `isAdmin()`, `adminId == request.auth.uid`, `keys().hasOnly([adminId, adminName, eventId, eventName, action, changes, timestamp])`, `timestamp == request.time`. **update/delete:** `false`. (Server rows from `logAdminActionServer` bypass rules.) |
 | `invitation_codes/{code}` | admin | **admin:** create/update/delete (the client still generates codes until `[SEC-03]`). **member used-update** (until B2): `isSignedIn()`, `resource.data.status in ['active', 'reserved']`, `affectedKeys().hasOnly([status, usedBy, usedByEmail, usedAt])`, `request.resource.data.status == 'used'`, `usedBy == request.auth.uid`. |
 | `email_verifications/{id}`, `rate_limits/{id}`, `rate_limits_ip/{id}` | admin | create/update `false`; **delete admin** (the Database Manager is how an admin clears a member's lockout; user accepted 2026-11-30) |
@@ -78,7 +78,10 @@ reads it.
 No catch-all match: anything unlisted stays denied.
 
 B1 closes: self-made admin (rules no longer trust the field, and the field cannot be added), public
-reads of picks and the leaderboard, leftover-login reads, and every `[SEC-08]` loophole.
+reads of picks and the leaderboard, every `[SEC-08]` loophole, and orphan reads from the stock
+client (a login with no `users` doc). B1 does not close self-enrollment: B1's `users` create needs
+no invite, so a stranger or a leftover login can still create a `users` doc and read as a member.
+B2 closes it, after which leftover logins and strangers cannot become members.
 
 ## Phase B2
 
@@ -89,6 +92,8 @@ reads of picks and the leaderboard, leftover-login reads, and every `[SEC-08]` l
   (`AdminUserProfileView`) keep their direct write.
 - `invitation_codes`: create `false` (`createInvitationCodes` callable); the member used-update
   rule is deleted. Admin read/update/delete stay (reserve label, delete, reissue).
+- `dues_payments` create: `isMember()` in place of `isSignedIn()`, so a self-created Auth account
+  with no `users` doc cannot add `initiated` rows.
 
 ## Client facts the rules rely on (verified 2026-11-30 on `5c26bf7`)
 
