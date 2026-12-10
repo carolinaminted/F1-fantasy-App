@@ -195,6 +195,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
 };
 
 const requireAdmin = (request, action) => guards.requireAdmin(request, action, logger);
+const auditAdminAction = (auth, entry) => guards.auditAdminAction({ db, FieldValue: admin.firestore.FieldValue, logger }, auth, entry);
 
 // --- EXPORTED FUNCTIONS ---
 
@@ -216,17 +217,23 @@ exports.updateLeaderboardOnCancellation = onDocumentWritten(
 );
 
 exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
-    requireAdmin(request, 'manual sync');
+    const actor = requireAdmin(request, 'manual_leaderboard_sync');
 
     await checkRateLimit(request, 'manual_sync', 5, 300);
 
+    let count;
     try {
-        const count = await recalculateEntireLeague();
-        return { success: true, usersProcessed: count };
+        count = await recalculateEntireLeague();
     } catch (err) {
         logger.error("manualLeaderboardSync internal failure:", err);
         throw new HttpsError('internal', 'Recalculation failed on server.');
     }
+    await auditAdminAction(actor, {
+        action: 'manual_leaderboard_sync',
+        changes: `Recalculated the leaderboard for ${count} members`,
+        usersProcessed: count,
+    });
+    return { success: true, usersProcessed: count };
 });
 
 /**
@@ -234,24 +241,27 @@ exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
  * and throw a message written for the admin, which is passed back as failed-precondition.
  */
 const seasonOpCallable = (action, run, options = {}) => onCall({ cors: true, ...options }, async (request) => {
-    requireAdmin(request, action);
+    const actor = requireAdmin(request, action);
     await checkRateLimit(request, 'season_ops', 5, 300);
     const seasonId = request.data && request.data.seasonId;
     if (typeof seasonId !== 'string' || !seasonId) {
         throw new HttpsError('invalid-argument', 'seasonId is required.');
     }
-    const log = (ok) => db.collection('admin_logs').add({
-        action, seasonId, uid: request.auth.uid, ok, at: admin.firestore.FieldValue.serverTimestamp(),
+    // season_ops/{seasonId} records each step's state and outcome but not who ran it; this row does.
+    const audit = (failure) => auditAdminAction(actor, {
+        action, seasonId, ok: failure === null, changes: `Season ${seasonId}: ${failure === null ? 'succeeded' : `failed (${failure})`}`,
     });
+    let result;
     try {
-        const result = await run(db, { seasonId, FieldValue: admin.firestore.FieldValue });
-        await log(result.ok !== false);
-        return result;
+        result = await run(db, { seasonId, FieldValue: admin.firestore.FieldValue });
     } catch (err) {
-        await log(false);
+        await audit(String(err.message || err));
         logger.error(`${action} failed:`, err);
         throw new HttpsError('failed-precondition', err.message);
     }
+    // Archive reports a failed verification by returning ok: false rather than throwing.
+    await audit(result.ok === false ? `${result.mismatches.length} archive mismatches` : null);
+    return result;
 });
 
 exports.concludeSeason = seasonOpCallable('season_conclude', concludeSeason);
@@ -276,11 +286,12 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
 
     const { uid, admin: grant } = request.data || {};
     const result = await setAdminRole({ auth: admin.auth(), db }, { actorUid: actor.uid, uid, admin: grant });
-    await guards.logAdminActionServer(db, admin.firestore.FieldValue, actor, {
+    await auditAdminAction(actor, {
         action: 'set_admin_role',
         changes: `${grant ? 'Granted' : 'Revoked'} admin for ${uid}`,
+        target: uid,
+        admin: grant,
     });
-    logger.info('admin_action', { event: 'admin_action', action: 'set_admin_role', uid: actor.uid, target: uid, admin: grant });
     return result;
 });
 
