@@ -201,6 +201,10 @@ Expected: `Created alert policy [projects/formula-fantasy-staging/alertPolicies/
 If a create is rejected over the condition's filter, the likeliest cause is that a metric created
 seconds ago has not propagated to Cloud Monitoring yet. Wait a few minutes after step 1 and retry.
 
+The policies deliberately leave out `evaluationMissingData`. With `duration: 0s` (alert on the first
+match) Cloud Monitoring rejects it: `evaluation_missing_data ... must have a non-zero duration`
+(seen on 2026-12-10). `autoClose` closes the incident instead.
+
 Verify:
 
 ```bash
@@ -328,7 +332,7 @@ Expected: `{"error":{"message":"Only admins can do this.","status":"PERMISSION_D
 gcloud logging read 'jsonPayload.event="unauthorized_admin_attempt"' --freshness=15m --limit=5 --format='value(timestamp,resource.type,jsonPayload.action)' --project formula-fantasy-staging --account carolinaminted@gmail.com
 ```
 
-Expected: one line, `cloud_run_revision`, action `manual sync`. Then, within about 5 minutes, the
+Expected: one line, `cloud_run_revision`, action `manual_leaderboard_sync`. Then, within about 5 minutes, the
 email and an open incident.
 
 ### 6c. Clean up after the tests
