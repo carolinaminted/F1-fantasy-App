@@ -19,27 +19,30 @@ test.describe('pick saves', () => {
     await page.context().setOffline(true);
     await review.getByRole('button', { name: 'Lock In Picks', exact: true }).click();
     await expect(review.getByText('Your picks are not locked in.', { exact: true })).toBeVisible();
-    await expect(review.getByText("You're offline. Reconnect and try again.", { exact: true })).toBeVisible();
+    await expect(review.getByText("You're offline — your picks were NOT saved. Reconnect and tap Lock In again.", { exact: true })).toBeVisible();
     await page.context().setOffline(false);
     await expect(review.getByRole('button', { name: 'Try Again', exact: true })).toBeEnabled();
     await expect(page.getByRole('heading', SAVED)).toHaveCount(0);
     expect(await lineupNames(page), 'the draft is kept').toEqual(draft);
   });
 
-  test('J5: a save the server never confirms says so and cannot be sent twice', { tag: '@member' }, async ({ memberPage: page, requires, blocked }) => {
+  // Since C-1 a save is the submitPicks callable, not a queued Firestore write, so a request that
+  // never reaches the server fails at once with "NOT saved" instead of waiting.
+  test('J5: a save the server never receives says it was not saved, keeps the draft and was sent once', { tag: '@member' }, async ({ memberPage: page, requires, blocked }) => {
     test.setTimeout(90_000);
     await requires('maintenance-off', 'calendar-present', 'season-active', 'member-is-not-admin');
     await page.goto('/race?view=picks');
     await openPickForm(page);
     await fillEmptySlots(page);
+    const draft = await lineupNames(page);
     const review = await openReview(page);
     await review.getByRole('button', { name: 'Lock In Picks', exact: true }).click();
-    const busy = review.getByRole('button', { name: /^Locking In/ });
-    await expect(busy).toBeDisabled();
-    // SLOW_SAVE_MS is 8 s (PicksForm.tsx).
-    await expect(review.getByText('Still waiting for the server to confirm. Keep this screen open.', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(busy).toBeDisabled();
+    await expect(review.getByText('Your picks are not locked in.', { exact: true })).toBeVisible();
+    await expect(review.getByText('Your picks were NOT saved. Check your connection and tap Lock In again.', { exact: true })).toBeVisible();
+    await expect(review.getByRole('button', { name: 'Try Again', exact: true })).toBeEnabled();
     await expect(page.getByRole('heading', SAVED)).toHaveCount(0);
-    expect(blocked.some((b) => b.startsWith('WRITE ') && b.includes('/google.firestore.v1.Firestore/Write/')), 'the save was sent and aborted').toBe(true);
+    expect(await lineupNames(page), 'the draft is kept').toEqual(draft);
+    const sends = blocked.filter((b) => b.startsWith('WRITE POST ') && b.includes('/submitPicks'));
+    expect(sends, 'the save was sent once and aborted').toHaveLength(1);
   });
 });
