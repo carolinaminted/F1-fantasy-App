@@ -46,6 +46,7 @@ import { copyright } from './brand.ts';
 import { BrandMark } from './components/ui/BrandMark.tsx';
 import { ThemeToggle } from './components/ui/ThemeToggle.tsx';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
+import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
@@ -215,8 +216,9 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                 {/* Sits under the last nav item — Admin for admins, Profile for everyone else —
                     rather than inside the account dropdown, so the current theme is visible
                     without opening anything. */}
-                <div className="px-1 pt-3">
+                <div className="px-1 pt-3 space-y-2">
                   <ThemeSwitch />
+                  <GlassSwitch />
                 </div>
             </nav>
              

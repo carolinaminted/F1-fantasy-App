@@ -1447,6 +1447,8 @@ export default ThemeSwitch;
 ```
 (*CSS-only path: drop the `GlassLensSlot` line and its import.*) Remove `'components/ui/ThemeSwitch.tsx'` from `NOT_YET_SWEPT`.
 
+`components/ui/GlassSwitch.tsx` (added in GLASS-03, under ThemeSwitch in the desktop rail) has the same sliding-thumb shape. Give it the same radiogroup-with-lens treatment so the pair stays matched, keeping its `glassForced` handling.
+
 - [ ] **Step 6: Verify, including the chunk check**
 
 Run: `npm test && npm run lint && npm run build -- --mode staging && npm run check:glass-chunk`
