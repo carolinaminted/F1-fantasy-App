@@ -13,7 +13,7 @@ const BLOCKED_WORDS = [
 ];
 const DISPLAY_NAME = /^[a-zA-Z0-9 _\-\.]+$/;
 const REAL_NAME = /^[a-zA-ZÀ-ÿ '.\-]+$/;
-const MIN_PASSWORD = 6;
+const MIN_PASSWORD = 8;
 
 const toWords = (name) =>
   name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);

@@ -46,7 +46,7 @@ const seeded = (overrides = {}) => fakeFirestore({
 });
 
 const form = (overrides = {}) => ({
-  email: EMAIL, invitationCode: CODE, password: 'secret1',
+  email: EMAIL, invitationCode: CODE, password: 'secret12',
   firstName: ' Max ', lastName: 'Verstappen', displayName: 'Lights_Out', verificationToken: TOKEN, ...overrides,
 });
 
@@ -84,7 +84,7 @@ test('creates the member, writes both profiles, uses the invite and clears the v
   const logger = fakeLogger();
   assert.deepEqual(await registerMember({ db, auth, FieldValue, logger }, form(), NOW), { ok: true });
 
-  assert.deepEqual(auth.calls.created, [{ email: EMAIL, password: 'secret1', displayName: 'Lights_Out', emailVerified: true }]);
+  assert.deepEqual(auth.calls.created, [{ email: EMAIL, password: 'secret12', displayName: 'Lights_Out', emailVerified: true }]);
   assert.deepEqual(db.docs.get('users/u1'), {
     displayName: 'Lights_Out', email: EMAIL, firstName: 'Max', lastName: 'Verstappen',
     duesPaidStatus: 'Unpaid', createdAt: 'TS',

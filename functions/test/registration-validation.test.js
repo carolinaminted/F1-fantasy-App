@@ -5,7 +5,7 @@ const { validateRegistration, displayNameError, realNameError } = require('../re
 const valid = (overrides = {}) => ({
   email: '  Max@Example.com ',
   invitationCode: 'LOL-AB12-CD34',
-  password: 'secret1',
+  password: 'secret12',
   firstName: ' Max ',
   lastName: "O'Connor",
   displayName: ' Lights_Out ',
@@ -18,7 +18,7 @@ test('accepts a valid registration and returns trimmed, normalised values', () =
     values: {
       email: 'max@example.com',
       invitationCode: 'LOL-AB12-CD34',
-      password: 'secret1',
+      password: 'secret12',
       firstName: 'Max',
       lastName: "O'Connor",
       displayName: 'Lights_Out',
@@ -43,9 +43,13 @@ test('refuses each bad name field by name', () => {
   assert.equal(validateRegistration(valid({ displayName: 'BigDickRacing' })).field, 'displayName');
 });
 
-test('refuses a password shorter than six characters or not a string', () => {
-  assert.equal(validateRegistration(valid({ password: '12345' })).field, 'password');
-  assert.equal(validateRegistration(valid({ password: 123456 })).field, 'password');
+// Eight matches the Identity Platform password policy on staging ([SEC-14] item 2), so the policy
+// never refuses a password this check let through with Firebase's wording instead of this one.
+test('refuses a password shorter than eight characters or not a string', () => {
+  assert.equal(validateRegistration(valid({ password: '1234567' })).field, 'password');
+  assert.equal(validateRegistration(valid({ password: '1234567' })).message, 'Password must be at least 8 characters.');
+  assert.equal(validateRegistration(valid({ password: 12345678 })).field, 'password');
+  assert.equal(validateRegistration(valid({ password: '12345678' })).ok, true);
 });
 
 test('treats a non-object payload as invalid rather than throwing', () => {

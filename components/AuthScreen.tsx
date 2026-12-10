@@ -495,7 +495,7 @@ const AuthScreen: React.FC = () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
-                                    minLength={6}
+                                    minLength={8}
                                     className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
                                 />
                                 <button
