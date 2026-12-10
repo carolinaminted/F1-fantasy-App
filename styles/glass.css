@@ -275,6 +275,13 @@
   --color-tone-danger: #F4BFBB;
 }
 
+/* Registered so it does not inherit: a lens tile's inner glow must not reach the pills inside it. */
+@property --g-crystal {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+
 /* One recipe, five densities. --g-fill picks the tint layer; everything else is shared. */
 @utility glass {
   --g-fill: var(--g-tint);
@@ -286,7 +293,7 @@
     linear-gradient(140deg, var(--g-rim), var(--g-edge) 30%, var(--g-edge) 70%, var(--g-rim2)) border-box;
   -webkit-backdrop-filter: var(--g-blur);
   backdrop-filter: var(--g-blur);
-  box-shadow: var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-lift);
+  box-shadow: var(--g-rim-inset, 0 0 #0000), var(--g-crystal, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-lift);
 }
 @utility glass-dense {
   --g-fill: var(--g-tint-dense);
@@ -345,6 +352,11 @@
   transition: transform 200ms, box-shadow 200ms;
   &:hover { --g-hi: var(--g-hi-hover); }
   &:active { transform: scale(0.99); }
+}
+/* A lens tile's CSS look: the material plus an inner edge glow. The WebGL layer bends the
+   backdrop on top of it; before it loads, without WebGL2 and in Frosted, this is the whole tile. */
+@utility glass-crystal {
+  --g-crystal: var(--g-crystal-glow, 0 0 #0000);
 }
 /* The flat lens: the selected option's highlight. The WebGL lens swells out of it; without WebGL it is the lens. */
 @utility glass-lens {

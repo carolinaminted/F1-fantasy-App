@@ -21,6 +21,8 @@ interface StatTileProps {
   accentEdge?: boolean;
   icon?: React.FC<React.SVGProps<SVGSVGElement>>;
   className?: string;
+  /** Passed to the Tile: bend the backdrop through it. */
+  lens?: boolean;
 }
 
 const Sparkline: React.FC<{ points: number[]; className?: string }> = ({ points, className = '' }) => {
@@ -45,7 +47,7 @@ const Sparkline: React.FC<{ points: number[]; className?: string }> = ({ points,
 };
 
 export const StatTile: React.FC<StatTileProps> = ({
-  label, value, unit, secondary, delta, deltaLabel, sparkline, accent, accentEdge, icon: Icon, className = '',
+  label, value, unit, secondary, delta, deltaLabel, sparkline, accent, accentEdge, icon: Icon, className = '', lens,
 }) => {
   const theme = accent ? CATEGORY_THEME[accent] : undefined;
   const deltaTone = delta === undefined || delta === 0
@@ -53,7 +55,7 @@ export const StatTile: React.FC<StatTileProps> = ({
     : delta > 0 ? 'text-green-400' : 'text-tone-danger';
 
   return (
-    <Tile className={className} padding="md" accent={accentEdge ? accent : undefined} accentEdge={accentEdge}>
+    <Tile className={className} padding="md" lens={lens} accent={accentEdge ? accent : undefined} accentEdge={accentEdge}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[10px] text-highlight-silver uppercase tracking-wider font-bold">
           {label}
