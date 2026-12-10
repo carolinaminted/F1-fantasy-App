@@ -112,9 +112,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const totalPoints = user?.totalPoints ?? rollup?.totalPoints ?? 0;
 
   return (
-    <PageShell>
-      {/* The liquid glass v2 trial: styles/glass.css scopes its new values to this attribute. */}
-      <div data-glass-v2="">
+    <PageShell glassV2>
       <EasterEggOverlay {...egg} />
 
       {/* ---- Next race ---------------------------------------------------------- */}
@@ -355,7 +353,6 @@ const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       <div className="h-8" />
-      </div>
     </PageShell>
   );
 };
