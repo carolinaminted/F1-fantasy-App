@@ -1,0 +1,226 @@
+/*
+ * Liquid glass. Spec: docs/superpowers/specs/2026-12-09-liquid-glass-design.md
+ *
+ * Four combinations, data-theme × data-glass, each a block of variables. Components never read
+ * the combination: they use a utility. The rim is a gradient border (border-box layer under a
+ * transparent border), so no material needs ::before/::after or a position. That matters: a
+ * utility that set `position` would fight `absolute`/`fixed` classes on Tailwind's emit order.
+ *
+ * utils/glassContrast.test.ts parses this file. Keep each value a literal rgba()/#hex, and keep
+ * the four combination selectors exactly as written.
+ */
+
+:root, :root[data-theme="dark"] {
+  --lf-orb-red: 0.55; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.14; --lf-dot: 0.55;
+}
+:root[data-theme="light"] {
+  --lf-orb-red: 0.33; --lf-orb-blue: 0.26; --lf-orb-purple: 0.22; --lf-orb-yellow: 0.20; --lf-dot: 0.33;
+}
+
+:root, :root[data-theme="dark"][data-glass="clear"] {
+  --g-blur: blur(5px) saturate(220%) brightness(1.1);
+  --g-tint: rgba(12, 12, 14, 0.38);
+  --g-tint-dense: rgba(12, 12, 14, 0.58);
+  --g-tint-raised: rgba(22, 22, 26, 0.72);
+  --g-hi: rgba(255, 255, 255, 0.12);
+  --g-hi2: rgba(255, 255, 255, 0.07);
+  --g-hi-hover: rgba(255, 255, 255, 0.18);
+  --g-edge: rgba(255, 255, 255, 0.08);
+  --g-spec: rgba(255, 255, 255, 0.6);
+  --g-rim: rgba(255, 255, 255, 0.95);
+  --g-rim2: rgba(255, 255, 255, 0.45);
+  --g-sheen: rgba(255, 255, 255, 0.12);
+  --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
+  --g-scrim: rgba(5, 5, 6, 0.55);
+  --lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06));
+  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="dark"][data-glass="frosted"] {
+  --g-blur: blur(40px) saturate(140%);
+  --g-tint: rgba(30, 30, 34, 0.84);
+  --g-tint-dense: rgba(26, 26, 30, 0.9);
+  --g-tint-raised: rgba(32, 32, 36, 0.92);
+  --g-hi: rgba(255, 255, 255, 0.04);
+  --g-hi2: rgba(255, 255, 255, 0.02);
+  --g-hi-hover: rgba(255, 255, 255, 0.08);
+  --g-edge: rgba(255, 255, 255, 0.10);
+  --g-spec: rgba(255, 255, 255, 0.18);
+  --g-rim: rgba(255, 255, 255, 0.25);
+  --g-rim2: rgba(255, 255, 255, 0.06);
+  --g-sheen: rgba(255, 255, 255, 0.03);
+  --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.55);
+  --g-scrim: rgba(5, 5, 6, 0.7);
+  --lens-bg: rgba(255, 255, 255, 0.12);
+  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-theme="light"][data-glass="clear"] {
+  --g-blur: blur(6px) saturate(200%) brightness(1.06);
+  --g-tint: rgba(255, 255, 255, 0.46);
+  --g-tint-dense: rgba(255, 255, 255, 0.62);
+  --g-tint-raised: rgba(255, 255, 255, 0.74);
+  --g-hi: rgba(255, 255, 255, 0.30);
+  --g-hi2: rgba(255, 255, 255, 0.22);
+  --g-hi-hover: rgba(255, 255, 255, 0.45);
+  --g-edge: rgba(255, 255, 255, 0.55);
+  --g-spec: rgba(255, 255, 255, 1);
+  --g-rim: rgba(255, 255, 255, 1);
+  --g-rim2: rgba(255, 255, 255, 0.7);
+  --g-sheen: rgba(255, 255, 255, 0.45);
+  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.25);
+  --g-scrim: rgba(240, 240, 238, 0.5);
+  --lens-bg: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0.8));
+  --lens-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme="light"][data-glass="frosted"] {
+  --g-blur: blur(36px) saturate(150%);
+  --g-tint: rgba(255, 255, 255, 0.84);
+  --g-tint-dense: rgba(255, 255, 255, 0.9);
+  --g-tint-raised: rgba(255, 255, 255, 0.92);
+  --g-hi: rgba(255, 255, 255, 0.10);
+  --g-hi2: rgba(255, 255, 255, 0.05);
+  --g-hi-hover: rgba(255, 255, 255, 0.2);
+  --g-edge: rgba(0, 0, 0, 0.06);
+  --g-spec: rgba(255, 255, 255, 1);
+  --g-rim: rgba(255, 255, 255, 0.7);
+  --g-rim2: rgba(255, 255, 255, 0.3);
+  --g-sheen: rgba(255, 255, 255, 0.2);
+  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.2);
+  --g-scrim: rgba(240, 240, 238, 0.7);
+  --lens-bg: #FFFFFF;
+  --lens-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+/* One recipe, five densities. --g-fill picks the tint layer; everything else is shared. */
+@utility glass {
+  --g-fill: var(--g-tint);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--g-sheen), transparent 45%) padding-box,
+    linear-gradient(150deg, var(--g-hi), transparent 50%, var(--g-hi2)) padding-box,
+    linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
+    linear-gradient(140deg, var(--g-rim), var(--g-edge) 30%, var(--g-edge) 70%, var(--g-rim2)) border-box;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-spec), var(--g-lift);
+}
+@utility glass-dense {
+  --g-fill: var(--g-tint-dense);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--g-sheen), transparent 45%) padding-box,
+    linear-gradient(150deg, var(--g-hi), transparent 50%, var(--g-hi2)) padding-box,
+    linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
+    linear-gradient(140deg, var(--g-rim), var(--g-edge) 30%, var(--g-edge) 70%, var(--g-rim2)) border-box;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-spec), var(--g-lift);
+}
+@utility glass-raised {
+  --g-fill: var(--g-tint-raised);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--g-sheen), transparent 45%) padding-box,
+    linear-gradient(150deg, var(--g-hi), transparent 50%, var(--g-hi2)) padding-box,
+    linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
+    linear-gradient(140deg, var(--g-rim), var(--g-edge) 30%, var(--g-edge) 70%, var(--g-rim2)) border-box;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-spec), 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+}
+@utility glass-chrome {
+  --g-fill: var(--g-tint);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--g-sheen), transparent 45%) padding-box,
+    linear-gradient(150deg, var(--g-hi), transparent 50%, var(--g-hi2)) padding-box,
+    linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
+    linear-gradient(140deg, var(--g-rim), var(--g-edge) 30%, var(--g-edge) 70%, var(--g-rim2)) border-box;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-spec), 0 18px 40px -14px rgba(0, 0, 0, 0.65);
+}
+@utility glass-pill {
+  --g-fill: var(--g-tint);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--g-sheen), transparent 55%) padding-box,
+    linear-gradient(var(--g-fill), var(--g-fill)) padding-box,
+    linear-gradient(140deg, var(--g-rim), var(--g-edge) 35%, var(--g-edge) 65%, var(--g-rim2)) border-box;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-spec);
+}
+@utility glass-scrim {
+  background: var(--g-scrim);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+@utility glass-interactive {
+  cursor: pointer;
+  transition: transform 200ms, box-shadow 200ms;
+  &:hover { --g-hi: var(--g-hi-hover); }
+  &:active { transform: scale(0.99); }
+}
+/* The flat lens: the selected option's highlight. The WebGL lens swells out of it; without WebGL it is the lens. */
+@utility glass-lens {
+  background: var(--lens-bg);
+  box-shadow: var(--lens-shadow);
+}
+/* The primary CTA's own face, the look before (or without) its tinted WebGL glass. */
+@utility glass-cta {
+  background-color: #DA291C;
+  background-image: radial-gradient(120% 140% at 30% 0%, #FF6A5C 0%, #DA291C 45%, #8F140C 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -6px 14px rgba(0, 0, 0, 0.25), 0 8px 24px -6px rgba(218, 41, 28, 0.7);
+}
+
+/* ── Light field (components/ui/LightField.tsx) ── */
+.light-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  will-change: transform;
+  animation: light-drift 18s ease-in-out infinite alternate;
+}
+.light-orb-red    { width: 55vmax; height: 55vmax; top: -18vmax; right: -16vmax; background: #DA291C; opacity: var(--lf-orb-red); }
+.light-orb-blue   { width: 38vmax; height: 38vmax; top: 38%; left: -18vmax; background: var(--color-category-quali); opacity: var(--lf-orb-blue); animation-duration: 23s; }
+.light-orb-purple { width: 34vmax; height: 34vmax; bottom: -12vmax; right: -6vmax; background: var(--color-category-fl); opacity: var(--lf-orb-purple); animation-duration: 27s; }
+.light-orb-yellow { width: 22vmax; height: 22vmax; top: 22%; left: 42%; background: var(--color-category-sprint); opacity: var(--lf-orb-yellow); animation-duration: 31s; }
+/* Desktop has the room: three more, dimmer, so the wide canvas is not empty between the corners. */
+.light-orb-red2    { width: 26vmax; height: 26vmax; top: 58%; left: 14%; background: #DA291C; opacity: calc(var(--lf-orb-red) * 0.55); animation-duration: 24s; animation-delay: -6s; }
+.light-orb-blue2   { width: 22vmax; height: 22vmax; top: 4%; left: 16%; background: var(--color-category-quali); opacity: calc(var(--lf-orb-blue) * 0.7); animation-duration: 29s; animation-delay: -9s; }
+.light-orb-purple2 { width: 20vmax; height: 20vmax; top: 28%; right: 4%; background: var(--color-category-fl); opacity: calc(var(--lf-orb-purple) * 0.75); animation-duration: 19s; animation-delay: -3s; }
+/* Small glowing dots: sharp enough for the glass to bend, so Clear and Frosted read differently.
+   Colour comes from --c; a dot never exceeds --lf-dot, which is at most the Rosso orb's peak that
+   the contrast check measures against. */
+.light-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--s) * 2) var(--c);
+  filter: blur(calc(var(--s) / 5));
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--lf-dot);
+  will-change: transform;
+  animation: light-drift 19s ease-in-out infinite alternate;
+}
+.light-wide { display: none; }
+@media (min-width: 1024px) { .light-wide { display: block; } }
+@keyframes light-drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(4vmax, -5vmax) scale(1.12); }
+  100% { transform: translate(-3vmax, 3vmax) scale(0.94); }
+}
+.light-watermark {
+  position: absolute;
+  right: -2vmax;
+  top: 18vh;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 46vmin;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(218, 41, 28, 0.45);
+  user-select: none;
+}
