@@ -49,8 +49,6 @@ const NOT_YET_SWEPT = new Set<string>([
   'components/showcase/GapLadder.tsx',
   'components/standings/ConstructorPodium.tsx',
   'components/standings/EntityPointsView.tsx',
-  'components/ui/ThemeSwitch.tsx',
-  'components/ui/SegmentedControl.tsx',
 ]);
 
 const stripComments = (src: string) =>

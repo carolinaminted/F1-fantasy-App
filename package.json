@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "tsc --noEmit",
+    "check:glass-chunk": "node scripts/check-glass-chunk.mjs",
     "test": "node --experimental-transform-types --no-warnings --test services/*.test.ts utils/*.test.ts",
     "preview": "vite preview"
   },

@@ -48,6 +48,7 @@ import { ThemeToggle } from './components/ui/ThemeToggle.tsx';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
 import { TabBar, type TabItem } from './components/ui/TabBar.tsx';
+import { GlassEngineProvider, GlassLensSlot } from './components/liquid-glass/lazy.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
@@ -934,7 +935,9 @@ const App: React.FC = () => {
     return <RedFlagScreen message="The season calendar is unavailable. The league admins have been notified." />;
   }
 
+  // Wraps the rail as well as the column: the rail's ThemeSwitch carries a lens, and admin never loads the engine.
   const appContent = (
+    <GlassEngineProvider value={activePage !== 'admin'}>
     <div className="fixed inset-0 text-ghost-white flex flex-col md:flex-row overflow-hidden">
       <SideNav user={user} activePage={activePage} navigateToPage={navigateToPage} handleLogout={handleLogout} livePoints={currentTotalPoints} />
       
@@ -1024,7 +1027,7 @@ const App: React.FC = () => {
         </div>
         </div>
 
-        <TabBar items={TABS} activePage={activePage} onNavigate={navigateToPage} />
+        <TabBar items={TABS} activePage={activePage} onNavigate={navigateToPage} lens={<GlassLensSlot value={activePage} />} />
 
         <SessionWarningModal 
             isOpen={showWarning} 
@@ -1093,6 +1096,7 @@ const App: React.FC = () => {
           </div>
       )}
     </div>
+    </GlassEngineProvider>
   );
 
   const authFlow = (
