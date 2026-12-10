@@ -268,12 +268,12 @@ const Dashboard: React.FC<DashboardProps> = ({
           {topSix.length > 0 ? (
             <Tile padding="sm">
               {topSix.map((u, i) => {
-                const isYou = u.id === user?.id;
+                const lit = i === 0 || u.id === user?.id;
                 return (
                   <div key={u.id}
-                    className={`flex items-center gap-3 px-2 py-2.5 rounded-lg ${
-                      isYou ? 'bg-pure-white/[0.07] ring-1 ring-inset ring-pure-white/25' : ''
-                    } ${i > 0 ? 'mt-0.5' : ''}`}>
+                    className={`flex items-center gap-3 px-2 py-2.5 ${
+                      lit ? 'rounded-xl glass-dense' : 'border-b border-pure-white/10 last:border-b-0'
+                    }`}>
                     <span className={`w-6 text-center font-black ${NUMERIC} ${i === 0 ? 'text-medal-gold' : 'text-highlight-silver'}`}>
                       {i + 1}
                     </span>
@@ -322,13 +322,17 @@ const Dashboard: React.FC<DashboardProps> = ({
                   </span>
                 )}
               </div>
-              <div className="space-y-1.5">
+              <div>
                 {topFinishers.map((d, i) => {
                   const color = teamColor(d.constructorId, allConstructors);
+                  // Inline, so it lands on the winner's glass row too: a border class loses to the material's shorthand.
+                  const edge: React.CSSProperties = color ? { borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: color } : {};
                   return (
                     <div key={d.id}
-                      style={color ? { borderColor: withAlpha(color, 0.45), backgroundColor: withAlpha(color, 0.1) } : undefined}
-                      className="flex items-center gap-3 rounded-lg border border-pure-white/10 px-3 py-2">
+                      style={i === 0 && color ? { ...edge, backgroundColor: withAlpha(color, 0.1) } : edge}
+                      className={`flex items-center gap-3 px-3 py-2 ${
+                        i === 0 ? 'rounded-xl glass-dense' : 'border-b border-pure-white/10 last:border-b-0'
+                      }`}>
                       <span className={`w-5 text-center text-xs font-black ${NUMERIC} text-highlight-silver`}>
                         P{i + 1}
                       </span>
