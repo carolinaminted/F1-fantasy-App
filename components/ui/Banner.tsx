@@ -1,5 +1,6 @@
 import React from 'react';
-import { type Tone } from './tokens.ts';
+import { BANNER_TINT, BANNER_TINT_ALPHA, TONE_THEME, withAlpha, type Tone } from './tokens.ts';
+import { useGlassV2 } from './PageShell.tsx';
 
 interface BannerProps {
   title: string;
@@ -24,17 +25,26 @@ export const Banner: React.FC<BannerProps> = ({
   title, message, tone = 'info', icon: Icon, onDismiss, action, className = '',
 }) => {
   const t = BANNER_TONE[tone];
+  // Inside a v2 page the hue is painted inline: a class would lose to glass-raised's background and
+  // border shorthands on Tailwind's emit order.
+  const hue = useGlassV2() && tone !== 'neutral' ? BANNER_TINT[tone] : undefined;
+  const style: React.CSSProperties | undefined = hue
+    ? { backgroundColor: withAlpha(hue, BANNER_TINT_ALPHA), borderBottomColor: hue, borderBottomWidth: 2 }
+    : undefined;
+  const surface = hue ? 'glass-raised' : `${t.bg} ${t.border} border-b-2`;
+  const accent = hue ? TONE_THEME[tone].text : t.accent;
+  const body = hue ? 'text-highlight-silver' : t.body;
   return (
-    <div className={`${t.bg} ${t.border} text-pure-white px-4 py-3 border-b-2 flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in-down ${className}`}>
+    <div style={style} className={`${surface} text-pure-white px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in-down ${className}`}>
       <div className="flex items-center gap-4 text-center sm:text-left">
         {Icon && (
           <div className="hidden sm:block p-2 rounded-full bg-pure-white/10 border border-pure-white/10">
-            <Icon className={`w-6 h-6 ${t.accent}`} />
+            <Icon className={`w-6 h-6 ${accent}`} />
           </div>
         )}
         <div>
           <h3 className="font-bold text-base leading-tight">{title}</h3>
-          {message && <p className={`text-xs mt-1 italic ${t.body}`}>{message}</p>}
+          {message && <p className={`text-xs mt-1 italic ${body}`}>{message}</p>}
         </div>
       </div>
       <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto">

@@ -52,6 +52,15 @@ export const TONE_THEME: Record<Tone, { text: string; border: string; bg: string
   info:    { text: 'text-tone-info',        border: 'border-indigo-500/40',  bg: 'bg-indigo-500/10' },
 };
 
+/**
+ * A Banner tone inside the v2 glass scope: the hue as a tint beneath glass-raised and as its bottom
+ * edge. Solid hues (indigo-500, green-500, amber-500, Rosso), not the text inks, which darken in light.
+ */
+export const BANNER_TINT: Record<Exclude<Tone, 'neutral'>, string> = {
+  info: '#6366F1', success: '#22C55E', warning: '#F59E0B', danger: '#DA291C',
+};
+export const BANNER_TINT_ALPHA = 0.24;
+
 /** One tile spec, so page-local variants stop drifting apart. Glass: see styles/glass.css. */
 export const TILE_BASE = 'rounded-3xl glass transition-all duration-200';
 /** Long lists and tables: the same glass with more tint, so rows read over a moving backdrop. */

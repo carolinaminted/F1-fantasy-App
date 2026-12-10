@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseRgba, over, brighten, applyFilter, contrast, type Rgb } from './contrast.ts';
 import { LENS_TINT } from '../components/ui/lens.ts';
-import { GLOW_SHADOW } from '../components/ui/tokens.ts';
+import { GLOW_SHADOW, BANNER_TINT, BANNER_TINT_ALPHA } from '../components/ui/tokens.ts';
 
 /**
  * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The
@@ -326,3 +326,27 @@ for (const glass of ['clear', 'frosted'] as const) {
 test('declared() reads property names past a comment', () => {
   assert.deepEqual(declared('\n  /* why; with: punctuation */ --g-a: 1;\n  --g-b: rgba(0, 0, 0, 0);\n'), ['--g-a', '--g-b']);
 });
+
+// Banner tones inside the v2 scope: glass-raised with the tone's hue as a tint beneath the material,
+// the way Tile paints a team accent. Title and message must hold over every orb.
+for (const [tone, hue] of Object.entries(BANNER_TINT)) {
+  for (const theme of ['dark', 'light'] as const) {
+    for (const glass of ['clear', 'frosted'] as const) {
+      test(`v2 ${theme} · ${glass}: ${tone} banner text reaches 4.5:1`, () => {
+        const inks: [string, Rgb][] = theme === 'dark'
+          ? [['body', THEMES.dark.inks.body], ['muted', THEMES.dark.inks.muted]]
+          : [['body', THEMES.light.inks.body], ['muted', hexRgb(prop(v2Block('light', glass), '--color-highlight-silver'))]];
+        for (const [where, field] of v2Backdrops(theme)) {
+          const toned = over([...hexRgb(hue), BANNER_TINT_ALPHA], applyFilter(field, v2(theme, glass, '--g-blur')));
+          const tinted = over(parseRgba(v2(theme, glass, '--g-tint-raised')), toned);
+          for (const surface of [tinted, over(parseRgba(v2(theme, glass, '--g-hi')), tinted)]) {
+            for (const [name, ink] of inks) {
+              const ratio = contrast(ink, surface);
+              assert.ok(ratio >= 4.5, `${name} ink over the ${where} is ${ratio.toFixed(2)}:1`);
+            }
+          }
+        }
+      });
+    }
+  }
+}
