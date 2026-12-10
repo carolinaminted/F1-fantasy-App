@@ -9,7 +9,9 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const { defineSecret } = require("firebase-functions/params");
 const functions = require("firebase-functions");
 const logger = functions.logger;
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue, Timestamp, v1: firestoreAdminV1 } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
 const nodemailer = require("nodemailer");
 const { resolveRuntimeTarget } = require("./runtime-target");
 const { resolveRuntimeServiceAccount, resolveDeployProjectId } = require("./runtime-service-account");
@@ -67,11 +69,11 @@ const emailCredentials = () => ({
 
 const runtimeTarget = resolveRuntimeTarget();
 if (runtimeTarget) {
-  admin.initializeApp({ projectId: runtimeTarget.firebaseProjectId });
+  initializeApp({ projectId: runtimeTarget.firebaseProjectId });
 } else {
-  admin.initializeApp();
+  initializeApp();
 }
-const db = admin.firestore();
+const db = getFirestore();
 
 /**
  * Clean Sweep Recalculation
@@ -151,13 +153,13 @@ const recalculateEntireLeague = async () => {
             totalPoints: score.totalPoints,
             breakdown: score.breakdown,
             rank: score.rank,
-            lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+            lastUpdated: FieldValue.serverTimestamp()
         }, { merge: true });
     });
     // Replaced whole, so an event that loses its results or is cancelled drops out.
     batch.set(db.collection('app_state').doc('pick_trends'), {
         ...countPickTrends(picksByUser, raceResults, scoredEventIds, cancelledEventIds),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
@@ -179,13 +181,13 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
 
     await db.runTransaction(async (t) => {
         const doc = await t.get(docRef);
-        const now = admin.firestore.Timestamp.now();
+        const now = Timestamp.now();
         let data = doc.exists ? doc.data() : null;
 
         if (!data || now.seconds > data.resetTime.seconds) {
             t.set(docRef, {
                 count: 1,
-                resetTime: new admin.firestore.Timestamp(now.seconds + windowSeconds, 0)
+                resetTime: new Timestamp(now.seconds + windowSeconds, 0)
             });
         } else {
             if (data.count >= limit) {
@@ -199,7 +201,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
 };
 
 const requireAdmin = (request, action) => guards.requireAdmin(request, action, logger);
-const auditAdminAction = (auth, entry) => guards.auditAdminAction({ db, FieldValue: admin.firestore.FieldValue, logger }, auth, entry);
+const auditAdminAction = (auth, entry) => guards.auditAdminAction({ db, FieldValue, logger }, auth, entry);
 
 // --- EXPORTED FUNCTIONS ---
 
@@ -257,7 +259,7 @@ const seasonOpCallable = (action, run, options = {}) => onCall({ cors: true, ...
     });
     let result;
     try {
-        result = await run(db, { seasonId, FieldValue: admin.firestore.FieldValue });
+        result = await run(db, { seasonId, FieldValue });
     } catch (err) {
         await audit(String(err.message || err));
         logger.error(`${action} failed:`, err);
@@ -273,7 +275,7 @@ exports.archiveSeason = seasonOpCallable('season_archive', archiveSeason, LONG_R
 // The export runs against the data plane, which on the portal is not the hosting project.
 const dataProjectId = runtimeTarget ? runtimeTarget.firebaseProjectId : resolveDeployProjectId();
 const exportDocuments = async (request) => {
-    const client = new admin.firestore.v1.FirestoreAdminClient();
+    const client = new firestoreAdminV1.FirestoreAdminClient();
     const [operation] = await client.exportDocuments(request);
     await operation.promise();
     return { name: operation.name };
@@ -289,7 +291,7 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
     await checkRateLimit(request, 'set_admin_role', 10, 300);
 
     const { uid, admin: grant } = request.data || {};
-    const result = await setAdminRole({ auth: admin.auth(), db }, { actorUid: actor.uid, uid, admin: grant });
+    const result = await setAdminRole({ auth: getAuth(), db }, { actorUid: actor.uid, uid, admin: grant });
     await auditAdminAction(actor, {
         action: 'set_admin_role',
         changes: `${grant ? 'Granted' : 'Revoked'} admin for ${uid}`,
@@ -304,14 +306,14 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
 exports.submitPicks = onCall({ cors: true }, async (request) => {
     const auth = guards.requireAuth(request);
     await checkRateLimit(request, 'submit_picks', 30, 600);
-    return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue: admin.firestore.FieldValue });
+    return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue });
 });
 
 exports.createInvitationCodes = onCall({ cors: true }, async (request) => {
     const actor = requireAdmin(request, 'create_invitation_codes');
     await checkRateLimit(request, 'create_invitation_codes', 10, 300);
 
-    const codes = await invitationCodes.createInvitationCodes(db, admin.firestore.FieldValue, {
+    const codes = await invitationCodes.createInvitationCodes(db, FieldValue, {
         count: request.data?.count,
         createdBy: actor.uid,
     });
@@ -326,7 +328,7 @@ exports.createInvitationCodes = onCall({ cors: true }, async (request) => {
 exports.registerMember = onCall({ cors: true }, async (request) => {
     await checkRateLimit(request, 'register_member', 5, 600);
     return registration.registerMember(
-        { db, auth: admin.auth(), FieldValue: admin.firestore.FieldValue, logger },
+        { db, auth: getAuth(), FieldValue, logger },
         request.data,
         Date.now(),
     );
@@ -337,7 +339,7 @@ exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecr
   if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
   await checkRateLimit(request, 'send_auth_code', 3, 600);
-  await registration.claimInviteForEmail(db, admin.firestore.FieldValue, request.data?.invitationCode, email);
+  await registration.claimInviteForEmail(db, FieldValue, request.data?.invitationCode, email);
 
   const rateLimitRef = db.collection("rate_limits").doc(email);
   const rateLimitDoc = await rateLimitRef.get();
@@ -347,7 +349,7 @@ exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecr
           throw new HttpsError("resource-exhausted", "Too many attempts. Please wait 1 minute.");
       }
   }
-  await rateLimitRef.set({ lastAttempt: admin.firestore.FieldValue.serverTimestamp() });
+  await rateLimitRef.set({ lastAttempt: FieldValue.serverTimestamp() });
 
   const credentials = emailCredentials();
   let gmailEmail = credentials.user || "your-email@gmail.com";
@@ -356,7 +358,7 @@ exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecr
   const code = crypto.randomInt(100000, 1000000).toString();
   await db.collection("email_verifications").doc(email).set({
     code: code, email: email, expiresAt: Date.now() + 600000,
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+    createdAt: FieldValue.serverTimestamp()
   });
 
   if (gmailEmail === "your-email@gmail.com" || gmailPassword === "your-app-password") {
@@ -419,7 +421,7 @@ exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
         if (outcome.action === 'verify') {
             t.update(docRef, {
                 verified: true,
-                verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+                verifiedAt: FieldValue.serverTimestamp(),
                 expiresAt: Date.now() + REGISTRATION_WINDOW_MS,
                 failedAttempts: 0,
                 tokenHash,
@@ -465,7 +467,7 @@ exports.sendPasswordResetLink = onCall({ cors: true, memory: "512MiB", secrets: 
     let resetLink;
     try {
         logger.info("Attempting Firebase Admin generatePasswordResetLink...");
-        resetLink = await admin.auth().generatePasswordResetLink(email);
+        resetLink = await getAuth().generatePasswordResetLink(email);
         logger.info("Reset link generated successfully");
     } catch (err) {
         logger.error("STEP 1 FAILED - Firebase Admin SDK:", {
