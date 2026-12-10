@@ -35,7 +35,6 @@ const NOT_YET_SWEPT = new Set<string>([
   'components/SchedulePage.tsx',
   'components/ScoringSettingsPage.tsx',
   'components/SessionWarningModal.tsx',
-  'components/Toast.tsx',
   'components/admin/AdminToolShell.tsx',
   'components/league/DuesStatus.tsx',
   'components/league/SeasonPodium.tsx',

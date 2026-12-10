@@ -46,3 +46,19 @@ for (const theme of ['dark', 'light'] as const) {
     }
   }
 }
+
+// Toasts are pinned dark in both themes, so their fill is fixed per tone rather than read from
+// the theme blocks. White ink must hold over either canvas, under the CSS fill or the WebGL tint.
+for (const tone of ['success', 'error', 'info'] as const) {
+  const body = block(`[data-toast="${tone}"]`);
+  for (const theme of ['dark', 'light'] as const) {
+    const orb = Number(prop(block(`:root[data-theme="${theme}"] {`), '--lf-orb-red'));
+    test(`toast ${tone} over ${theme}: white text reaches 4.5:1 over the red orb`, () => {
+      for (const backdrop of [THEMES[theme].canvas, over([...RED, orb], THEMES[theme].canvas)]) {
+        const fill = over(parseRgba(prop(body, '--g-fill')), backdrop);
+        const ratio = contrast([255, 255, 255], fill);
+        assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}:1`);
+      }
+    });
+  }
+}

@@ -10,6 +10,7 @@ import { SESSION_STORAGE_KEY } from '../constants.ts';
 import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { EyeIcon } from './icons/EyeIcon.tsx';
 import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
+import { GlassButton } from './ui/index.ts';
 import {
   sendApiEmailCode,
   sendApiPasswordReset,
@@ -396,13 +397,14 @@ const AuthScreen: React.FC = () => {
                           </div>
                       )}
 
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading || isBlocked || !invitationCode.trim()}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-not-allowed"
                       >
                         {isLoading ? 'Validating...' : 'Validate Code'}
-                      </button>
+                      </GlassButton>
                   </form>
               );
 
@@ -421,13 +423,14 @@ const AuthScreen: React.FC = () => {
                           className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red"
                         />
                       </div>
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                       >
                         {isLoading ? 'Checking...' : 'Send Verification Code'}
-                      </button>
+                      </GlassButton>
                   </form>
               );
           case 'code':
@@ -450,13 +453,14 @@ const AuthScreen: React.FC = () => {
                           className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white text-center text-2xl tracking-widest focus:outline-none focus:ring-primary-red focus:border-primary-red"
                         />
                       </div>
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20"
                       >
                         {isLoading ? 'Verifying...' : 'Verify Code'}
-                      </button>
+                      </GlassButton>
                       <button
                         type="button"
                         onClick={() => setSignupStep('email')}
@@ -550,13 +554,14 @@ const AuthScreen: React.FC = () => {
                                 </button>
                             </div>
                         </div>
-                        <button
+                        <GlassButton
                             type="submit"
+                            size="lg"
+                            className="w-full"
                             disabled={isLoading}
-                            className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                         >
                             {isLoading ? 'Creating Account...' : 'Complete Registration'}
-                        </button>
+                        </GlassButton>
                   </form>
                );
       }
@@ -597,13 +602,14 @@ const AuthScreen: React.FC = () => {
                         className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
                     />
                 </div>
-                <button
+                <GlassButton
                     type="submit"
+                    size="lg"
+                    className="w-full"
                     disabled={isLoading || resetCooldownTime > 0}
-                    className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-not-allowed"
                 >
                     {isLoading ? 'Sending...' : resetCooldownTime > 0 ? `Resend in ${resetCooldownTime}s` : 'Send Reset Link'}
-                </button>
+                </GlassButton>
                 {resetAttempts > 0 && resetAttempts < 3 && (
                     <p className="text-xs text-highlight-silver text-center">Attempts remaining: {3 - resetAttempts}</p>
                 )}
@@ -642,13 +648,14 @@ const AuthScreen: React.FC = () => {
                         </button>
                     </div>
                 </div>
-                <button
+                <GlassButton
                     type="submit"
+                    size="lg"
+                    className="w-full"
                     disabled={isLoading}
-                    className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                 >
                     {isLoading ? 'Logging In...' : 'Log In'}
-                </button>
+                </GlassButton>
                 <div className="text-center">
                     <button type="button" onClick={() => { resetFlows(); setIsResetting(true); }} className="text-xs text-highlight-silver hover:text-primary-red">
                         Forgot Password?

@@ -17,6 +17,7 @@ export { Banner } from './Banner.tsx';
 export { ThemeToggle } from './ThemeToggle.tsx';
 export { ThemeSwitch } from './ThemeSwitch.tsx';
 export { GlassSwitch } from './GlassSwitch.tsx';
+export { GlassButton } from './GlassButton.tsx';
 export { LightField } from './LightField.tsx';
 export {
   CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_DENSE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,

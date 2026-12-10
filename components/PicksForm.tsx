@@ -18,7 +18,7 @@ import { CONSTRUCTORS } from '../constants.ts';
 import { validateLineup } from '../services/pickValidation.ts';
 import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
-import { Countdown } from './ui/index.ts';
+import { Countdown, GlassButton } from './ui/index.ts';
 import { parseLeagueDate, LEAGUE_TIMEZONE, pickSubmittedAt, formatLeagueDateTime } from '../utils/dateUtils.ts';
 
 export type SubmitState = 'idle' | 'saving' | 'slow' | 'error';
@@ -593,14 +593,15 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 />
             </div>
             <div className="w-full md:flex-1">
-                <button
+                <GlassButton
                     type="submit"
+                    size="xl"
+                    className="w-full"
                     disabled={!isSelectionComplete() || isFormDisabled}
-                    className="w-full h-14 flex items-center justify-center gap-3 bg-primary-red hover:opacity-90 text-on-primary font-bold text-xl rounded-xl transition-all transform hover:scale-[1.02] shadow-lg shadow-primary-red/30 disabled:bg-accent-gray disabled:shadow-none disabled:cursor-not-allowed disabled:scale-100"
                 >
                     {isFormDisabled ? <LockIcon className="w-6 h-6" /> : <SubmitIcon className="w-6 h-6" />}
                     {isFormDisabled ? 'Event Locked' : (hasEmptySlots() && hasExhaustedCategory ? 'Lock In Partial Lineup' : 'Lock In Picks')}
-                </button>
+                </GlassButton>
             </div>
         </div>
       </form>

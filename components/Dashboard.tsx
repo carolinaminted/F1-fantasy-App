@@ -5,7 +5,7 @@ import {
   User, RaceResults, PointsSystem, Driver, Constructor, Event, PickSelection, LeaderboardCache,
 } from '../types.ts';
 import {
-  Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell,
+  Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell, GlassButton,
   CATEGORY_THEME, teamColor, withAlpha, NUMERIC,
 } from './ui/index.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
@@ -174,12 +174,9 @@ const Dashboard: React.FC<DashboardProps> = ({
               <div className="lg:w-72 shrink-0 flex flex-col gap-3">
                 <Countdown targetDate={nextEvent.lockAtUtc} label="Picks lock in" size="md"
                            expiredLabel="Picks Locked" />
-                <button
-                  onClick={() => setActivePage('picks', { eventId: nextEvent.id })}
-                  className="w-full h-12 rounded-xl bg-primary-red hover:opacity-90 text-on-primary font-bold uppercase tracking-wider text-sm transition-opacity shadow-lg shadow-primary-red/25"
-                >
+                <GlassButton size="lg" className="w-full" onClick={() => setActivePage('picks', { eventId: nextEvent.id })}>
                   {picksReady ? 'Edit Picks' : 'Make Picks'}
-                </button>
+                </GlassButton>
                 <div className="flex justify-center">
                   {picksReady
                     ? <Chip label="Lineup submitted" tone="success" size="xs" />
