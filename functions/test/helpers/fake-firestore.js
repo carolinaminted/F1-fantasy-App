@@ -1,7 +1,8 @@
 /**
- * A minimal in-memory Firestore for season-ops tests. Documents live in a Map keyed by full path.
- * Supports only what the season-ops runners use: doc(path), collection(path), get() on both,
- * doc set (with merge), create, update and delete, and bulkWriter() set/delete/close.
+ * A minimal in-memory Firestore for season-ops and submitPicks tests. Documents live in a Map
+ * keyed by full path. Supports only what those use: doc(path), collection(path), get() on both,
+ * doc set (with merge or top-level mergeFields), create, update and delete, bulkWriter()
+ * set/delete/close, and runTransaction() get/set.
  */
 const clone = (v) => (v === undefined ? v : structuredClone(v));
 
@@ -21,7 +22,14 @@ const fakeFirestore = (seed = {}) => {
     id: path.split('/').pop(),
     get: async () => snap(path),
     set: async (data, opts) => {
-      docs.set(path, opts?.merge ? { ...(docs.get(path) || {}), ...clone(data) } : clone(data));
+      const existing = docs.get(path) || {};
+      if (opts?.mergeFields) {
+        const next = { ...existing };
+        opts.mergeFields.forEach((field) => { next[field] = clone(data[field]); });
+        docs.set(path, next);
+        return;
+      }
+      docs.set(path, opts?.merge ? { ...existing, ...clone(data) } : clone(data));
     },
     create: async (data) => {
       if (docs.has(path)) throw new Error(`create of existing doc ${path}`);
@@ -61,6 +69,17 @@ const fakeFirestore = (seed = {}) => {
         delete: (ref) => { ops.push(() => docs.delete(ref.path)); },
         close: async () => { ops.forEach((op) => op()); },
       };
+    },
+    // Writes apply only once the callback resolves, so a refusal thrown inside it leaves the store
+    // untouched, as a real transaction would.
+    runTransaction: async (fn) => {
+      const writes = [];
+      const result = await fn({
+        get: (ref) => ref.get(),
+        set: (ref, data, opts) => { writes.push(() => ref.set(data, opts)); },
+      });
+      for (const write of writes) await write();
+      return result;
     },
   };
 };

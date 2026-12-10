@@ -16,6 +16,7 @@ import { F1CarIcon } from './icons/F1CarIcon.tsx';
 import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { CONSTRUCTORS } from '../constants.ts';
 import { validateLineup } from '../services/pickValidation.ts';
+import { submitPicksErrorMessage, isLockedRefusal, OFFLINE_MESSAGE } from '../services/submitPicksErrors.ts';
 import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { Countdown } from './ui/index.ts';
@@ -23,19 +24,8 @@ import { parseLeagueDate, LEAGUE_TIMEZONE, pickSubmittedAt, formatLeagueDateTime
 
 export type SubmitState = 'idle' | 'saving' | 'slow' | 'error';
 
-/** After this long without an ack the sheet says it is still waiting; the write keeps retrying. */
+/** After this long without an answer the sheet says it is still waiting; the call gives up at 30s. */
 const SLOW_SAVE_MS = 8000;
-
-const friendlySaveError = (err: unknown): string => {
-  const code = (err as { code?: string } | null)?.code;
-  if (code === 'permission-denied' || code === 'unauthenticated') {
-    return 'Your session has expired. Sign in again to lock in your picks.';
-  }
-  if (code === 'unavailable' || code === 'deadline-exceeded') {
-    return "Couldn't reach the server. Check your connection and try again.";
-  }
-  return 'Your picks were not saved. Try again.';
-};
 
 const getInitialPicks = (): PickSelection => ({
   aTeams: [null, null],
@@ -118,24 +108,29 @@ const PicksForm: React.FC<PicksFormProps> = ({
       return event.lockAtUtc ? parseLeagueDate(event.lockAtUtc).getTime() <= Date.now() : false;
   });
 
+  /** The server refused a save as locked, which the local clock or listeners may not know yet. */
+  const [serverLocked, setServerLocked] = useState(false);
+
   const { showToast } = useToast();
 
   const isSubmitted = !!initialPicksForEvent;
   const isEventCancelled = cancelledEventIds.has(event.id);
-  
+
   // Unified lock variables
-  const isEffectiveLocked = formLocks[event.id] || isTimeLocked || isEventCancelled;
-  const isFormDisabled = isEffectiveLocked && !user.isAdmin;
+  const isEffectiveLocked = formLocks[event.id] || isTimeLocked || isEventCancelled || serverLocked;
+  // No admin exception: submitPicks holds everyone's own picks to the lock. Admins change another
+  // member's lineup from Admin > Users, which has its own path.
+  const isFormDisabled = isEffectiveLocked;
 
   // Handle expiration from the Timer component
   const handleTimerExpire = useCallback(() => {
       if (!isTimeLocked) {
           setIsTimeLocked(true);
-          if (isEditing && !user.isAdmin) {
+          if (isEditing) {
               showToast("Time's up! Picks for this event are now locked.", 'error');
           }
       }
-  }, [isTimeLocked, isEditing, user.isAdmin, showToast]);
+  }, [isTimeLocked, isEditing, showToast]);
 
   // Sync state if event changes
   useEffect(() => {
@@ -146,6 +141,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     syncedEventId.current = event.id;
     if (eventChanged) {
       holdDraft.current = false;
+      setServerLocked(false);
       setJustConfirmed(false);
       setSubmitState('idle');
       setSubmitError(null);
@@ -279,12 +275,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
         showToast("This event is locked. Picks cannot be submitted.", 'error');
         return;
     }
-    if (user.isAdmin && isTimeLocked) {
-        if (!confirm("Admin Override: This event is time-locked. Submit anyway?")) {
-            return;
-        }
-    }
-    
     if (!isSelectionComplete()) {
         showToast("Please complete all available selections before submitting.", 'error');
         return;
@@ -314,10 +304,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
         showToast(issues[0].message, 'error');
         return;
     }
-    // Offline, setDoc would neither resolve nor reject; say so rather than spin.
     if (!navigator.onLine) {
         setSubmitState('error');
-        setSubmitError("You're offline. Reconnect and try again.");
+        setSubmitError(OFFLINE_MESSAGE);
         return;
     }
 
@@ -325,7 +314,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     holdDraft.current = true;
     setSubmitError(null);
     setSubmitState('saving');
-    // No hard timeout: Firestore keeps retrying a pending write, so "failed" could be untrue.
+    // The call rejects at its own timeout, so an unanswered save ends as an error, never as saved.
     const slowTimer = setTimeout(() => setSubmitState(s => (s === 'saving' ? 'slow' : s)), SLOW_SAVE_MS);
     try {
         await onPicksSubmit(event.id, picks);
@@ -335,8 +324,17 @@ const PicksForm: React.FC<PicksFormProps> = ({
         setShowReview(false);
         setIsEditing(false);
     } catch (err) {
+        if (isLockedRefusal(err)) {
+            // The lock passed while the sheet was open: show the locked view, not a retry button.
+            holdDraft.current = false;
+            setShowReview(false);
+            setIsEditing(false);
+            setSubmitState('idle');
+            setServerLocked(true);
+            return;
+        }
         setSubmitState('error');
-        setSubmitError(friendlySaveError(err));
+        setSubmitError(submitPicksErrorMessage(err, navigator.onLine));
     } finally {
         clearTimeout(slowTimer);
         submitInFlight.current = false;
@@ -372,7 +370,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     );
   }
 
-  // PRIMARY LOCK GATE: If locked for a non-admin, show the lock screen immediately.
+  // PRIMARY LOCK GATE: If locked, show the lock screen immediately.
   if (isFormDisabled) {
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">

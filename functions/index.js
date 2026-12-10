@@ -25,10 +25,11 @@ const { openSeason } = require("./season-ops/open");
 const { evaluateCodeAttempt } = require("./auth-code");
 const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
-const { resolvePointsSystem, scoreUserSeason } = require("./scoring");
-const { countPickTrends } = require("./pick-trends");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
+const { resolvePointsSystem, scoreLeague } = require("./scoring");
+const { countPickTrends } = require("./pick-trends");
+const { submitPicks } = require("./submit-picks");
 
 // Run as a dedicated least-privilege account instead of the default compute service account,
 // which holds roles/editor. See runtime-service-account.js for which identity lands where.
@@ -114,21 +115,20 @@ const recalculateEntireLeague = async () => {
         logger.info(`Excluding ${cancelledEventIds.size} cancelled event(s): ${[...cancelledEventIds].join(', ')}`);
     }
 
-    const leaderboardScores = [];
     const picksByUser = {};
-
     picksSnap.forEach(pickDoc => {
-        const userId = pickDoc.id;
-        const allUserPicks = pickDoc.data();
-        picksByUser[userId] = allUserPicks;
-        const { totalPoints, breakdown } = scoreUserSeason(
-            allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds);
-
-        // Use the name from the users collection, fallback to ID if completely missing
-        const displayName = userProfileMap[userId] || `Team ${userId.substring(0, 4)}`;
-
-        leaderboardScores.push({ userId, displayName, totalPoints, breakdown });
+        picksByUser[pickDoc.id] = pickDoc.data();
     });
+
+    const leaderboardScores = scoreLeague(
+        picksSnap.docs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger,
+    ).map(({ userId, totalPoints, breakdown }) => ({
+        userId,
+        // Use the name from the users collection, fallback to ID if completely missing
+        displayName: userProfileMap[userId] || `Team ${userId.substring(0, 4)}`,
+        totalPoints,
+        breakdown,
+    }));
 
     leaderboardScores.sort((a, b) => b.totalPoints - a.totalPoints);
 
@@ -187,7 +187,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
             if (data.count >= limit) {
                 // The raw header is logged so the trusted hop count in client-ip.js can be checked against real traffic.
                 logger.warn("rate_limited", { event: "rate_limited", operation, ip, xForwardedFor: request.rawRequest?.headers?.["x-forwarded-for"] ?? null });
-                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`);
+                throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`, { reason: 'rate_limited' });
             }
             t.update(docRef, { count: data.count + 1 });
         }
@@ -293,6 +293,14 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
         admin: grant,
     });
     return result;
+});
+
+// A member's own picks only: there is no on-behalf parameter and no admin lock bypass. Admins edit
+// another member's lineup from Admin > Users, which keeps its direct write and admin log.
+exports.submitPicks = onCall({ cors: true }, async (request) => {
+    const auth = guards.requireAuth(request);
+    await checkRateLimit(request, 'submit_picks', 30, 600);
+    return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue: admin.firestore.FieldValue });
 });
 
 exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {

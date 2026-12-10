@@ -3,6 +3,8 @@
  * the client; services/scoringParity.test.ts holds the two to identical results.
  */
 
+const { normalizePickRecord } = require('./pick-record');
+
 const DEFAULT_POINTS = {
   grandPrixFinish: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
   sprintFinish: [8, 7, 6, 5, 4, 3, 2, 1],
@@ -79,8 +81,11 @@ const resolvePointsSystem = (data) => {
     return data.profiles ? DEFAULT_POINTS : data;
 };
 
-/** One member's season total from their userPicks doc. */
-const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds) => {
+/**
+ * One member's season total from their userPicks doc. A stored entry that cannot be read safely is
+ * skipped and reported through `onSkippedEntry`; valid entries score exactly as before.
+ */
+const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, onSkippedEntry = () => {}) => {
     let totalPoints = 0;
     let breakdown = { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 };
 
@@ -92,8 +97,13 @@ const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, s
         if (cancelledEventIds.has(eventId)) return;
         const result = raceResults[eventId];
         if (result) {
+            const picks = normalizePickRecord(allUserPicks[eventId]);
+            if (!picks) {
+                onSkippedEntry(eventId);
+                return;
+            }
             const systemToUse = result.scoringSnapshot || pointsSystem;
-            const score = calculateEventScore(allUserPicks[eventId], result, systemToUse, driversList);
+            const score = calculateEventScore(picks, result, systemToUse, driversList);
             totalPoints += score.total;
             breakdown.gp += score.breakdown.gp;
             breakdown.sprint += score.breakdown.sprint;
@@ -108,4 +118,33 @@ const scoreUserSeason = (allUserPicks, raceResults, pointsSystem, driversList, s
     return { totalPoints, breakdown };
 };
 
-module.exports = { DEFAULT_POINTS, calculateEventScore, resolvePointsSystem, scoreUserSeason };
+/**
+ * One row per member, in pickDocs order. A single malformed entry is skipped inside
+ * scoreUserSeason (logged with uid and eventId) and never reaches here. So a member whose picks
+ * still throw is not a bad document — normalizePickRecord already absorbs those — it signals a
+ * league-wide fault (a bad points profile, a non-array drivers list, a bad snapshot). Logging it
+ * and moving on would re-rank everyone else around a hole in the board while the trigger reports
+ * success, so every throwing member is logged and then the whole run aborts and writes nothing.
+ */
+const scoreLeague = (pickDocs, { raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds }, logger) => {
+    const rows = [];
+    let failures = 0;
+    pickDocs.forEach(pickDoc => {
+        const uid = pickDoc.id;
+        const skipEntry = (eventId) => logger.warn('scorer_skipped_entry', { event: 'scorer_skipped_entry', uid, eventId });
+        try {
+            const { totalPoints, breakdown } = scoreUserSeason(
+                pickDoc.data() || {}, raceResults, pointsSystem, driversList, scoredEventIds, cancelledEventIds, skipEntry);
+            rows.push({ userId: uid, totalPoints, breakdown });
+        } catch (error) {
+            failures += 1;
+            logger.error('scorer_skipped_user', { event: 'scorer_skipped_user', uid, error: error.message, stack: error.stack });
+        }
+    });
+    if (failures > 0) {
+        throw new Error(`scoreLeague: ${failures} member(s) failed to score; aborting the recalculation`);
+    }
+    return rows;
+};
+
+module.exports = { DEFAULT_POINTS, calculateEventScore, resolvePointsSystem, scoreUserSeason, scoreLeague };
