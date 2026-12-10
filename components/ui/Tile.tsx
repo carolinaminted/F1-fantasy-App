@@ -2,6 +2,7 @@ import React from 'react';
 import { GlassLayerSlot } from '../liquid-glass/lazy.tsx';
 import { useTheme } from '../../contexts/ThemeContext.tsx';
 import { TILE_BASE, TILE_INTERACTIVE, CATEGORY_THEME, withAlpha, type Category } from './tokens.ts';
+import { LENS_TINT, LENS_OPTICS, GLOW_SHADOW } from './lens.ts';
 
 interface TileProps {
   children: React.ReactNode;
@@ -19,12 +20,6 @@ interface TileProps {
 }
 
 const PADDING = { none: '', sm: 'p-3', md: 'p-4 md:p-5', lg: 'p-6 md:p-8' } as const;
-
-// Once the engine is ready it replaces the CSS tint with its own, drawn over an unblurred picture of
-// the page. In light that is too thin to hold the muted ink at 4.5:1 over the orbs' peaks, so light
-// glass takes a denser tint; dark keeps 0.18. Hoisted: `optics` is a dependency of the layer's redraw.
-const LENS_TINT = 0.36;
-const LENS_OPTICS = { dark: { tint: 0.18 } };
 
 // Its own component so that only lens tiles subscribe to the theme.
 const TileLens: React.FC = () => {
@@ -53,12 +48,7 @@ export const Tile: React.FC<TileProps> = ({
       ? category.css
       : `color-mix(in srgb, ${category.css} 50%, transparent)`;
   }
-  // Inline for the same reason as the accent borders: a shadow class would replace the material's
-  // whole box-shadow, rim included, and only win or lose on Tailwind's emit order. --g-glow is set
-  // only inside the v2 trial; elsewhere this is the material's own shadow, as the old class lost to it.
-  if (glow) {
-    style.boxShadow = 'var(--g-rim-inset, 0 0 #0000), var(--g-crystal, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-glow, var(--g-lift))';
-  }
+  if (glow) style.boxShadow = GLOW_SHADOW;
 
   return (
     <div

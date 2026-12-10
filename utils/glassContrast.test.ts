@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseRgba, over, brighten, applyFilter, contrast, type Rgb } from './contrast.ts';
+import { LENS_TINT, GLOW_SHADOW } from '../components/ui/lens.ts';
 
 /**
  * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The
@@ -135,7 +136,9 @@ test('a pinned-dark subtree repeats the dark category inks', () => {
 // Blocks scoped to [data-glass-v2]. Unlike the v1 cases above, the backdrop goes through the whole
 // filter chain, saturate() included. The v1 blocks keep the old model until the rollout: with
 // saturate() modelled, v1 dark Clear fails (muted text over the red orb measures 4.0:1 on screen),
-// and fixing v1's values is the rollout itself.
+// and fixing v1's values is the rollout itself. Lens tiles (Tile `lens`) are verified by screenshot
+// only: once the WebGL layer is ready it replaces the CSS tint and filter, so this model does not
+// cover them; the one thing it can pin is LENS_TINT, below.
 type Theme = 'dark' | 'light';
 type Glass = 'clear' | 'frosted';
 const v1Block = (theme: Theme, glass: Glass) => block(`:root[data-theme="${theme}"][data-glass="${glass}"]`);
@@ -227,3 +230,49 @@ test('the stronger light field is scoped to a mounted v2 surface, and v1 keeps i
   assert.equal(prop(block(':root[data-theme="light"] {'), '--lf-orb-red'), '0.33');
   assert.equal(prop(block(V2_ORBS.light), '--lf-orb-red'), '0.50');
 });
+
+// The light screen measured medal gold #653E04 on a lens tile at 4.54:1 at a 0.36 tint and 4.47:1 at 0.35.
+test('lens tiles keep the light tint the screen measured at 4.5:1', () => {
+  assert.ok(LENS_TINT >= 0.36, `LENS_TINT is ${LENS_TINT}`);
+});
+
+// A pinned-dark subtree inside Home under the light theme inherits every custom property the light v2
+// block sets and nothing overrides. Each one must be declared again by a pinned-dark block, or it leaks.
+// --color-* is covered by theme.css's pinned [data-theme="dark"] block, which applies everywhere.
+const declared = (body: string) => body.split(';').map(d => d.slice(0, d.indexOf(':')).trim()).filter(Boolean);
+for (const glass of ['clear', 'frosted'] as const) {
+  test(`v2 light · ${glass}: a pinned-dark subtree redeclares every property the scope sets`, () => {
+    const pinned = `:root[data-theme="light"][data-glass="${glass}"]`;
+    const covered = new Set([
+      ...declared(block(`${pinned} [data-glass-v2] [data-theme="dark"]:not([data-toast]) {`)),
+      ...declared(block(`${pinned} [data-theme="dark"]:not([data-toast]) {`)),
+      ...declared(themeBlock(INK_BLOCKS.pinned).slice(INK_BLOCKS.pinned.length)),
+    ]);
+    const leaks = declared(v2Block('light', glass)).filter(name => !covered.has(name));
+    assert.deepEqual(leaks, [], `inherited by a pinned-dark subtree: ${leaks.join(', ')}`);
+  });
+}
+
+// Tile's glow restates @utility glass's box-shadow inline. Outside the trial --g-glow is unset, so the
+// two must be equal once the tail falls back; that equality is what keeps every glow tile v1 there.
+test('Tile glow shadow is the glass utility box-shadow with --g-glow in front of --g-lift', () => {
+  const tail = 'var(--g-glow, var(--g-lift))';
+  assert.ok(GLOW_SHADOW.endsWith(tail), 'the glow replaces only the last layer');
+  assert.equal(GLOW_SHADOW.replace(tail, 'var(--g-lift)'), prop(block('@utility glass {'), 'box-shadow'));
+});
+
+// The v2 rim and hairline reach a material only through these two reads. A utility that drops one
+// would render v1 inside the scope and no contrast case would notice.
+for (const [utility, border] of Object.entries({
+  glass: 'var(--g-border',
+  'glass-dense': 'var(--g-border',
+  'glass-raised': 'var(--g-border',
+  'glass-chrome': 'var(--g-border',
+  'glass-pill': 'var(--g-pill-border',
+})) {
+  test(`@utility ${utility} reads the v2 hairline and rim`, () => {
+    const body = block(`@utility ${utility} {`);
+    assert.ok(prop(body, 'border').startsWith(`1px solid ${border}`), `border is ${prop(body, 'border')}`);
+    assert.ok(prop(body, 'box-shadow').startsWith('var(--g-rim-inset, 0 0 #0000)'), `box-shadow is ${prop(body, 'box-shadow')}`);
+  });
+}
