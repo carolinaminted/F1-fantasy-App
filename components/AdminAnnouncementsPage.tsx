@@ -188,11 +188,11 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     />
                 </div>
 
-                <div className="rounded-2xl border border-pure-white/10 bg-carbon-fiber shadow-2xl">
+                <div className="glass rounded-3xl">
                     {activeTab === 'maintenance' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="mb-6 flex flex-col items-center gap-4 text-center md:flex-row md:items-start md:text-left">
-                                <div className={`shrink-0 rounded-full p-4 ${maintenance?.enabled ? 'bg-primary-red text-white' : 'border border-pure-white/10 bg-carbon-black text-highlight-silver'}`}>
+                                <div className={`shrink-0 rounded-full p-4 ${maintenance?.enabled ? 'bg-primary-red text-white' : 'glass-pill text-highlight-silver'}`}>
                                     <AdminIcon className="h-8 w-8" />
                                 </div>
                                 <div>
@@ -223,7 +223,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                         placeholder="e.g. We're adding the Australian GP results — back in about ten minutes."
                                         value={maintenanceMsg}
                                         onChange={e => setMaintenanceMsg(e.target.value)}
-                                        className="min-h-[110px] w-full resize-none rounded-xl border border-pure-white/15 bg-carbon-black p-4 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                                        className="min-h-[110px] w-full resize-none glass-pill rounded-xl p-4 text-sm text-pure-white focus:border-primary-red focus:outline-none"
                                     />
                                     {maintenance?.enabled && (
                                         <button
@@ -254,7 +254,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     {activeTab === 'results' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-4 mb-8">
-                                <div className={`p-4 rounded-full ${announcement?.active ? 'bg-green-500 text-white animate-pulse shadow-[0_0_30px_rgba(34,197,94,0.4)]' : 'bg-carbon-black text-highlight-silver border border-pure-white/10'}`}>
+                                <div className={`p-4 rounded-full ${announcement?.active ? 'bg-green-500 text-white animate-pulse shadow-[0_0_30px_rgba(34,197,94,0.4)]' : 'glass-pill text-highlight-silver'}`}>
                                     <TrophyIcon className="w-8 h-8" />
                                 </div>
                                 <div>
@@ -311,7 +311,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                             placeholder="e.g., Sprint results are now final!"
                                             value={announcementMessage}
                                             onChange={(e) => setAnnouncementMessage(e.target.value)}
-                                            className="w-full bg-carbon-black border border-accent-gray rounded-xl p-4 text-sm text-pure-white focus:border-green-500 outline-none"
+                                            className="w-full glass-pill rounded-xl p-4 text-sm text-pure-white focus:border-green-500 outline-none"
                                         />
                                     </div>
                                     
@@ -331,7 +331,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     {activeTab === 'general' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-4 mb-8">
-                                <div className={`p-4 rounded-full ${generalAnnouncement?.active ? 'bg-indigo-500 text-white' : 'bg-carbon-black text-highlight-silver border border-pure-white/10'}`}>
+                                <div className={`p-4 rounded-full ${generalAnnouncement?.active ? 'bg-indigo-500 text-white' : 'glass-pill text-highlight-silver'}`}>
                                     <SpeakerphoneIcon className="w-8 h-8" />
                                 </div>
                                 <div>
@@ -373,7 +373,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                             placeholder="Enter your official league announcement here..."
                                             value={generalMessage}
                                             onChange={(e) => setGeneralMessage(e.target.value)}
-                                            className="w-full bg-carbon-black border border-accent-gray rounded-xl p-4 text-sm text-pure-white focus:border-primary-red outline-none min-h-[120px] resize-none"
+                                            className="w-full glass-pill rounded-xl p-4 text-sm text-pure-white focus:border-primary-red outline-none min-h-[120px] resize-none"
                                         />
                                     </div>
                                     

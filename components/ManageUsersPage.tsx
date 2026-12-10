@@ -225,7 +225,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                     leftAction={
                         <button
                             onClick={() => setSelectedUser(null)}
-                            className="flex items-center gap-2 rounded-lg border border-pure-white/10 bg-carbon-black/50 px-4 py-2 text-highlight-silver transition-colors hover:border-pure-white/30 hover:text-pure-white"
+                            className="flex items-center gap-2 glass-pill glass-interactive rounded-full px-4 py-2 text-highlight-silver transition-colors hover:text-pure-white"
                         >
                             <BackIcon className="w-4 h-4" />
                             <span className="text-sm font-bold">All members</span>
@@ -266,7 +266,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                             placeholder="Search by name or email…"
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
-                            className="w-full rounded-xl border border-pure-white/10 bg-carbon-black px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
                         />
                         {searchTerm && (
                             <button
@@ -324,7 +324,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                                 <button
                                     onClick={() => fetchUsers(true)}
                                     disabled={isPaging}
-                                    className="rounded-lg border border-pure-white/10 bg-accent-gray px-6 py-2 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/10 disabled:opacity-50"
+                                    className="glass-pill glass-interactive rounded-full px-6 py-2 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors disabled:opacity-50"
                                 >
                                     {isPaging ? 'Loading\u2026' : 'Show more members'}
                                 </button>

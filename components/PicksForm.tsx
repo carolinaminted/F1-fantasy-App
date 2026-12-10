@@ -750,7 +750,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                 transition-all duration-200 min-h-[3.5rem]
                 ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'cursor-pointer'}
                 ${isSelected && !color && !disabled ? 'bg-primary-red/20 border-primary-red shadow-lg shadow-primary-red/20' : ''}
-                ${!showColor && !isSelected && !disabled ? 'border-accent-gray bg-pure-white/5 hover:border-highlight-silver' : ''}
+                ${!showColor && !isSelected && !disabled ? 'border-pure-white/10 bg-pure-white/5 hover:border-highlight-silver' : ''}
             `}
         >
             <p className={`font-bold text-sm md:text-base leading-tight ${isSelected || forceColor ? 'text-pure-white' : 'text-ghost-white'}`}>

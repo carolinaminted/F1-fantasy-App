@@ -94,7 +94,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             value={typed}
             onChange={e => setTyped(e.target.value)}
             autoComplete="off"
-            className="mt-1.5 w-full rounded-lg border border-pure-white/15 bg-carbon-black px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+            className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
           />
         </div>
       )}

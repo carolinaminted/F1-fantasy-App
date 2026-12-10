@@ -46,7 +46,7 @@ export const Toggle: React.FC<ToggleProps> = ({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors ${
-          checked ? `${onColor} border-transparent` : 'border-pure-white/20 bg-carbon-black'
+          checked ? `${onColor} border-transparent` : 'glass-pill'
         } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       >
         {/*

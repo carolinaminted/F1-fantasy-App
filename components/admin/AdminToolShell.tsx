@@ -39,7 +39,7 @@ export const AdminToolShell: React.FC<AdminToolShellProps> = ({
         leftAction={
           <button
             onClick={goHome}
-            className="flex items-center gap-2 rounded-lg border border-pure-white/10 bg-carbon-black/50 px-4 py-2 text-highlight-silver transition-colors hover:border-pure-white/30 hover:text-pure-white"
+            className="flex items-center gap-2 glass-pill glass-interactive rounded-full px-4 py-2 text-highlight-silver transition-colors hover:text-pure-white"
           >
             <BackIcon className="w-4 h-4" />
             <span className="text-sm font-bold">Admin Home</span>

@@ -288,7 +288,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                         <select
                             value={bulkAmount}
                             onChange={e => setBulkAmount(Number(e.target.value))}
-                            className="cursor-pointer rounded-lg border border-pure-white/15 bg-carbon-black px-3 py-2 text-xs text-pure-white focus:border-primary-red focus:outline-none"
+                            className="cursor-pointer glass-pill rounded-xl px-3 py-2 text-xs text-pure-white focus:border-primary-red focus:outline-none"
                         >
                             <option value={1}>1 code</option>
                             <option value={5}>5 codes</option>
@@ -354,7 +354,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
             >
                 {selectedCodeObj && (
                     <>
-                        <p className={`select-all break-all rounded-lg border border-pure-white/10 bg-carbon-black p-4 text-center text-2xl font-black tracking-wider text-pure-white ${NUMERIC}`}>
+                        <p className={`select-all break-all glass-pill rounded-xl p-4 text-center text-2xl font-black tracking-wider text-pure-white ${NUMERIC}`}>
                             {selectedCodeObj.code}
                         </p>
 
@@ -393,7 +393,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                                         onChange={e => setReservationName(e.target.value)}
                                         placeholder="e.g. Alice Smith"
                                         autoFocus
-                                        className="w-full rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                                        className="w-full glass-pill rounded-xl p-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
                                     />
                                 </div>
                                 <div className="flex gap-2">

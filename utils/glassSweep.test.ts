@@ -17,21 +17,7 @@ const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbo
 const SOLID = /(?<![\w-])bg-(?:carbon-black|accent-gray)(?![\w/-])/;
 
 const NOT_YET_SWEPT = new Set<string>([
-  'components/AdminAnnouncementsPage.tsx',
-  'components/AdminInvitationPage.tsx',
-  'components/AdminPage.tsx',
-  'components/AdminUserProfileView.tsx',
-  'components/DatabaseManagerPage.tsx',
   'components/DevUiGallery.tsx',
-  'components/ManageEntitiesPage.tsx',
-  'components/ManageSchedulePage.tsx',
-  'components/ManageUsersPage.tsx',
-  'components/ResultsForm.tsx',
-  'components/ResultsManagerPage.tsx',
-  'components/ScoringSettingsPage.tsx',
-  'components/admin/AdminToolShell.tsx',
-  'components/admin/ConfirmModal.tsx',
-  'components/admin/Toggle.tsx',
 ]);
 
 const stripComments = (src: string) =>

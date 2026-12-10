@@ -247,7 +247,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
         <button 
             onClick={fetchLogs}
             disabled={!selectedEventId}
-            className={`flex items-center gap-2 transition-colors bg-carbon-black/50 px-4 py-2 rounded-lg border border-pure-white/10 hover:border-pure-white/30 ${!selectedEventId ? 'opacity-50 cursor-not-allowed text-highlight-silver' : 'text-pure-white hover:bg-carbon-black/80'}`}
+            className={`flex items-center gap-2 transition-colors glass-pill px-4 py-2 rounded-full ${!selectedEventId ? 'opacity-50 cursor-not-allowed text-highlight-silver' : 'glass-interactive text-pure-white'}`}
         >
             <HistoryIcon className="w-4 h-4" />
             <span className="text-sm font-bold hidden sm:inline">Change history</span>
@@ -278,7 +278,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
 
             <div className="flex flex-col px-4 md:px-0">
                 {/* Control Bar with Event Selector */}
-                <div className="relative z-30 bg-accent-gray/50 backdrop-blur-sm rounded-xl p-3 md:p-4 mb-4 md:mb-6 ring-1 ring-pure-white/10 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0 shadow-lg">
+                <div className="relative z-30 glass rounded-3xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0">
                     
                     <div className="w-full md:w-auto grow flex justify-end">
                         <EventSelector 
@@ -298,7 +298,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                 {/* Main Form Area - Expanded natural height, no internal desktop scroll */}
                 <div className="w-full max-w-6xl mx-auto pb-32 md:pb-12">
                     {selectedEvent ? (
-                        <div className="bg-carbon-fiber rounded-xl p-4 md:p-6 border border-pure-white/10 shadow-2xl flex flex-col mb-4">
+                        <div className="glass rounded-3xl p-4 md:p-6 flex flex-col mb-4">
                             <ResultsForm
                                 event={selectedEvent}
                                 currentResults={raceResults[selectedEvent.id]}
@@ -321,7 +321,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                               they are separated and toned apart.
                             */}
                             <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-stretch">
-                                <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-pure-white/10 bg-carbon-black/40 p-4">
+                                <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-pure-white/10 bg-pure-white/5 p-4">
                                     <div>
                                         <h4 className="text-sm font-bold text-pure-white">
                                             {isCancelled ? 'This race is cancelled' : 'Cancel this race'}
@@ -459,7 +459,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                     value={cancelReason}
                     onChange={e => setCancelReason(e.target.value)}
                     placeholder="e.g. Extreme weather"
-                    className="mt-1.5 w-full rounded-lg border border-pure-white/15 bg-carbon-black px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                    className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
                 />
             </ConfirmModal>
 

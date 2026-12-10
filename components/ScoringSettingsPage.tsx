@@ -245,7 +245,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                             <button
                                 onClick={handleCreateNew}
                                 disabled={isSaving}
-                                className="h-11 whitespace-nowrap rounded-xl border border-pure-white/15 bg-carbon-black px-5 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/5 disabled:opacity-50"
+                                className="h-11 whitespace-nowrap glass-pill glass-interactive rounded-full px-5 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors disabled:opacity-50"
                             >
                                 New set of rules
                             </button>
@@ -280,7 +280,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Profile Name Field */}
-                            <div className="bg-carbon-fiber rounded-2xl border border-pure-white/10 p-6 shadow-xl flex flex-col h-full">
+                            <div className="glass rounded-3xl p-6 flex flex-col h-full">
                                 <div className="flex justify-between items-start mb-3">
                                     <label className="block text-[10px] font-black uppercase text-highlight-silver tracking-[0.2em]">Name for this set of rules</label>
                                     {!isActiveProfile && (
@@ -299,7 +299,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                                         type="text" 
                                         value={editForm.name}
                                         onChange={(e) => setEditForm({...editForm, name: e.target.value})}
-                                        className="w-full rounded-lg border border-pure-white/15 bg-carbon-black px-3 py-2.5 text-lg font-bold text-pure-white placeholder-highlight-silver/40 focus:border-primary-red focus:outline-none"
+                                        className="w-full glass-pill rounded-xl px-3 py-2.5 text-lg font-bold text-pure-white placeholder-highlight-silver/40 focus:border-primary-red focus:outline-none"
                                         placeholder={`Season ${seasonId}`}
                                         disabled={isSaving}
                                     />
@@ -307,14 +307,14 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                             </div>
 
                             {/* Fastest Lap Field */}
-                            <div className="bg-carbon-fiber rounded-2xl border border-pure-white/10 p-6 shadow-xl flex flex-col h-full">
+                            <div className="glass rounded-3xl p-6 flex flex-col h-full">
                                 <label className="block text-[10px] font-black uppercase text-highlight-silver mb-4 tracking-[0.2em]">Fastest Lap Bonus</label>
                                 <div className="grow flex items-center">
                                     <div className="flex items-center gap-4 max-w-sm w-full">
-                                        <div className="bg-carbon-black p-3 rounded-xl border border-pure-white/5 shadow-inner">
+                                        <div className="glass-pill p-3 rounded-xl">
                                             <FastestLapIcon className="w-7 h-7 text-purple-500" />
                                         </div>
-                                        <div className="flex-1 flex items-center justify-between bg-carbon-black p-3 rounded-xl border border-pure-white/5 shadow-inner group focus-within:border-primary-red/50 transition-colors">
+                                        <div className="flex-1 flex items-center justify-between glass-pill p-3 rounded-xl group focus-within:border-primary-red/50 transition-colors">
                                             <ScoringInput 
                                                 value={editForm.config.fastestLap}
                                                 onChange={handleScalarChange}
@@ -442,7 +442,7 @@ const ProfileDropdown: React.FC<{
             <button 
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
-                className="w-full h-12 bg-carbon-black border border-pure-white/10 rounded-xl px-4 flex items-center justify-between hover:border-primary-red transition-all shadow-inner focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-12 glass-pill rounded-xl px-4 flex items-center justify-between hover:border-primary-red transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <div className="flex items-center gap-3 truncate">
                     <span className="font-black text-xl md:text-2xl text-pure-white truncate uppercase italic tracking-tighter">{selectedProfile?.name || 'Select Profile'}</span>
@@ -454,7 +454,7 @@ const ProfileDropdown: React.FC<{
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-accent-gray border border-pure-white/10 rounded-xl shadow-2xl z-[100] overflow-hidden animate-fade-in-down origin-top">
+                <div className="absolute top-full left-0 right-0 mt-2 glass-raised rounded-3xl z-[100] overflow-hidden animate-fade-in-down origin-top">
                     <div className="max-h-60 overflow-y-auto custom-scrollbar">
                         {profiles.map(p => (
                             <button
@@ -483,7 +483,7 @@ const PointArraySection: React.FC<{
     colorClass?: string;
     disabled?: boolean;
 }> = ({ title, subtitle, values, onChange, colorClass = "text-pure-white", disabled }) => (
-    <div className={`bg-carbon-fiber rounded-2xl p-5 border border-pure-white/10 shadow-lg relative overflow-hidden group ${disabled ? 'opacity-50' : ''}`}>
+    <div className={`glass rounded-3xl p-5 relative overflow-hidden group ${disabled ? 'opacity-50' : ''}`}>
         <div className="absolute inset-0 bg-gradient-to-br from-pure-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
         <div className="flex justify-between items-baseline mb-4 relative z-10">
             <h3 className={`font-black text-xs uppercase tracking-widest ${colorClass}`}>{title}</h3>
@@ -491,7 +491,7 @@ const PointArraySection: React.FC<{
         </div>
         <div className="grid grid-cols-5 gap-2 relative z-10">
             {values.map((val, idx) => (
-                <div key={idx} className="flex flex-col items-center bg-carbon-black/60 rounded-lg p-2 border border-pure-white/5 shadow-inner">
+                <div key={idx} className="flex flex-col items-center bg-pure-white/5 rounded-lg p-2 border border-pure-white/5">
                     <span className="text-[8px] font-black text-highlight-silver/40 mb-1 uppercase">P{idx + 1}</span>
                     <ScoringInput 
                         value={val}

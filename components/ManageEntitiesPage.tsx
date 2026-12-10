@@ -316,7 +316,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             value={formName}
                             onChange={e => setFormName(e.target.value)}
                             placeholder={activeTab === 'drivers' ? 'e.g. Lando Norris' : 'e.g. McLaren'}
-                            className="w-full rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
                         />
                     </div>
 
@@ -330,7 +330,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             onChange={e => setFormId(e.target.value)}
                             disabled={!!editEntityId}
                             placeholder="e.g. lando_norris"
-                            className={`w-full rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none disabled:opacity-50 ${NUMERIC}`}
+                            className={`w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none disabled:opacity-50 ${NUMERIC}`}
                         />
                         <p className="mt-1 text-[11px] text-highlight-silver">
                             {editEntityId
@@ -346,7 +346,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                         <select
                             value={formClass}
                             onChange={e => setFormClass(e.target.value as EntityClass)}
-                            className="w-full rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
                         >
                             <option value={EntityClass.A}>Class A</option>
                             <option value={EntityClass.B}>Class B</option>
@@ -361,7 +361,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             <select
                                 value={formTeamId}
                                 onChange={e => setFormTeamId(e.target.value)}
-                                className="w-full rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                                className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
                             >
                                 {constructors.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
@@ -385,7 +385,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                                     value={formColor}
                                     onChange={e => setFormColor(e.target.value)}
                                     placeholder="#RRGGBB"
-                                    className={`flex-1 rounded-lg border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none ${NUMERIC}`}
+                                    className={`flex-1 glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none ${NUMERIC}`}
                                 />
                             </div>
                         </div>

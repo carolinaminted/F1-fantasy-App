@@ -261,7 +261,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                 />
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <div className="rounded-xl border border-pure-white/10 bg-carbon-black/40 p-4">
+                    <div className="rounded-xl border border-pure-white/10 bg-pure-white/5 p-4">
                         <Toggle
                             checked={isAdminState}
                             onChange={setIsAdminState}
@@ -290,7 +290,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-pure-white/10 bg-carbon-black/40 p-4">
+                    <div className="rounded-xl border border-pure-white/10 bg-pure-white/5 p-4">
                         <Toggle
                             checked={isDuesPaidState}
                             onChange={setIsDuesPaidState}
@@ -314,7 +314,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
             </Tile>
 
             {/* Submit Picks on Behalf of User */}
-            <div className="bg-carbon-fiber border border-pure-white/10 rounded-xl p-6 mb-6 space-y-6 shadow-xl">
+            <div className="glass rounded-3xl p-6 mb-6 space-y-6">
                 <div className="mb-4 border-b border-pure-white/10 pb-4">
                     <h3 className="text-xl font-bold text-pure-white">
                         Make picks for {targetUser.displayName}
@@ -353,7 +353,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                             {/* Teams Row */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {/* Class A Teams */}
-                                <div className="p-4 bg-carbon-black/40 rounded-xl border border-pure-white/5 space-y-3">
+                                <div className="p-4 bg-pure-white/5 rounded-xl border border-pure-white/5 space-y-3">
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-primary-red">Class A Teams (Select 2)</h4>
                                     <div className="space-y-2">
                                         <select
@@ -365,7 +365,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                     aTeams: [val, prev.aTeams[1]]
                                                 }));
                                             }}
-                                            className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                            className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                         >
                                             <option value="">-- Class A Team 1 --</option>
                                             {aTeamsList.map(team => (
@@ -381,7 +381,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                     aTeams: [prev.aTeams[0], val]
                                                 }));
                                             }}
-                                            className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                            className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                         >
                                             <option value="">-- Class A Team 2 --</option>
                                             {aTeamsList.map(team => (
@@ -392,7 +392,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                 </div>
 
                                 {/* Class B Team */}
-                                <div className="p-4 bg-carbon-black/40 rounded-xl border border-pure-white/5 space-y-3">
+                                <div className="p-4 bg-pure-white/5 rounded-xl border border-pure-white/5 space-y-3">
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-green-500">Class B Team (Select 1)</h4>
                                     <select
                                         value={adminPicks.bTeam || ''}
@@ -403,7 +403,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                 bTeam: val
                                             }));
                                         }}
-                                        className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                        className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                     >
                                         <option value="">-- Class B Team --</option>
                                         {bTeamsList.map(team => (
@@ -413,7 +413,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                 </div>
 
                                 {/* Fastest Lap Extra */}
-                                <div className="p-4 bg-carbon-black/40 rounded-xl border border-pure-white/5 space-y-3">
+                                <div className="p-4 bg-pure-white/5 rounded-xl border border-pure-white/5 space-y-3">
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400">Fastest Lap Driver</h4>
                                     <select
                                         value={adminPicks.fastestLap || ''}
@@ -424,7 +424,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                 fastestLap: val
                                             }));
                                         }}
-                                        className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                        className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                     >
                                         <option value="">-- Select Driver --</option>
                                         {allDrivers.filter(d => d.isActive).map(driver => (
@@ -437,7 +437,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                             {/* Drivers Rows */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {/* Class A Drivers */}
-                                <div className="p-4 bg-carbon-black/40 rounded-xl border border-pure-white/5 space-y-3">
+                                <div className="p-4 bg-pure-white/5 rounded-xl border border-pure-white/5 space-y-3">
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-primary-red">Class A Drivers (Select 3)</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         {[0, 1, 2].map(idx => (
@@ -452,7 +452,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                         return { ...prev, aDrivers: arr };
                                                     });
                                                 }}
-                                                className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                                className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                             >
                                                 <option value="">-- Driver {idx + 1} --</option>
                                                 {aDriversList.map(driver => (
@@ -464,7 +464,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                 </div>
 
                                 {/* Class B Drivers */}
-                                <div className="p-4 bg-carbon-black/40 rounded-xl border border-pure-white/5 space-y-3">
+                                <div className="p-4 bg-pure-white/5 rounded-xl border border-pure-white/5 space-y-3">
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-green-500">Class B Drivers (Select 2)</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         {[0, 1].map(idx => (
@@ -479,7 +479,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                         return { ...prev, bDrivers: arr };
                                                     });
                                                 }}
-                                                className="bg-carbon-black border border-accent-gray rounded px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
+                                                className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs focus:border-primary-red focus:outline-none w-full"
                                             >
                                                 <option value="">-- Driver {idx + 1} --</option>
                                                 {bDriversList.map(driver => (

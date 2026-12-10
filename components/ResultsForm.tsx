@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Event, EventResult, Driver, Constructor } from '../types.ts';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
@@ -176,7 +177,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                 {/* Clear Selection - Moved outside grid to preserve alignment of teammates */}
                 <button
                     onClick={() => handleSelection(null)}
-                    className="w-full mb-4 p-3 rounded-lg border border-dashed border-accent-gray bg-carbon-black/30 hover:bg-carbon-black/60 hover:border-highlight-silver cursor-pointer flex items-center justify-center text-highlight-silver font-bold uppercase tracking-wider text-xs transition-all group"
+                    className="w-full mb-4 p-3 rounded-lg border border-dashed border-accent-gray bg-pure-white/5 hover:bg-pure-white/10 hover:border-highlight-silver cursor-pointer flex items-center justify-center text-highlight-silver font-bold uppercase tracking-wider text-xs transition-all group"
                 >
                     <span className="group-hover:text-pure-white transition-colors">Clear Selection</span>
                 </button>
@@ -212,7 +213,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                 {/* Fastest Lap */}
                 <div className="flex flex-col">
                     <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1">Fastest Lap</h4>
-                    <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                    <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                         <div className="flex items-center gap-3">
                             <label className="w-6 text-xs font-black text-highlight-silver text-right">FL</label>
                             <div className="flex-1 h-14">
@@ -235,7 +236,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                     <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1 flex items-center gap-2">
                         P22 (Last Place)
                     </h4>
-                    <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                    <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                         <div className="flex items-center gap-3">
                             <div className="w-6 flex justify-end">
                                 <TrashIcon className="w-4 h-4 text-highlight-silver" />
@@ -257,7 +258,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
 
                 <div className="flex flex-col">
                     <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1">Qualifying</h4>
-                    <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                    <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                         <ResultGroup
                             positions={3}
                             selected={results.gpQualifying}
@@ -271,7 +272,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
             </div>
             <div className="lg:col-span-9 flex flex-col">
                 <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1">Race Results</h4>
-                <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                     <ResultGroup
                         positions={10}
                         selected={results.grandPrixFinish}
@@ -289,7 +290,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
             <div className="lg:col-span-3 flex flex-col">
                 <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1">Sprint Quali</h4>
-                <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                     <ResultGroup
                         positions={3}
                         selected={results.sprintQualifying || []}
@@ -302,7 +303,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
             </div>
             <div className="lg:col-span-9 flex flex-col">
                 <h4 className="text-xs font-bold text-highlight-silver uppercase mb-3 px-1">Sprint Results</h4>
-                <div className="bg-carbon-black/20 rounded-lg p-3 md:p-4">
+                <div className="bg-pure-white/5 rounded-lg p-3 md:p-4">
                     <ResultGroup
                         positions={8}
                         selected={results.sprintFinish || []}
@@ -327,8 +328,8 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
             onClick={onClick}
             className={`w-full flex items-center justify-between p-4 rounded-t-xl transition-colors border border-pure-white/5 ${
                 isActive 
-                ? 'bg-carbon-black/60 text-pure-white border-b-transparent' 
-                : 'bg-carbon-black/20 text-highlight-silver hover:bg-carbon-black/40'
+                ? 'bg-pure-white/10 text-pure-white border-b-transparent' 
+                : 'bg-pure-white/5 text-highlight-silver hover:bg-pure-white/10'
             } ${!isActive ? 'rounded-b-xl mb-4' : ''}`}
         >
             <div className="flex items-center gap-3">
@@ -367,7 +368,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                             onClick={onToggleLock}
                             disabled={isCancelled}
                             className={`h-10 w-10 md:h-12 md:w-12 flex items-center justify-center rounded-xl border transition-all ${
-                                isCancelled ? 'bg-accent-gray/20 border-accent-gray/30 text-accent-gray cursor-not-allowed' :
+                                isCancelled ? 'glass-pill text-highlight-silver opacity-50 cursor-not-allowed' :
                                 isLocked 
                                 ? 'bg-red-900/20 border-primary-red text-primary-red hover:bg-primary-red hover:text-white' 
                                 : 'bg-green-900/20 border-green-500 text-green-500 hover:bg-green-500 hover:text-white'
@@ -381,10 +382,10 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                             type="submit"
                             disabled={saveState !== 'idle' || isCancelled}
                             className={`h-10 w-10 md:h-12 md:w-12 flex items-center justify-center rounded-xl border transition-all ${
-                                isCancelled ? 'bg-accent-gray/20 border-accent-gray/30 text-accent-gray cursor-not-allowed' :
+                                isCancelled ? 'glass-pill text-highlight-silver opacity-50 cursor-not-allowed' :
                                 saveState === 'success'
                                 ? 'bg-green-600 border-green-500 text-white'
-                                : 'bg-carbon-black border-accent-gray text-highlight-silver hover:text-pure-white hover:border-pure-white'
+                                : 'glass-pill glass-interactive text-highlight-silver hover:text-pure-white'
                             }`}
                             title={isCancelled ? 'Event Cancelled' : "Save Results"}
                         >
@@ -401,7 +402,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
 
                 <div className="flex-1">
                     {!event.hasSprint ? (
-                        <section className="bg-carbon-black/40 rounded-xl p-4 md:p-6 border border-pure-white/5 flex flex-col mb-6">
+                        <section className="bg-pure-white/5 rounded-xl p-4 md:p-6 border border-pure-white/5 flex flex-col mb-6">
                             <div className="flex items-center gap-2 mb-4 md:mb-6 border-b border-accent-gray/30 pb-3 shrink-0">
                                 <CheckeredFlagIcon className="w-5 h-5 text-primary-red" />
                                 <h3 className="font-bold text-sm uppercase tracking-wider text-pure-white">Grand Prix Session</h3>
@@ -418,7 +419,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                                     onClick={() => setActiveSession(activeSession === 'gp' ? null : 'gp')} 
                                 />
                                 {activeSession === 'gp' && (
-                                    <div className="bg-carbon-black/40 border-x border-b border-pure-white/5 p-4 md:p-6 rounded-b-xl mb-6">
+                                    <div className="bg-pure-white/5 border-x border-b border-pure-white/5 p-4 md:p-6 rounded-b-xl mb-6">
                                         {renderGpContent()}
                                     </div>
                                 )}
@@ -432,7 +433,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                                     onClick={() => setActiveSession(activeSession === 'sprint' ? null : 'sprint')} 
                                 />
                                 {activeSession === 'sprint' && (
-                                    <div className="bg-carbon-black/40 border-x border-b border-pure-white/5 p-4 md:p-6 rounded-b-xl mb-6">
+                                    <div className="bg-pure-white/5 border-x border-b border-pure-white/5 p-4 md:p-6 rounded-b-xl mb-6">
                                         {renderSprintContent()}
                                     </div>
                                 )}
@@ -442,13 +443,15 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                 </div>
             </form>
 
-            {modalContent && (
+            {/* Portalled: the results panel around this form is glass, and its backdrop-filter
+                would otherwise make these fixed overlays cover only that panel. */}
+            {modalContent && createPortal(
                 <div 
-                    className="fixed inset-0 bg-carbon-black/80 flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
+                    className="fixed inset-0 glass-scrim flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
                     onClick={() => setModalContent(null)}
                 >
                     <div 
-                        className="bg-carbon-fiber rounded-t-2xl md:rounded-lg w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up shadow-2xl ring-1 ring-pure-white/10 border border-pure-white/10" 
+                        className="glass-raised rounded-t-3xl md:rounded-3xl w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up" 
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="md:hidden w-full flex justify-center pt-3 pb-1" onClick={() => setModalContent(null)}>
@@ -456,13 +459,14 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                         </div>
                         {modalContent}
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
             
             {/* P22 Confirmation Modal */}
-            {showP22Confirm && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4 animate-fade-in" onClick={() => setShowP22Confirm(false)}>
-                    <div className="bg-carbon-fiber border border-yellow-500 rounded-xl p-6 md:p-8 max-w-md w-full text-center shadow-2xl shadow-yellow-900/50 ring-1 ring-yellow-500/30 animate-scale-in" onClick={e => e.stopPropagation()}>
+            {showP22Confirm && createPortal(
+                <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setShowP22Confirm(false)}>
+                    <div className="glass-raised border-yellow-500! rounded-3xl p-6 md:p-8 max-w-md w-full text-center animate-scale-in" onClick={e => e.stopPropagation()}>
                         <div className="w-16 h-16 bg-yellow-900/30 rounded-full flex items-center justify-center mx-auto mb-6 border border-yellow-500/50">
                             <XCircleIcon className="w-8 h-8 text-yellow-500" />
                         </div>
@@ -487,7 +491,8 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
