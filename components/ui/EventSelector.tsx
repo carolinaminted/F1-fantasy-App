@@ -126,7 +126,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             </button>
 
             {isDropdownOpen && !disabled && (
-                <div className={`absolute top-full mt-1 w-full min-w-[15rem] max-w-[calc(100vw-2rem)] ${align === 'right' ? 'right-0' : 'left-0'} bg-accent-gray border border-pure-white/10 rounded-xl shadow-2xl max-h-80 overflow-hidden flex flex-col animate-fade-in-down z-50`}>
+                <div className={`absolute top-full mt-1 w-full min-w-[15rem] max-w-[calc(100vw-2rem)] ${align === 'right' ? 'right-0' : 'left-0'} glass-raised rounded-3xl max-h-80 overflow-hidden flex flex-col animate-fade-in-down z-50`}>
                     <div className="shrink-0 p-2 glass-chrome flex flex-wrap gap-1 sticky top-0 z-50">
                         {EVENT_FILTERS.map(filter => (
                             <button
