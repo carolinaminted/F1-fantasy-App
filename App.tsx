@@ -47,6 +47,7 @@ import { BrandMark } from './components/ui/BrandMark.tsx';
 import { ThemeToggle } from './components/ui/ThemeToggle.tsx';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
+import { TabBar, type TabItem } from './components/ui/TabBar.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
@@ -68,6 +69,14 @@ import AdminMaintenanceBanner from './components/AdminMaintenanceBanner.tsx';
 
 export type Page = 'home' | 'race' | 'picks' | 'leaderboard' | 'profile' | 'admin' | 'gp-results' | 'duesPayment' | 'league-hub';
 
+const TABS: TabItem[] = [
+  { icon: HomeIcon, label: 'Home', page: 'home' },
+  { icon: PicksIcon, label: 'Race', page: 'race' },
+  { icon: LeaderboardIcon, label: 'Standings', page: 'leaderboard' },
+  { icon: LeagueIcon, label: 'League', page: 'league-hub' },
+  { icon: ProfileIcon, label: 'Profile', page: 'profile' },
+];
+
 
 // New SideNavItem component for desktop sidebar
 interface SideNavItemProps {
@@ -84,10 +93,10 @@ const SideNavItem: React.FC<SideNavItemProps> = ({ icon: Icon, label, page, acti
   return (
     <button
       onClick={() => setActivePage(page)}
-      className={`flex items-center gap-4 px-3 py-3 rounded-lg transition-colors duration-200 w-full text-left ${
+      className={`flex items-center gap-4 px-3 py-3 rounded-full transition-colors duration-200 w-full text-left ${
         isActive
-          ? 'bg-accent-gray text-pure-white font-semibold'
-          : 'text-highlight-silver hover:bg-accent-gray/50 hover:text-pure-white'
+          ? 'glass-lens text-pure-white font-semibold'
+          : 'text-highlight-silver hover:bg-pure-white/5 hover:text-pure-white'
       }`}
     >
       <Icon className={`w-8 h-8 shrink-0 ${isActive ? 'text-primary-red' : ''}`} />
@@ -132,15 +141,15 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
     }, []);
 
     return (
-        <aside className="hidden md:flex flex-col w-72 bg-carbon-black border-r border-accent-gray p-4 shrink-0 h-screen overflow-y-auto custom-scrollbar">
+        <aside className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
             {/* Header / User Dropdown */}
             <div className="relative mb-4" ref={dropdownRef}>
                 <button 
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className={`flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
                         isDropdownOpen 
-                        ? 'bg-accent-gray/40 border-pure-white/10' 
-                        : 'hover:bg-accent-gray/20 border-transparent'
+                        ? 'glass-pill'
+                        : 'hover:bg-pure-white/5 border-transparent'
                     }`}
                 >
                    <F1CarIcon className="w-10 h-10 text-primary-red shrink-0" />
@@ -157,7 +166,7 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
 
                 {/* Dropdown Menu */}
                 {isDropdownOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-carbon-black border border-pure-white/10 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] z-50 overflow-hidden animate-fade-in-down origin-top">
+                    <div className="absolute top-full left-0 right-0 mt-2 glass-raised rounded-2xl z-50 overflow-hidden animate-fade-in-down origin-top">
                         <div className="p-1">
                             <button 
                                 onClick={() => { navigateToPage('profile'); setIsDropdownOpen(false); }}
@@ -898,8 +907,8 @@ const App: React.FC = () => {
     return (
       <>
         <AppSkeleton />
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-carbon-black/60 p-4">
-          <div role="alertdialog" aria-labelledby="profile-stalled-title" className="w-full max-w-sm rounded-2xl border border-pure-white/10 bg-accent-gray/40 backdrop-blur-md p-6 text-center">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-4">
+          <div role="alertdialog" aria-labelledby="profile-stalled-title" className="w-full max-w-sm rounded-3xl glass-raised p-6 text-center">
             <h2 id="profile-stalled-title" className="text-lg font-black uppercase italic text-pure-white">Still connecting…</h2>
             <p className="mt-2 text-sm text-highlight-silver">Your profile is taking longer than usual to load. You can keep waiting, retry, or sign out.</p>
             <div className="mt-6 flex flex-col gap-3">
@@ -957,7 +966,9 @@ const App: React.FC = () => {
             </div>
         )}
 
-        <header className="relative py-4 px-6 grid grid-cols-3 items-center bg-carbon-black/50 backdrop-blur-sm border-b border-accent-gray md:hidden shrink-0 z-50">
+        {/* The header floats over this box rather than the column, so it sits below any banner. */}
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        <header className="absolute inset-x-3 top-[calc(0.5rem+env(safe-area-inset-top))] z-50 grid grid-cols-3 items-center rounded-full px-4 py-2 glass-chrome md:hidden">
          {user ? (
            <>
              <div className="flex items-center gap-3 justify-self-start">
@@ -995,7 +1006,7 @@ const App: React.FC = () => {
 
         <div 
             ref={scrollContainerRef} 
-            className={`relative flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] ${isLockedLayout ? 'md:overflow-hidden md:pb-0' : 'md:pb-8'}`}
+            className={`relative flex-1 overflow-y-auto pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-[calc(6rem+env(safe-area-inset-bottom))] ${isLockedLayout ? 'md:overflow-hidden md:pb-0' : 'md:pb-8'}`}
         >
             
             <main className={`relative p-4 md:p-8 ${isLockedLayout ? 'h-full' : 'min-h-full'}`}>
@@ -1011,14 +1022,9 @@ const App: React.FC = () => {
                 </ErrorBoundary>
             </main>
         </div>
+        </div>
 
-        <nav className="absolute bottom-0 left-0 right-0 bg-carbon-black/90 backdrop-blur-lg border-t border-accent-gray/50 grid grid-cols-5 md:hidden z-50 pb-safe">
-            <NavItem icon={HomeIcon} label="Home" page="home" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={PicksIcon} label="Race" page="race" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={LeaderboardIcon} label="Standings" page="leaderboard" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={LeagueIcon} label="League" page="league-hub" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={ProfileIcon} label="Profile" page="profile" activePage={activePage} setActivePage={navigateToPage} />
-        </nav>
+        <TabBar items={TABS} activePage={activePage} onNavigate={navigateToPage} />
 
         <SessionWarningModal 
             isOpen={showWarning} 
@@ -1031,8 +1037,6 @@ const App: React.FC = () => {
       {/* Full Page Transition Overlay (Logging In) */}
       {isTransitioning && (
           <div className="fixed inset-0 z-[1000] bg-carbon-black flex items-center justify-center p-8 animate-fade-in">
-              <div className="absolute inset-0 bg-carbon-fiber opacity-20"></div>
-              
               {/* Version 1: Race Comms (Red) */}
               {transitionVariant === 1 && (
                   <div className="relative flex flex-col items-center text-center">
@@ -1100,29 +1104,6 @@ const App: React.FC = () => {
   return isAuthenticated && seasonConfig && seasonConfig !== 'loading'
     ? <SeasonProvider season={seasonConfig}>{appContent}</SeasonProvider>
     : authFlow;
-};
-
-interface NavItemProps {
-  icon: React.FC<React.SVGProps<SVGSVGElement>>;
-  label: string;
-  page: Page;
-  activePage: Page;
-  setActivePage: (page: Page) => void;
-  /** Keeps the tab lit for the retired destinations a surface absorbed. */
-  isParentActive?: boolean;
-}
-
-const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, page, activePage, setActivePage, isParentActive }) => {
-  const isActive = isParentActive !== undefined ? isParentActive : activePage === page;
-  return (
-    <button
-      onClick={() => setActivePage(page)}
-      className={`flex flex-col items-center justify-center w-full pt-3 pb-2 transition-colors duration-200 active:scale-95 ${isActive ? 'text-primary-red' : 'text-highlight-silver hover:text-pure-white'}`}
-    >
-      <Icon className="w-6 h-6 mb-1" />
-      <span className="text-[10px] font-medium tracking-tight">{label}</span>
-    </button>
-  );
 };
 
 

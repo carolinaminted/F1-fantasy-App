@@ -13,7 +13,6 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbon-fiber/;
 
 const NOT_YET_SWEPT = new Set<string>([
-  'App.tsx',
   'components/AdminAnnouncementsPage.tsx',
   'components/AdminPage.tsx',
   'components/AdminUserProfileView.tsx',
