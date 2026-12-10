@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { ToastProvider } from './contexts/ToastContext.tsx';
 import { ThemeProvider } from './contexts/ThemeContext.tsx';
 import EnvironmentBadge from './components/EnvironmentBadge.tsx';
+import LightField from './components/ui/LightField.tsx';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -17,6 +18,7 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <ThemeProvider>
+        <LightField />
         <ToastProvider>
           <App />
           <EnvironmentBadge />

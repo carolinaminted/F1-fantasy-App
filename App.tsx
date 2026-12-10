@@ -924,7 +924,7 @@ const App: React.FC = () => {
   }
 
   const appContent = (
-    <div className="fixed inset-0 bg-carbon-black text-ghost-white flex flex-col md:flex-row overflow-hidden">
+    <div className="fixed inset-0 text-ghost-white flex flex-col md:flex-row overflow-hidden">
       <SideNav user={user} activePage={activePage} navigateToPage={navigateToPage} handleLogout={handleLogout} livePoints={currentTotalPoints} />
       
       <div className="flex-1 flex flex-col h-full relative overflow-hidden">
@@ -995,7 +995,6 @@ const App: React.FC = () => {
             ref={scrollContainerRef} 
             className={`relative flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] ${isLockedLayout ? 'md:overflow-hidden md:pb-0' : 'md:pb-8'}`}
         >
-            <div className="absolute inset-0 bg-carbon-fiber opacity-10 pointer-events-none fixed"></div>
             
             <main className={`relative p-4 md:p-8 ${isLockedLayout ? 'h-full' : 'min-h-full'}`}>
                 <ErrorBoundary 
@@ -1091,7 +1090,7 @@ const App: React.FC = () => {
   );
 
   const authFlow = (
-    <div className="min-h-screen bg-carbon-black text-pure-white flex items-center justify-center p-4">
+    <div className="min-h-screen text-pure-white flex items-center justify-center p-4">
       <AuthScreen />
     </div>
   );
