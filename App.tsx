@@ -32,8 +32,6 @@ import { LeaderboardIcon } from './components/icons/LeaderboardIcon.tsx';
 import { F1CarIcon } from './components/icons/F1CarIcon.tsx';
 import { AdminIcon } from './components/icons/AdminIcon.tsx';
 import { TrophyIcon } from './components/icons/TrophyIcon.tsx';
-import { TrackIcon } from './components/icons/TrackIcon.tsx';
-import { GarageIcon } from './components/icons/GarageIcon.tsx';
 import { CalendarIcon } from './components/icons/CalendarIcon.tsx';
 import { LeagueIcon } from './components/icons/LeagueIcon.tsx';
 import { ChevronDownIcon } from './components/icons/ChevronDownIcon.tsx';
@@ -60,6 +58,7 @@ import { parseSeasonConfig, parseSeasonCalendar, type SeasonConfig } from './ser
 import { SeasonProvider } from './contexts/SeasonContext.tsx';
 import { useSessionGuard } from './hooks/useSessionGuard.ts';
 import { AppSkeleton } from './components/LoadingSkeleton.tsx';
+import { LoginTransition, type TransitionVariant } from './components/LoginTransition.tsx';
 import { useToast } from './contexts/ToastContext.tsx';
 import { useMaintenanceMode } from './hooks/useMaintenanceMode.ts';
 import RedFlagScreen from './components/RedFlagScreen.tsx';
@@ -257,7 +256,7 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionVariant, setTransitionVariant] = useState(1);
+  const [transitionVariant, setTransitionVariant] = useState<TransitionVariant>(1);
   // Whether Firebase has told us yet if there is a session. Until it has, neither the app nor
   // the auth screen is the right answer, so nothing but the skeleton may render.
   const [authResolved, setAuthResolved] = useState(false);
@@ -503,7 +502,7 @@ const App: React.FC = () => {
         prevAuthRef.current = 'signed-in';
 
         if (isFreshSignIn) {
-            setTransitionVariant(Math.floor(Math.random() * 3) + 1); // Randomize Variant 1-3
+            setTransitionVariant((Math.floor(Math.random() * 3) + 1) as TransitionVariant);
             setIsTransitioning(true);
             celebrationOwedRef.current = true;
         }
@@ -1058,64 +1057,7 @@ const App: React.FC = () => {
         />
       </div>
 
-      {/* Full Page Transition Overlay (Logging In) */}
-      {isTransitioning && (
-          <div className="fixed inset-0 z-[1000] bg-carbon-black flex items-center justify-center p-8 animate-fade-in">{/* glass:solid: the login transition covers the whole app on purpose */}
-              {/* Version 1: Race Comms (Red) */}
-              {transitionVariant === 1 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-primary-red/10 p-12 rounded-full border border-primary-red/30 shadow-[0_0_100px_rgba(218,41,28,0.2)] mb-12">
-                          <F1CarIcon className="w-32 h-32 text-primary-red animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Initiating Race Comms...
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-primary-red animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Syncing telemetry data with league server
-                      </p>
-                  </div>
-              )}
-
-              {/* Version 2: Pit Stop (Yellow) */}
-              {transitionVariant === 2 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-yellow-500/10 p-12 rounded-full border border-yellow-500/30 shadow-[0_0_100px_rgba(234,179,8,0.2)] mb-12">
-                          <GarageIcon className="w-32 h-32 text-yellow-500 animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Box. Box. Box.
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-yellow-500 animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Fitting Soft Tyres for the final stint
-                      </p>
-                  </div>
-              )}
-
-              {/* Version 3: Fast Lap / Strategy (Purple) */}
-              {transitionVariant === 3 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-purple-500/10 p-12 rounded-full border border-purple-500/30 shadow-[0_0_100px_rgba(168,85,247,0.2)] mb-12">
-                          <TrackIcon className="w-32 h-32 text-purple-500 animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Push. Push. P1 in sight...
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-purple-500 animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Overtake mode engaged. Time to hunt them down!
-                      </p>
-                  </div>
-              )}
-          </div>
-      )}
+      {isTransitioning && <LoginTransition variant={transitionVariant} />}
     </div>
     </GlassEngineProvider>
   );

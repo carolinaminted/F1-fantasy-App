@@ -305,7 +305,7 @@ who signs `local-verified`; a PASS is never a gate.
 - `App.tsx` (~1000 lines) — page state machine and most app wiring.
 - `routes.ts` — URL ↔ Page mapping. Six canonical surfaces plus aliases that resolve to the
   surface which absorbed them, and a separate redirect table for retired URLs.
-- `components/` — 33 top-level `.tsx` files plus 83 more across `admin/`, `league/`, `picks/`,
+- `components/` — 35 top-level `.tsx` files plus 83 more across `admin/`, `league/`, `picks/`,
   `profile/`, `showcase/`, `standings/`, `ui/`, and `icons/`. The largest top-level files are
   `SchedulePage`, `DatabaseManagerPage`, `LeaderboardPage`, `AuthScreen`, and `PicksForm`.
 - `services/` — `firebase` (SDK init: `auth`, `db`, `functions`, from root `firebaseConfig.ts`),

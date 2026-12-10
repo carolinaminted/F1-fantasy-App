@@ -401,7 +401,12 @@ steps.
 | Glow | `shadow-[0_0_30px_rgba(218,41,28,0.18)]`: rare, a single hero or winner tile |
 
 A few surfaces stay solid on purpose and say so with a `glass:solid` note on the line: the canvas
-itself, the login transition, and the `RedFlagScreen` and `EasterEgg` stages.
+itself, and the `RedFlagScreen` and `EasterEgg` stages.
+
+The way in is glass too. `AppSkeleton` copies the shell's boxes (rail, floating header, tiles, tab
+bar) so nothing moves when the app replaces it. `LoginTransition`, the 2.2-second cover a fresh
+sign-in plays, mounts its own `LightField` and puts its content on one `glass` card; its three
+variants take their colour from the GP, Sprint and Fastest Lap category tokens.
 
 ### Textures
 

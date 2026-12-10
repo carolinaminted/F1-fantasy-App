@@ -1,51 +1,68 @@
 
 import React from 'react';
+import { TILE_BASE } from './ui/tokens.ts';
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div className={`animate-pulse bg-pure-white/5 rounded ${className}`} />
 );
 
+/** A pulsing bar inside a glass tile. Stronger than Skeleton: it sits on a tint, not the canvas. */
+const Bar: React.FC<{ className?: string }> = ({ className }) => (
+  <div className={`animate-pulse rounded-full bg-pure-white/10 ${className}`} />
+);
+
+/**
+ * The app shell before there is anything to put in it. Each box copies the real one (SideNav,
+ * the floating header, TabBar, a Tile), so the shell does not move when the app replaces it.
+ */
 export const AppSkeleton: React.FC = () => (
-  <div className="min-h-screen flex flex-col md:flex-row text-ghost-white">
-    {/* Sidebar Skeleton (Desktop) */}
-    <div className="hidden md:flex flex-col w-64 p-4 border-r border-accent-gray gap-6 h-screen">
-       <div className="flex items-center gap-3 mb-4">
-          <Skeleton className="w-12 h-12 rounded-full" />
-          <Skeleton className="h-6 w-32" />
+  <div className="fixed inset-0 flex flex-col md:flex-row overflow-hidden text-ghost-white">
+    <div className="hidden md:flex flex-col gap-3 w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)]">
+       <div className="flex items-center gap-3 p-2 mb-4">
+          <Bar className="w-10 h-10 shrink-0" />
+          <Bar className="h-6 w-32" />
        </div>
-       {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
-       <div className="mt-auto pt-4 border-t border-accent-gray/50">
-          <Skeleton className="h-6 w-24" />
+       {[...Array(6)].map((_, i) => <Bar key={i} className="h-12 w-full" />)}
+       <div className="mt-auto p-2">
+          <Bar className="h-6 w-24" />
        </div>
     </div>
-    
-    <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Header Skeleton (Mobile) */}
-        <div className="md:hidden p-4 border-b border-accent-gray flex justify-between items-center">
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-6 w-16" />
+
+    <div className="relative flex-1 flex flex-col h-full overflow-hidden">
+        <div className="absolute inset-x-3 top-[calc(0.5rem+env(safe-area-inset-top))] z-50 grid grid-cols-3 items-center rounded-full px-4 py-2 glass-chrome md:hidden">
+            <Bar className="h-10 w-10 justify-self-start" />
+            <Bar className="h-6 w-28 justify-self-center" />
+            <Bar className="h-5 w-14 justify-self-end" />
         </div>
 
-        <div className="flex-1 p-4 md:p-8 space-y-8 overflow-y-auto">
-            {/* Hero Skeleton */}
-            <Skeleton className="h-64 w-full rounded-2xl" />
-            
-            {/* Grid Content */}
+        <div className="flex-1 overflow-hidden p-4 md:p-8 pt-[calc(4.75rem+env(safe-area-inset-top))] space-y-6">
+            <div className={`${TILE_BASE} h-64 p-6 flex flex-col justify-end gap-3`}>
+                <Bar className="h-4 w-24" />
+                <Bar className="h-10 w-2/3" />
+                <Bar className="h-4 w-1/2" />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Skeleton className="h-48 w-full rounded-2xl" />
-                <Skeleton className="h-48 w-full rounded-2xl" />
+                {[...Array(2)].map((_, i) => (
+                    <div key={i} className={`${TILE_BASE} h-48 p-6 flex flex-col gap-3`}>
+                        <Bar className="h-4 w-28" />
+                        <Bar className="h-8 w-1/2" />
+                    </div>
+                ))}
             </div>
-            
-            {/* Grid Content Row 2 */}
+
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}
+                {[...Array(4)].map((_, i) => (
+                    <div key={i} className={`${TILE_BASE} h-32 p-4 flex flex-col gap-3`}>
+                        <Bar className="h-3 w-16" />
+                        <Bar className="h-8 w-20" />
+                    </div>
+                ))}
             </div>
         </div>
 
-        {/* Bottom Nav Skeleton (Mobile) */}
-        <div className="md:hidden h-20 glass-chrome grid grid-cols-4 gap-4 p-4 pb-safe">
-            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-8 mx-auto rounded-full" />)}
+        <div className="absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 grid h-16 grid-cols-5 items-center gap-1 rounded-full p-1.5 glass-chrome md:hidden">
+            {[...Array(5)].map((_, i) => <Bar key={i} className="h-8 w-8 mx-auto" />)}
         </div>
     </div>
   </div>
