@@ -90,6 +90,8 @@ export const YOU_OUTLINE = '#DA291C';
  * A row in a standings list. Lifted rows (P1–P3 and yours) are their own glass-dense element; their
  * accents are inline because a class loses to the material's border and box-shadow shorthands.
  * The shadow restates glass-dense's own, with the medal ring and glow in place of --g-lift.
+ * The outline stays 1px, glass-dense's own border width: every row in the list, plain rows included
+ * (they carry a 1px transparent border), has the same box, so the figures column lines up.
  */
 export const standingsRow = (place: number, isYou: boolean): { lit: boolean; style?: CSSProperties } => {
   const podium = place >= 1 && place <= 3;
@@ -101,7 +103,7 @@ export const standingsRow = (place: number, isYou: boolean): { lit: boolean; sty
   }
   if (isYou) {
     style.borderColor = YOU_OUTLINE;
-    style.borderWidth = 1.5;
+    style.borderWidth = 1;
   }
   return { lit: true, style };
 };

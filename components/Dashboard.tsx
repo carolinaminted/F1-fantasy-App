@@ -6,9 +6,8 @@ import {
 } from '../types.ts';
 import {
   Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell, GlassButton,
-  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT,
+  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT, standingsRow,
 } from './ui/index.ts';
-import { standingsRow } from './ui/tokens.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
@@ -102,6 +101,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const leagueUsers = leaderboardCache?.users ?? [];
   const topSix = useMemo(() => leagueUsers.slice(0, 6), [leaderboardCache]);
+  const topSixRows = topSix.map((u, i) => standingsRow(i + 1, u.id === user?.id));
 
   const topFinishers = useMemo(() => {
     if (!lastScored) return [];
@@ -270,12 +270,13 @@ const Dashboard: React.FC<DashboardProps> = ({
             <Tile padding="sm">
               <div className="flex flex-col gap-1">
                 {topSix.map((u, i) => {
-                  const { lit, style } = standingsRow(i + 1, u.id === user?.id);
-                  const nextLit = i + 1 < topSix.length && standingsRow(i + 2, topSix[i + 1].id === user?.id).lit;
+                  const { lit, style } = topSixRows[i];
+                  const hairline = !lit && topSixRows[i + 1] !== undefined && !topSixRows[i + 1].lit;
                   return (
                     <div key={u.id} style={style}
                       className={`flex items-center gap-3 px-2 py-2.5 ${
-                        lit ? 'rounded-xl glass-dense' : i + 1 < topSix.length && !nextLit ? 'border-b border-pure-white/10' : ''
+                        lit ? 'rounded-xl glass-dense'
+                          : hairline ? 'border border-transparent border-b-pure-white/10' : 'border border-transparent'
                       }`}>
                       <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[i + 1] ?? 'text-highlight-silver'}`}>
                         {i + 1}

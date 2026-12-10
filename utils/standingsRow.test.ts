@@ -31,7 +31,7 @@ test('your row off the podium is lit with the red outline only, so the material 
   const { lit, style } = standingsRow(5, true);
   assert.equal(lit, true);
   assert.equal(style?.borderColor, YOU_OUTLINE);
-  assert.equal(style?.borderWidth, 1.5);
+  assert.equal(style?.borderWidth, 1);
   assert.equal('boxShadow' in (style ?? {}), false);
 });
 
@@ -39,7 +39,7 @@ test('your row on the podium keeps its medal glow and gains the outline', () => 
   const { lit, style } = standingsRow(1, true);
   assert.equal(lit, true);
   assert.equal(style?.borderColor, YOU_OUTLINE);
-  assert.equal(style?.borderWidth, 1.5);
+  assert.equal(style?.borderWidth, 1);
   assert.match(style?.boxShadow as string, new RegExp(`0 0 0 1px ${withAlpha(MEDAL_GLOW[1], 0.55).replace(/[()]/g, '\\$&')}`));
 });
 
