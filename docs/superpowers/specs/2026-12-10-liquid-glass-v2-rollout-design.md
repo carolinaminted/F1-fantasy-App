@@ -67,12 +67,15 @@ own fixed fill and so look the same in Clear and Frosted:
 - Modals, sheets and drawers render inside their page (no portal), so they follow the page's
   scope. The one portal, in admin `ResultsForm.tsx`, sets the attribute on its portal root in the
   admin batch.
-- The header, side menu, tab bar and toast are outside every page and stay v1 until the promotion
+- The header, side menu, tab bar, toast and the three announcement banners App renders in the
+  shell (maintenance, results, general) are outside every page and stay v1 until the promotion
   batch. Until then they sit over the stronger light field, as they do beside Home today.
 - The rules already written against a mounted `[data-glass-v2]` (the stronger light field, and
   `body` / `#root` `min-height: 100dvh`) apply to every converted page with no change.
 - Converted pages use the existing v2 blocks, inks and contrast tests. No new colour values are
-  introduced by the rollout itself.
+  introduced by the rollout itself. One filter value is new: a material nested in another in dark
+  Clear uses `saturate(100%)`, because the parent's and the child's `saturate(150%)` compound to
+  about 3.8:1 for muted ink (4.78:1 without the second boost).
 - The three dead highlights are fixed in their own batches by moving each highlight onto its own
   glass layer instead of a `bg-*` class on the glass element.
 
