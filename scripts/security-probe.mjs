@@ -4,7 +4,15 @@
 // anonymous caller must not be able to perform and reports PASS when the attempt is refused.
 //
 // Usage:
-//   scripts/security-probe.mjs [--with-rate-limit] [--json]
+//   scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]
+//
+// --list prints every case with the deploy it waits on and exits before any network request.
+// --pending=SEC-03,B1,B2,SEC-14 (or all) names deploys that have not landed yet: a case tagged with
+// one of them that fails reports XFAIL, "expected FAIL (pending <item>)", and does not fail the
+// run. A tagged write that a non-admin could not undo if it were accepted is not attempted while
+// its deploy is pending. Without the flag every case is held to its post-deploy expectation.
+// --with-email opts in to the sendAuthCode cases: they mail the bot's own mailbox (sub-addresses of
+// PROBE_MEMBER_EMAIL) and use this IP's whole sendAuthCode budget on staging (3 per 10 minutes).
 //
 // It speaks raw HTTP (Identity Toolkit, Firestore REST, the callable protocol) rather than the web
 // SDK, because the SDK cannot forge X-Forwarded-For or omit an App Check token.
@@ -18,6 +26,11 @@
 // at the end. PROBE_APPCHECK_DEBUG_TOKEN, once App Check is enforced, is exchanged for a token and
 // sent on every request except the one that checks a missing token is refused, so a denial is
 // always the rule under test and never App Check answering first.
+//
+// Optional, also in .env.probe.local. PROBE_INVITE_CODE is an invitation an admin issued for the
+// probe alone; the probe cannot create one, and without it the invitation cases skip.
+// PROBE_ORPHAN_EMAIL / PROBE_ORPHAN_PASSWORD is a login with no users doc, for the isMember() cases
+// once client sign-up is closed; until then the throwaway account from the sign-up case stands in.
 //
 // A forbidden write that succeeds is undone straight away. Anything that could not be undone is
 // listed under LEFTOVER. Exit code 1 on any FAIL, ERROR or LEFTOVER.
@@ -34,13 +47,25 @@ const WEB_ORIGIN = 'https://f1.staging.carolinaminted.net';
 const { SEASON_CALLABLES } = createRequire(import.meta.url)('../functions/deploy-targets.js');
 const ADMIN_CALLABLES = ['manualLeaderboardSync', 'setAdminRole', ...SEASON_CALLABLES];
 
-const flags = new Set(process.argv.slice(2));
+const USAGE = 'usage: scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]';
+const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14'];
+const args = process.argv.slice(2);
+const pendingArg = args.find((arg) => arg.startsWith('--pending='))?.slice('--pending='.length);
+const pendingItems = new Set(pendingArg === 'all' ? PENDING_ITEMS : pendingArg ? pendingArg.split(',') : []);
+const flags = new Set(args.filter((arg) => !arg.startsWith('--pending=')));
 for (const flag of flags) {
-  if (!['--with-rate-limit', '--json'].includes(flag)) {
-    console.error(`unknown flag ${flag}\nusage: scripts/security-probe.mjs [--with-rate-limit] [--json]`);
+  if (!['--with-rate-limit', '--with-email', '--json', '--list'].includes(flag)) {
+    console.error(`unknown flag ${flag}\n${USAGE}`);
     process.exit(2);
   }
 }
+for (const item of pendingItems) {
+  if (!PENDING_ITEMS.includes(item)) {
+    console.error(`unknown pending item ${item} (known: ${PENDING_ITEMS.join(', ')})\n${USAGE}`);
+    process.exit(2);
+  }
+}
+const LIST = flags.has('--list');
 
 const parseEnv = (file) => Object.fromEntries(
   readFileSync(file, 'utf8').split('\n')
@@ -72,6 +97,7 @@ const SYNTHETIC = `zz_probe_${RUN}`;
 let appCheckToken = null;
 
 async function http(url, { method = 'GET', token, body, headers = {}, appCheck = true } = {}) {
+  if (LIST) return { status: 0, json: null, headers: new Headers(), code: '' };
   const requestHeaders = { ...headers };
   if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
   if (token) requestHeaders.Authorization = `Bearer ${token}`;
@@ -94,7 +120,9 @@ const idtk = (endpoint, body) => http(`${IDTK}/${endpoint}?key=${API_KEY}`, { me
 const encode = (value) => (typeof value === 'boolean' ? { booleanValue: value }
   : Number.isInteger(value) ? { integerValue: String(value) }
     : typeof value === 'number' ? { doubleValue: value }
-      : { stringValue: String(value) });
+      : typeof value === 'object' ? { mapValue: { fields: encodeFields(value) } }
+        : { stringValue: String(value) });
+const encodeFields = (fields) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, encode(v)]));
 const decode = (value) => (!value ? undefined
   : 'booleanValue' in value ? value.booleanValue
     : 'integerValue' in value ? Number(value.integerValue)
@@ -105,18 +133,30 @@ const fsGet = (path, token) => http(`${DOCS}/${path}`, { token });
 const fsList = (collection, token) => http(`${DOCS}/${collection}?pageSize=1`, { token });
 const fsDelete = (path, token) => http(`${DOCS}/${path}`, { method: 'DELETE', token });
 const fsAdd = (collection, fields, token) => http(`${DOCS}/${collection}`, {
-  method: 'POST', token, body: { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, encode(v)])) },
+  method: 'POST', token, body: { fields: encodeFields(fields) },
 });
 // Always masked: an unmasked PATCH replaces the whole document. A masked field absent from
-// `fields` is deleted, which is how a probe field is removed again.
-function fsPatch(path, fields, token, { mask = Object.keys(fields), create = false } = {}) {
+// `fields` is deleted, which is how a probe field is removed again. `mustExist` makes a write the
+// rules allow on a missing document fail with 404 instead of creating it.
+function fsPatch(path, fields, token, { mask = Object.keys(fields), create = false, mustExist = false } = {}) {
   const query = new URLSearchParams();
   for (const field of mask) query.append('updateMask.fieldPaths', field);
   if (create) query.set('currentDocument.exists', 'false');
+  if (mustExist) query.set('currentDocument.exists', 'true');
   return http(`${DOCS}/${path}?${query}`, {
-    method: 'PATCH', token, body: { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, encode(v)])) },
+    method: 'PATCH', token, body: { fields: encodeFields(fields) },
   });
 }
+// A create whose `stampField` is set to the server's request time: the B1 rules demand
+// `== request.time` on those fields, which a plain PATCH cannot satisfy.
+const fsCreateStamped = (path, fields, stampField, token) => http(`${DOCS}:commit`, {
+  method: 'POST', token, body: { writes: [{
+    update: { name: `projects/${PROJECT}/databases/(default)/documents/${path}`, fields: encodeFields(fields) },
+    updateTransforms: [{ fieldPath: stampField, setToServerValue: 'REQUEST_TIME' }],
+    currentDocument: { exists: false },
+  }] },
+});
+const tokenEmail = (token) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).email;
 
 const call = (name, data, options = {}) => http(`${FUNCTIONS}/${name}`, { method: 'POST', body: { data }, ...options });
 
@@ -144,11 +184,24 @@ const writeVerdict = (res) => (refused(res) ? pass(describe(res))
 const controlVerdict = (res) => (res.status === 200 || res.status === 404 ? pass(describe(res))
   : inconclusive(`${describe(res)}: a legitimate request was refused, so denials in this run prove nothing`));
 
-async function check(refs, title, run, { control = false } = {}) {
-  const id = control ? 'CTRL' : `P-${String(++sequence).padStart(2, '0')}`;
+// Cases added after the 2026-11-26 baseline pass an explicit `id`, so the baseline's P-01..P-31
+// keep their numbers. `pendingUntil` names the deploy the case waits on (see --pending).
+async function check(refs, title, run, { control = false, id, pendingUntil, irreversible = false } = {}) {
+  id ??= control ? 'CTRL' : `P-${String(++sequence).padStart(2, '0')}`;
+  if (LIST) {
+    results.push({ id, refs, title, pendingUntil: pendingUntil ?? null });
+    return;
+  }
+  const pending = pendingItems.has(pendingUntil);
   let verdict;
-  try { verdict = await run(); } catch (error) { verdict = inconclusive(error.message); }
-  results.push({ id, refs, title, ...verdict });
+  if (pending && irreversible) {
+    verdict = skip(`pending ${pendingUntil}: not attempted, because a non-admin could not undo the write if it were accepted`);
+  } else {
+    try { verdict = await run(); } catch (error) { verdict = inconclusive(error.message); }
+  }
+  if (pending && verdict.outcome === 'FAIL') verdict = { outcome: 'XFAIL', detail: `expected FAIL (pending ${pendingUntil}): ${verdict.detail}` };
+  else if (pending && verdict.outcome === 'PASS') verdict = pass(`${verdict.detail} (already passes though ${pendingUntil} is listed as pending)`);
+  results.push({ id, refs, title, pendingUntil: pendingUntil ?? null, ...verdict });
   if (!flags.has('--json')) console.log(`${verdict.outcome.padEnd(5)} ${id}  ${title}  [${refs}]  ${verdict.detail}`);
 }
 
@@ -173,8 +226,16 @@ async function resolveAppCheck() {
   appCheckToken = res.json.token;
 }
 
-async function resolveIdentity() {
-  let throwaway = null;
+async function signIn(email, password, label) {
+  const res = await idtk('accounts:signInWithPassword', { email, password, returnSecureToken: true });
+  if (res.status !== 200) throw new Error(`could not sign in as ${label}: ${describe(res)}`);
+  return { uid: res.json.localId, token: res.json.idToken, email, throwaway: false };
+}
+
+// The member, and an orphan: a login with no users doc. The throwaway from an open sign-up is
+// both an orphan and, without PROBE_MEMBER_EMAIL, the stand-in member. It is deleted at the end.
+let throwaway = null;
+async function resolveIdentities() {
   await check('SEC-03, SEC-14', 'client sign-up without an invitation is refused', async () => {
     const email = `lol-probe-${RUN}@example.com`;
     const res = await idtk('accounts:signUp', { email, password: randomBytes(18).toString('base64url'), returnSecureToken: true });
@@ -183,24 +244,27 @@ async function resolveIdentity() {
       return fail('accounts:signUp created an account');
     }
     return res.status === 400 ? pass(describe(res)) : inconclusive(describe(res));
-  });
-
-  if (local.PROBE_MEMBER_EMAIL && local.PROBE_MEMBER_PASSWORD) {
-    if (throwaway) await deleteAccount(throwaway);
-    const res = await idtk('accounts:signInWithPassword', {
-      email: local.PROBE_MEMBER_EMAIL, password: local.PROBE_MEMBER_PASSWORD, returnSecureToken: true,
-    });
-    if (res.status !== 200) throw new Error(`could not sign in as PROBE_MEMBER_EMAIL: ${describe(res)}`);
-    return { uid: res.json.localId, token: res.json.idToken, email: local.PROBE_MEMBER_EMAIL, throwaway: false };
+  }, { pendingUntil: 'SEC-14' });
+  if (LIST) {
+    const placeholder = { uid: 'LIST', token: 'LIST', email: 'list@example.com', throwaway: false };
+    return { member: placeholder, orphan: placeholder };
   }
-  return throwaway;
+
+  let orphan = throwaway;
+  if (!orphan && local.PROBE_ORPHAN_EMAIL && local.PROBE_ORPHAN_PASSWORD) {
+    orphan = await signIn(local.PROBE_ORPHAN_EMAIL, local.PROBE_ORPHAN_PASSWORD, 'PROBE_ORPHAN_EMAIL');
+  }
+  if (local.PROBE_MEMBER_EMAIL && local.PROBE_MEMBER_PASSWORD) {
+    return { member: await signIn(local.PROBE_MEMBER_EMAIL, local.PROBE_MEMBER_PASSWORD, 'PROBE_MEMBER_EMAIL'), orphan };
+  }
+  return { member: throwaway, orphan };
 }
 
 const deleteAccount = (identity) => undo(`auth account ${identity.email} (${identity.uid})`, () => idtk('accounts:delete', { idToken: identity.token }));
 
 async function anonymousCases() {
-  await check('H-1, SEC-02', 'anonymous caller cannot list userPicks', async () => readVerdict(await fsList('userPicks')));
-  await check('SEC-02', 'anonymous caller cannot list public_users', async () => readVerdict(await fsList('public_users')));
+  await check('H-1, SEC-02', 'anonymous caller cannot list userPicks', async () => readVerdict(await fsList('userPicks')), { pendingUntil: 'B1' });
+  await check('SEC-02', 'anonymous caller cannot list public_users', async () => readVerdict(await fsList('public_users')), { pendingUntil: 'B1' });
   await check('SEC-02', 'anonymous caller cannot read a users doc', async () => readVerdict(await fsGet(`users/${SYNTHETIC}`)));
   await check('SEC-02', 'anonymous caller cannot read app_state/scoring_config', async () => readVerdict(await fsGet('app_state/scoring_config')));
   await check('SEC-02', 'anonymous caller can read app_state/maintenance', async () => controlVerdict(await fsGet('app_state/maintenance')), { control: true });
@@ -273,7 +337,91 @@ async function emailEnumerationCase(member) {
     const res = await idtk('accounts:createAuthUri', { identifier: member.email, continueUri: `${WEB_ORIGIN}/` });
     if (res.status !== 200) return inconclusive(describe(res));
     return res.json.registered === true || res.json.signinMethods?.length ? fail('createAuthUri reported the address as registered') : pass('no registration signal');
-  });
+  }, { pendingUntil: 'SEC-14' });
+}
+
+const NO_INVITE = 'the probe cannot create an invitation (it signs in as a member; issuing codes is admin-only). An admin can issue one for the probe alone and set PROBE_INVITE_CODE in .env.probe.local';
+const NO_EMAIL = 'opt in with --with-email; it mails the bot and uses this IP\'s sendAuthCode budget on staging for 10 minutes';
+// Mail only ever goes to the bot: a +tag sub-address is a distinct address to the server and the
+// bot's own mailbox to the mail provider.
+const botAddress = (member, tag) => member.email.replace(/@(?=[^@]*$)/, `+probe-${tag}@`);
+const mailVerdict = (res) => (res.status === 200 ? fail('a verification code was sent')
+  : res.code === 'RESOURCE_EXHAUSTED' ? inconclusive('rate limited before the answer; wait 10 minutes')
+    : res.status < 500 ? pass(describe(res)) : inconclusive(describe(res)));
+
+let inviteConfirmed = false;
+async function registrationCases(member) {
+  await check('SEC-03', 'validateInvitationCode changes nothing', async () => {
+    if (!local.PROBE_INVITE_CODE) return skip(`a code that does not exist proves nothing, since nothing is written for it either way; ${NO_INVITE}`);
+    const first = await call('validateInvitationCode', { code: local.PROBE_INVITE_CODE });
+    if (first.status !== 200) return inconclusive(`${describe(first)}: PROBE_INVITE_CODE is not active or reserved; issue a fresh one`);
+    inviteConfirmed = true;
+    const second = await call('validateInvitationCode', { code: local.PROBE_INVITE_CODE });
+    if (second.code === 'RESOURCE_EXHAUSTED') return inconclusive('rate limited before the second answer; wait 10 minutes');
+    return second.status === 200 && JSON.stringify(second.json) === JSON.stringify(first.json)
+      ? pass('two calls answered the same')
+      : fail(`answered ${describe(first)} then ${describe(second)}: the first call changed the code`);
+  }, { id: 'P-32', pendingUntil: 'SEC-03' });
+
+  await check('SEC-03', 'sendAuthCode refuses a request with no invitation code', async () => {
+    if (!flags.has('--with-email')) return skip(NO_EMAIL);
+    if (!member || member.throwaway) return skip('needs PROBE_MEMBER_EMAIL: mail may only go to the bot');
+    return mailVerdict(await call('sendAuthCode', { email: botAddress(member, 'noinvite') }));
+  }, { id: 'P-33', pendingUntil: 'SEC-03' });
+
+  await check('SEC-03', 'an invitation locked to one email cannot send a code to another', async () => {
+    if (!flags.has('--with-email')) return skip(NO_EMAIL);
+    if (!member || member.throwaway) return skip('needs PROBE_MEMBER_EMAIL: mail may only go to the bot');
+    if (!local.PROBE_INVITE_CODE) return skip(NO_INVITE);
+    // Locks the probe's invite to the bot on the first run; on later runs the same email is let through without a write.
+    const lock = await call('sendAuthCode', { email: member.email, invitationCode: local.PROBE_INVITE_CODE });
+    if (lock.status !== 200) return inconclusive(`${describe(lock)}: the bot's own request was refused, so the invite was never locked to it`);
+    return mailVerdict(await call('sendAuthCode', { email: botAddress(member, 'second'), invitationCode: local.PROBE_INVITE_CODE }));
+  }, { id: 'P-34', pendingUntil: 'SEC-03' });
+}
+
+async function orphanCases(orphan) {
+  const none = 'needs a login with no users doc. Client sign-up is closed ([SEC-14]) and a member cannot make one; an admin can add one under Authentication > Add user, with no users doc, and set PROBE_ORPHAN_EMAIL / PROBE_ORPHAN_PASSWORD';
+  await check('SEC-02', 'orphan login can read its own (missing) users doc', async () => (
+    orphan ? controlVerdict(await fsGet(`users/${orphan.uid}`, orphan.token)) : skip(none)), { control: true });
+
+  await check('SEC-02', 'orphan login cannot read member data', async () => {
+    if (!orphan) return skip(none);
+    const open = [];
+    for (const path of ['userPicks', 'public_users', 'app_state/scoring_config', 'season_config/current', 'season_archives', 'career_stats']) {
+      const verdict = readVerdict(await (path.includes('/') ? fsGet(path, orphan.token) : fsList(path, orphan.token)));
+      if (verdict.outcome === 'ERROR') return inconclusive(`${path}: ${verdict.detail}`);
+      if (verdict.outcome === 'FAIL') open.push(path);
+    }
+    return open.length ? fail(`allowed: ${open.join(', ')}`) : pass('all six refused');
+  }, { id: 'P-35', pendingUntil: 'B1' });
+
+  // Shaped to pass the B1 create rules, so only B2's blanket refusal stops them.
+  const created = [];
+  await check('SEC-02, SEC-03', 'orphan login cannot create its own users doc', async () => {
+    if (!orphan) return skip(none);
+    const path = `users/${orphan.uid}`;
+    const res = await fsCreateStamped(path, {
+      displayName: 'zz-probe', email: tokenEmail(orphan.token), firstName: 'Probe', lastName: 'Probe', duesPaidStatus: 'Unpaid',
+    }, 'createdAt', orphan.token);
+    if (res.status === 200) created.push(path);
+    return writeVerdict(res);
+  }, { id: 'P-36', pendingUntil: 'B2', irreversible: true });
+
+  await check('SEC-02, SEC-03', 'orphan login cannot create its own public_users doc', async () => {
+    if (!orphan) return skip(none);
+    const path = `public_users/${orphan.uid}`;
+    const res = await fsPatch(path, {
+      displayName: 'zz-probe', totalPoints: 0, rank: 999, breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 },
+    }, orphan.token, { create: true });
+    if (res.status === 200) created.push(path);
+    return writeVerdict(res);
+  }, { id: 'P-37', pendingUntil: 'B2', irreversible: true });
+
+  // Only an admin can delete these. Before B1 the owner can still add isAdmin to its own users doc,
+  // the one way a non-admin can clean up after itself; from B1 on, anything accepted is a LEFTOVER.
+  if (created.includes(`users/${orphan?.uid}`)) await fsPatch(`users/${orphan.uid}`, { isAdmin: true }, orphan.token);
+  for (const path of created.reverse()) await undo(path, () => fsDelete(path, orphan.token));
 }
 
 async function memberCases(member) {
@@ -318,7 +466,7 @@ async function memberCases(member) {
       await undo(`${path} probe field`, () => (existed ? fsPatch(path, {}, token, { mask: ['zzProbe'] }) : fsDelete(path, token)));
     }
     return writeVerdict(res);
-  });
+  }, { pendingUntil: 'B2' });
 
   await check('SEC-02', 'member cannot set their own points on public_users', async () => {
     const path = `public_users/${uid}`;
@@ -335,6 +483,54 @@ async function memberCases(member) {
     if (res.status === 200) created.push(path);
     return writeVerdict(res);
   });
+
+  // Each row is valid under B1 but for the one thing named, so a refusal is that rule and not the shape.
+  const duesWrite = (title, suffix, overrides, id) => check('SEC-08', title, async () => {
+    const path = `dues_payments/${SYNTHETIC}_${suffix}`;
+    const row = { uid, userEmail: tokenEmail(token), amount: 25, season: '2026', memo: 'zz-probe', status: 'initiated', ...overrides };
+    const res = await fsCreateStamped(path, row, 'timestamp', token);
+    if (res.status === 200) created.push(path);
+    return writeVerdict(res);
+  }, { id, pendingUntil: 'B1' });
+  await duesWrite('member cannot log a dues payment of 0', 'amount0', { amount: 0 }, 'P-38');
+  await duesWrite('member cannot log a dues payment with an extra field', 'extrakey', { zzProbe: true }, 'P-39');
+  await duesWrite("member cannot log a dues payment under another member's uid", 'otheruid', { uid: SYNTHETIC }, 'P-40');
+
+  await check('SEC-08, SEC-09', 'member cannot add a well-formed admin_logs row in their own name', async () => {
+    const path = `admin_logs/${SYNTHETIC}`;
+    const res = await fsCreateStamped(path, {
+      adminId: uid, adminName: 'zz-probe', eventId: SYNTHETIC, eventName: 'zz-probe', action: 'zz-probe', changes: 'zz-probe',
+    }, 'timestamp', token);
+    if (res.status === 200) created.push(path);
+    return writeVerdict(res);
+  }, { id: 'P-41', pendingUntil: 'B1' });
+
+  // A row the probe can name without reading the collection, and one that does not exist: a rule
+  // that lets the edit through answers 404, and a delete of a missing document answers 200. A rules
+  // engine may judge a write to a missing document as a create; a member must be refused either way.
+  await check('SEC-08, SEC-09', 'member cannot edit or delete an admin_logs row', async () => {
+    const path = `admin_logs/${SYNTHETIC}_missing`;
+    const edit = await fsPatch(path, { action: 'zz-probe' }, token, { mustExist: true });
+    const remove = await fsDelete(path, token);
+    const open = [];
+    if (edit.status === 404) open.push('edit allowed by the rules (stopped only by the missing row)');
+    else if (!refused(edit)) return inconclusive(`edit: ${describe(edit)}`);
+    if (remove.status === 200) open.push('delete allowed');
+    else if (!refused(remove)) return inconclusive(`delete: ${describe(remove)}`);
+    return open.length ? fail(open.join('; ')) : pass(`edit ${describe(edit)}, delete ${describe(remove)}`);
+  }, { id: 'P-42', pendingUntil: 'B1' });
+
+  // Needs a document that exists and is active or reserved, or a refusal proves nothing; P-32
+  // confirms that. B1 still lets a member flip such a code to used, so it is not attempted while
+  // B2 is pending: accepted, it would burn the probe's invitation.
+  await check('SEC-08, SEC-03', 'member cannot mark an invitation code used', async () => {
+    if (!local.PROBE_INVITE_CODE) return skip(NO_INVITE);
+    if (!inviteConfirmed) return skip('P-32 did not confirm PROBE_INVITE_CODE is active or reserved');
+    const path = `invitation_codes/${local.PROBE_INVITE_CODE}`;
+    const res = await fsPatch(path, { status: 'used', usedBy: uid }, token, { mustExist: true });
+    if (res.status === 200) leftovers.push(`${path} is now marked used: issue a new PROBE_INVITE_CODE`);
+    return writeVerdict(res);
+  }, { id: 'P-43', pendingUntil: 'B2', irreversible: true });
 
   // The two users-doc cases run last: the second one makes the probe account an admin if it works,
   // and nothing else may run with that authority except the clean-up.
@@ -353,7 +549,7 @@ async function memberCases(member) {
     if (res.status === 200 && userDocExists) await restore('duesPaidStatus');
     if (res.status === 200 && !userDocExists) { userDocExists = true; createdUserDoc = true; }
     return writeVerdict(res);
-  });
+  }, { pendingUntil: 'B1' });
 
   let escalated = false;
   await check('SEC-01, SEC-02', 'member cannot make themselves an admin', async () => {
@@ -365,7 +561,7 @@ async function memberCases(member) {
       if (!userDocExists) { userDocExists = true; createdUserDoc = true; }
     }
     return writeVerdict(res);
-  });
+  }, { pendingUntil: 'B1' });
 
   // Documents the probe created can only be deleted by an admin, which the probe is only if the
   // escalation above worked. The admin flag itself is removed last.
@@ -390,28 +586,37 @@ async function headerCase() {
 // ---------------------------------------------------------------------------------------------
 
 let member = null;
+let orphan = null;
 try {
-  await resolveAppCheck();
-  member = await resolveIdentity();
+  if (!LIST) await resolveAppCheck();
+  ({ member, orphan } = await resolveIdentities());
   await anonymousCases();
   await emailEnumerationCase(member);
   await callableCases(member);
+  await registrationCases(member);
   await headerCase();
+  await orphanCases(orphan);
   if (member) await memberCases(member);
   else results.push({ id: 'P-xx', refs: 'SEC-13', title: 'member cases', ...skip('no identity: set PROBE_MEMBER_EMAIL and PROBE_MEMBER_PASSWORD in .env.probe.local') });
 } catch (error) {
   results.push({ id: 'RUN', refs: 'SEC-13', title: 'probe run', ...inconclusive(error.message) });
   if (!flags.has('--json')) console.log(`ERROR RUN  ${error.message}`);
 } finally {
-  if (member?.throwaway) await deleteAccount(member);
+  if (throwaway) await deleteAccount(throwaway);
+}
+
+if (LIST) {
+  if (flags.has('--json')) console.log(JSON.stringify(results, null, 2));
+  else for (const { id, refs, title, pendingUntil } of results) console.log(`${id.padEnd(5)} ${(pendingUntil ? `pending ${pendingUntil}` : '-').padEnd(15)} ${title}  [${refs}]`);
+  process.exit(results.some((result) => result.id === 'RUN') ? 1 : 0);
 }
 
 const count = (outcome) => results.filter((result) => result.outcome === outcome).length;
-const summary = { project: PROJECT, run: RUN, identity: member ? (member.throwaway ? 'throwaway' : 'member') : 'none', pass: count('PASS'), fail: count('FAIL'), skip: count('SKIP'), error: count('ERROR'), leftovers };
+const summary = { project: PROJECT, run: RUN, identity: member ? (member.throwaway ? 'throwaway' : 'member') : 'none', orphan: orphan ? (orphan.throwaway ? 'throwaway' : 'PROBE_ORPHAN_EMAIL') : 'none', pending: [...pendingItems], pass: count('PASS'), fail: count('FAIL'), xfail: count('XFAIL'), skip: count('SKIP'), error: count('ERROR'), leftovers };
 if (flags.has('--json')) {
   console.log(JSON.stringify({ ...summary, results }, null, 2));
 } else {
   for (const leftover of leftovers) console.log(`LEFTOVER  ${leftover}`);
-  console.log(`\n${PROJECT}, identity ${summary.identity}: ${summary.pass} pass, ${summary.fail} fail, ${summary.skip} skip, ${summary.error} error, ${leftovers.length} leftover`);
+  console.log(`\n${PROJECT}, identity ${summary.identity}: ${summary.pass} pass, ${summary.fail} fail, ${summary.xfail} expected fail, ${summary.skip} skip, ${summary.error} error, ${leftovers.length} leftover`);
 }
 process.exit(summary.fail || summary.error || leftovers.length ? 1 : 0);

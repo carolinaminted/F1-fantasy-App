@@ -16,8 +16,9 @@ readonly STAGING_BUILD_SA="projects/formula-fantasy-staging/serviceAccounts/3429
 readonly STAGING_FUNCTIONS_REGION="us-central1"
 # Every function this project deploys. Gen 2 functions are Cloud Run services underneath, and
 # that service is named with the function name lowercased — hence `run_service_name` below.
-readonly STAGING_FUNCTIONS=(archiveSeason backupLeague concludeSeason manualLeaderboardSync openSeason
-                            sendAuthCode sendPasswordResetLink setAdminRole startNewSeason
+readonly STAGING_FUNCTIONS=(archiveSeason backupLeague concludeSeason createInvitationCodes manualLeaderboardSync
+                            openSeason registerMember sendAuthCode sendPasswordResetLink setAdminRole startNewSeason
+                            submitPicks
                             updateLeaderboardOnCancellation updateLeaderboardOnResults
                             validateInvitationCode verifyAuthCode)
 # Only these two functions read email credentials. They are re-bound after every
@@ -126,6 +127,13 @@ echo "Running local validation..."
 
 npm run lint
 npm run build -- --mode staging
+
+# A stale hash fails nothing server-side: the browser just blocks the pre-paint theme
+# script. Check the source and the built index.html Vite will actually serve.
+echo
+echo "Checking the Content-Security-Policy script hash..."
+node scripts/csp-hash.mjs index.html dist/index.html \
+  || fail "nginx-security-headers.conf script-src does not match index.html's inline script (see above)"
 
 # The first attempt at a dedicated runtime identity configured a bare service account name. It
 # looked correct, passed every local check, and was not rejected until `firebase deploy` had

@@ -88,6 +88,11 @@ export interface RaceResults {
   [eventId: string]: EventResult;
 }
 
+/** app_state/pick_trends: league-wide pick counts per event with results, written by the server recalc. */
+export interface PickTrends {
+  events: { [eventId: string]: { teams: Record<string, number>; drivers: Record<string, number> } };
+}
+
 export interface PointsSystem {
   grandPrixFinish: number[];
   sprintFinish: number[];
@@ -129,6 +134,7 @@ export interface InvitationCode {
     usedByEmail?: string;
     reservedAt?: any; // Timestamp
     reservedFor?: string; // Admin manual reservation note
+    reservedEmail?: string; // Set when a sign-up asks for a verification code; the invite is locked to it
 }
 
 export interface AdminLogEntry {

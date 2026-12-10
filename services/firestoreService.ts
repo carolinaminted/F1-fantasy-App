@@ -1,13 +1,12 @@
 
 import { db, auth } from './firebase.ts';
-import { doc, getDoc, setDoc, collection, getDocs, updateDoc, query, orderBy, addDoc, Timestamp, runTransaction, deleteDoc, writeBatch, serverTimestamp, where, limit, startAfter, QueryDocumentSnapshot, DocumentData, deleteField, onSnapshot, arrayUnion, getCountFromServer } from '@firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, updateDoc, query, orderBy, addDoc, Timestamp, deleteDoc, writeBatch, serverTimestamp, where, limit, startAfter, QueryDocumentSnapshot, DocumentData, deleteField, onSnapshot, arrayUnion, getCountFromServer } from '@firebase/firestore';
 import type { SeasonOps } from './seasonOps.ts';
-import { PickSelection, User, RaceResults, ScoringSettingsDoc, Driver, Constructor, EventSchedule, InvitationCode, AdminLogEntry, LeagueConfig, MaintenanceState, ResultsAnnouncementState, GeneralAnnouncementState, CancelledEventsState } from '../types.ts';
-import { User as FirebaseUser } from '@firebase/auth';
+import { PickSelection, User, RaceResults, ScoringSettingsDoc, Driver, Constructor, EventSchedule, InvitationCode, AdminLogEntry, LeagueConfig, MaintenanceState, ResultsAnnouncementState, GeneralAnnouncementState, CancelledEventsState, PickTrends } from '../types.ts';
 import { LEAGUE_DUES_AMOUNT } from '../constants.ts';
 import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderboardSync } from './apiService.ts';
 import { getCallable } from './callableService.ts';
-import { parsePodium, type PodiumEntry } from './seasonConfig.ts';
+import { parsePodium, parseP22Award, type PodiumEntry, type P22AwardEntry } from './seasonConfig.ts';
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -37,6 +36,8 @@ export interface SeasonArchiveSummary {
     seasonId: string;
     label: string;
     finalPodium: PodiumEntry[];
+    /** `null` when the archive predates the field; derive it from the standings with `deriveP22Award`. */
+    p22Award: P22AwardEntry[] | null;
 }
 
 /** Every archived season, newest first. Archives are read-only to every client. */
@@ -47,6 +48,7 @@ export const getSeasonArchives = async (): Promise<SeasonArchiveSummary[]> => {
             seasonId: d.id,
             label: typeof d.data().label === 'string' ? d.data().label : d.id,
             finalPodium: parsePodium(d.data().finalPodium),
+            p22Award: d.data().p22Award === undefined ? null : parseP22Award(d.data().p22Award),
         }))
         .sort((a, b) => b.seasonId.localeCompare(a.seasonId));
 };
@@ -108,63 +110,15 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
     return null;
 };
 
-export const createUserProfileDocument = async (user: FirebaseUser, additionalData: any = {}) => {
-    if (!user) return;
-
-    // Destructure invitationCode OUT so it doesn't get spread into the user document
-    const { invitationCode, ...profileData } = additionalData;
-
-    await runTransaction(db, async (transaction) => {
-        const userRef = doc(db, 'users', user.uid);
-        const publicRef = doc(db, 'public_users', user.uid);
-
-        // Check if user already exists (idempotency guard)
-        const existingUser = await transaction.get(userRef);
-        if (existingUser.exists()) {
-            console.warn(`User document already exists for ${user.uid}, skipping creation.`);
-            return;
-        }
-
-        // ATOMIC WRITE 1: Create private user profile
-        transaction.set(userRef, {
-            displayName: profileData.displayName || user.displayName || 'New Team',
-            email: user.email,
-            firstName: profileData.firstName || '',
-            lastName: profileData.lastName || '',
-            duesPaidStatus: 'Unpaid',
-            createdAt: serverTimestamp(),
-        });
-
-        // ATOMIC WRITE 2: Create public profile for leaderboard
-        transaction.set(publicRef, {
-            displayName: profileData.displayName || user.displayName || 'New Team',
-            totalPoints: 0,
-            rank: 999,
-            breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 }
-        });
-
-        // ATOMIC WRITE 3: Mark invitation code as used
-        if (invitationCode) {
-            const inviteRef = doc(db, 'invitation_codes', invitationCode);
-            transaction.update(inviteRef, {
-                status: 'used',
-                usedBy: user.uid,
-                usedByEmail: user.email,
-                usedAt: serverTimestamp()
-            });
-        }
-    });
-};
-
 export const updateUserProfile = async (uid: string, data: Partial<User>) => {
-    const userRef = doc(db, 'users', uid);
-    await updateDoc(userRef, data);
-    
-    // Sync display name to public profile if changed
+    // One batch so users and public_users can't disagree on the display name
+    // when the second write is rejected (e.g. public_users caps names at 20 chars).
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', uid), data);
     if (data.displayName) {
-        const publicRef = doc(db, 'public_users', uid);
-        await updateDoc(publicRef, { displayName: data.displayName });
+        batch.update(doc(db, 'public_users', uid), { displayName: data.displayName });
     }
+    await batch.commit();
 };
 
 export const purgeUserData = async (uid: string) => {
@@ -228,14 +182,11 @@ export const saveUserPicks = async (uid: string, eventId: string, picks: PickSel
     }, { merge: true });
 };
 
-export const fetchAllUserPicks = async (): Promise<{ [uid: string]: { [eid: string]: PickSelection } }> => {
-    const colRef = collection(db, 'userPicks');
-    const snap = await getDocs(colRef);
-    const all: { [uid: string]: { [eid: string]: PickSelection } } = {};
-    snap.forEach(d => {
-        all[d.id] = d.data() as any;
-    });
-    return all;
+/** Empty until the server's first recalc after results are saved. */
+export const getPickTrends = async (): Promise<PickTrends> => {
+    const snap = await getDoc(doc(db, 'app_state', 'pick_trends'));
+    const events = snap.exists() ? snap.data().events : null;
+    return { events: events && typeof events === 'object' ? events : {} };
 };
 
 export const saveFormLocks = async (locks: { [eventId: string]: boolean }) => {
@@ -285,6 +236,11 @@ export const getEventSchedules = async (): Promise<{ [eventId: string]: EventSch
 export const saveEventSchedule = async (eventId: string, schedule: EventSchedule) => {
     const ref = doc(db, 'app_state', 'event_schedules');
     await setDoc(ref, { [eventId]: schedule }, { merge: true });
+};
+
+export const replaceEventSchedules = async (schedules: Record<string, EventSchedule>) => {
+    const ref = doc(db, 'app_state', 'event_schedules');
+    await setDoc(ref, schedules);
 };
 
 export const getAllUsers = async (pageSize = 50, lastDoc: any = null) => {
@@ -389,31 +345,10 @@ export const getInvitationCodes = async (): Promise<InvitationCode[]> => {
     } as InvitationCode));
 };
 
-export const createInvitationCode = async (createdByUid: string) => {
-    const code = 'LOL-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    const ref = doc(db, 'invitation_codes', code);
-    await setDoc(ref, {
-        code,
-        status: 'active',
-        createdAt: serverTimestamp(),
-        createdBy: createdByUid
-    });
-    return code;
-};
-
-export const createBulkInvitationCodes = async (createdByUid: string, count: number) => {
-    const batch = writeBatch(db);
-    for (let i = 0; i < count; i++) {
-        const code = 'LOL-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-        const ref = doc(db, 'invitation_codes', code);
-        batch.set(ref, {
-            code,
-            status: 'active',
-            createdAt: serverTimestamp(),
-            createdBy: createdByUid
-        });
-    }
-    await batch.commit();
+export const createInvitationCodes = async (count: number): Promise<string[]> => {
+    const create = getCallable<{ count: number }, { codes: string[] }>('createInvitationCodes');
+    const result = await create({ count });
+    return result.data.codes;
 };
 
 export const deleteInvitationCode = async (code: string) => {

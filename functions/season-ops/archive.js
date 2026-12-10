@@ -69,7 +69,10 @@ const archiveSeason = async (db, { seasonId, notes = '', FieldValue }) => {
   const archives = [];
   for (const { id } of (await db.collection('season_archives').get()).docs) {
     const standings = Object.entries(await readCollection(db, `season_archives/${id}/standings`))
-      .map(([uid, d]) => ({ uid, finalRank: d.finalRank, totalPoints: Number(d.totalPoints) || 0 }));
+      .map(([uid, d]) => ({
+        uid, displayName: d.displayName || uid, finalRank: d.finalRank, totalPoints: Number(d.totalPoints) || 0,
+        p22: Number(d.breakdown?.p22) || 0,
+      }));
     archives.push({ seasonId: id, standings });
   }
   const careerWriter = db.bulkWriter();

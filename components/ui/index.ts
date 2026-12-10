@@ -17,6 +17,6 @@ export { Banner } from './Banner.tsx';
 export { ThemeToggle } from './ThemeToggle.tsx';
 export { ThemeSwitch } from './ThemeSwitch.tsx';
 export {
-  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_INTERACTIVE, NUMERIC,
+  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,
   teamColor, withAlpha, alphaOf, type Category, type Tone,
 } from './tokens.ts';
