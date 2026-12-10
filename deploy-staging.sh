@@ -127,6 +127,13 @@ echo "Running local validation..."
 npm run lint
 npm run build -- --mode staging
 
+# A stale hash fails nothing server-side: the browser just blocks the pre-paint theme
+# script. Check the source and the built index.html Vite will actually serve.
+echo
+echo "Checking the Content-Security-Policy script hash..."
+node scripts/csp-hash.mjs index.html dist/index.html \
+  || fail "nginx-security-headers.conf script-src does not match index.html's inline script (see above)"
+
 # The first attempt at a dedicated runtime identity configured a bare service account name. It
 # looked correct, passed every local check, and was not rejected until `firebase deploy` had
 # already uploaded source and started updating functions — a live deploy spent to learn about a
