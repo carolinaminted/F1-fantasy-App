@@ -77,7 +77,7 @@ export const ConstructorPodium: React.FC<{ data: { label: string; value: number;
             {rest.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-pure-white/10">
                     {rest.map((team, idx) => (
-                        <div key={idx} className="flex items-center gap-4 p-3 bg-carbon-black/40 rounded-lg border border-pure-white/5 hover:border-pure-white/20 transition-colors">
+                        <div key={idx} className="flex items-center gap-4 p-3 bg-pure-white/5 rounded-lg border border-pure-white/5 hover:border-pure-white/20 transition-colors">
                             <div className="w-8 text-center font-mono text-highlight-silver font-bold text-sm bg-pure-white/5 rounded py-1">{idx + 4}</div>
                             <div className="w-1.5 h-8 rounded-full" style={{ backgroundColor: team.color, boxShadow: `0 0 8px ${team.color}60` }}></div>
                             <div className="flex-1 font-bold text-sm text-pure-white">{team.label}</div>

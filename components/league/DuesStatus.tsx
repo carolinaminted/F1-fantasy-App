@@ -130,7 +130,7 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
               <button
                 onClick={handleCopy}
                 aria-label="Copy memo"
-                className="absolute right-2 top-2 rounded-md bg-carbon-black/80 p-2 text-ghost-white transition-colors hover:bg-pure-white/10"
+                className="absolute right-2 top-2 rounded-full glass-pill glass-interactive p-2 text-ghost-white"
               >
                 {copyState
                   ? <span className="text-[10px] font-bold whitespace-nowrap">{copyState}</span>

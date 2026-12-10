@@ -122,10 +122,10 @@ const RefreshControl: React.FC<{
                 onClick={onClick}
                 disabled={isRefreshing || cooldown > 0}
                 className={`
-                    flex items-center justify-center gap-2 p-2 rounded-lg transition-all duration-200 border min-w-[100px]
+                    flex items-center justify-center gap-2 p-2 glass-pill rounded-full transition-all duration-200 min-w-[100px]
                     ${(isRefreshing || cooldown > 0)
-                        ? 'bg-carbon-black border-accent-gray text-highlight-silver/50 cursor-not-allowed'
-                        : 'bg-carbon-black border-accent-gray text-highlight-silver hover:text-pure-white hover:border-primary-red hover:shadow-[0_0_10px_rgba(218,41,28,0.2)]'
+                        ? 'text-highlight-silver/50 cursor-not-allowed'
+                        : 'glass-interactive text-highlight-silver hover:text-pure-white hover:border-primary-red'
                     }
                 `}
                 title={cooldown > 0 ? (isLocked ? "Daily Limit Reached" : "Cooling Down") : `${remainingDaily} refreshes remaining today`}
@@ -166,7 +166,7 @@ const StandingsView: React.FC<{
     
     return (
         <div className="flex flex-col md:h-full animate-fade-in pb-safe overflow-hidden">
-            <div className="flex flex-col md:h-full bg-carbon-fiber border border-pure-white/10 rounded-xl overflow-hidden shadow-2xl">
+            <div className="flex flex-col md:h-full glass-dense rounded-3xl overflow-hidden">
                 <div className="md:flex-1 md:overflow-y-auto custom-scrollbar p-4 md:min-h-0 pb-24 md:pb-4">
                     <RaceChart users={users} currentUser={currentUser} hasMore={hasMore} onFetchMore={onFetchMore} isPaging={isPaging} onSelectUser={onSelectUser} />
                 </div>
@@ -505,7 +505,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
   const rulesAction = (
       <button
           onClick={() => setParam('rules', '1')}
-          className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors bg-carbon-black/50 px-4 py-2 rounded-lg border border-pure-white/10 hover:border-pure-white/30"
+          className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors glass-pill glass-interactive px-4 py-2 rounded-full"
       >
           <TrophyIcon className="w-4 h-4" />
           <span className="text-sm font-bold">Scoring rules</span>
@@ -580,10 +580,10 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
           {/* User Profile Modal */}
           {selectedUserProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
-                <div className="bg-carbon-black border border-pure-white/10 rounded-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
+                <div className="glass-raised rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative" onClick={e => e.stopPropagation()}>
                     {/* Header - Centered with Red Icon */}
-                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10 bg-carbon-fiber">
+                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10 bg-pure-white/5">
                         <div className="flex items-center gap-3">
                             <div className="bg-primary-red/20 p-2 rounded-full border border-primary-red/50 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
                                 <F1CarIcon className="w-5 h-5 text-primary-red" />
@@ -601,7 +601,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     </div>
                     
                     {/* Content */}
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 bg-carbon-black/50">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6">
                         {isLoadingPicks ? (
                             <ProfileSkeleton />
                         ) : (

@@ -87,7 +87,7 @@ const BattlePanel: React.FC<{
       : <>Thinnest cover: <strong className={focusTheme.text}>{focusTheme.label}</strong> ({signed(focus.delta)}).</>;
 
   return (
-    <div className="rounded-lg border border-pure-white/10 bg-carbon-black/50 p-3">
+    <div className="glass rounded-3xl p-3">
       <div className="flex items-center justify-between gap-2">
         <span className={`text-[10px] font-black uppercase tracking-widest ${attack ? 'text-primary-red' : 'text-green-400'}`}>
           {attack ? 'Attack' : 'Defend'}

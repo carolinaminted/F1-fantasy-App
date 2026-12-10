@@ -50,7 +50,7 @@ const PointChip: React.FC<{
 }> = ({ icon: Icon, label, points, category, onClick }) => (
   <button
     onClick={onClick}
-    className="flex w-28 flex-col items-center justify-center rounded-lg border border-pure-white/5 bg-carbon-black/50 p-2 transition-colors hover:border-pure-white/20 hover:bg-carbon-black"
+    className="flex w-28 flex-col items-center justify-center rounded-lg border border-pure-white/5 bg-pure-white/5 p-2 transition-colors hover:border-pure-white/20 hover:bg-pure-white/10"
   >
     <Icon className={`mb-1 h-5 w-5 ${CATEGORY_THEME[category].text}`} />
     <span className="text-[10px] uppercase tracking-wider text-highlight-silver">{label}</span>
@@ -173,7 +173,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               </button>
 
               {isExpanded && (
-                <div className="border-t border-pure-white/10 bg-carbon-black/40 p-4 text-sm">
+                <div className="border-t border-pure-white/10 bg-pure-white/5 p-4 text-sm">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                       <h4 className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-highlight-silver">Teams</h4>

@@ -325,14 +325,14 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           {usageEvents.length > 0 ? (
             <ul className="space-y-2">
               {usageEvents.map(e => (
-                <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-carbon-black/50 p-3">
+                <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-pure-white/5 p-3">
                   <span className="font-semibold text-ghost-white">R{e.round}: {e.name}</span>
                   <span className="text-xs text-highlight-silver">{e.country}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="rounded border border-dashed border-pure-white/15 bg-carbon-black/30 p-4 text-center">
+            <div className="rounded border border-dashed border-pure-white/15 p-4 text-center">
               <p className="text-highlight-silver">No selections made yet.</p>
             </div>
           )}
@@ -345,7 +345,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               </p>
               <ul className="space-y-2 opacity-60">
                 {otherClassEvents.map(e => (
-                  <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-carbon-black/50 p-3">
+                  <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-pure-white/5 p-3">
                     <span className="font-semibold text-ghost-white">R{e.round}: {e.name}</span>
                     <span className="text-xs text-highlight-silver">{e.country}</span>
                   </li>

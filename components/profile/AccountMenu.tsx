@@ -65,14 +65,14 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ user, onEditProfile })
     <div className="relative" ref={ref}>
       <button
         onClick={() => setIsOpen(prev => !prev)}
-        className="flex items-center gap-2 rounded-xl border border-pure-white/20 bg-carbon-black/80 px-4 py-2 text-xs font-bold text-pure-white shadow-lg backdrop-blur-md transition-all hover:border-primary-red/50 active:scale-95 md:text-sm"
+        className="flex items-center gap-2 glass-pill glass-interactive rounded-full px-4 py-2 text-xs font-bold text-pure-white transition-all hover:border-primary-red/50 active:scale-95 md:text-sm"
       >
         <span>Manage Account</span>
         <ChevronDownIcon className={`w-4 h-4 text-highlight-silver transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-pure-white/20 bg-carbon-fiber py-1.5 shadow-2xl backdrop-blur-md animate-fade-in-down">
+        <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden glass-raised rounded-3xl py-1.5 animate-fade-in-down">
           <button
             onClick={() => { onEditProfile(); setIsOpen(false); }}
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-pure-white transition-colors hover:bg-pure-white/10"

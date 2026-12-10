@@ -106,7 +106,8 @@ export const SeasonPodium: React.FC<{
               ))}
             </div>
             <div ref={stepRef ? (el) => stepRef(place, el) : undefined}
-              className={`flex w-full ${height} items-start justify-center rounded-t-lg border border-b-0 bg-accent-gray/50 pt-2 ${place === 1 ? 'border-medal-gold/40' : 'border-pure-white/10'}`}>
+              className={`flex w-full ${height} items-start justify-center glass rounded-t-2xl pt-2`}
+              style={{ borderBottomWidth: 0, borderColor: place === 1 ? 'color-mix(in srgb, var(--color-medal-gold) 40%, transparent)' : undefined }}>
               <span className={`text-xl md:text-2xl font-black italic ${MEDAL_TEXT[place]} ${NUMERIC}`}>P{place}</span>
             </div>
           </div>
@@ -119,9 +120,10 @@ export const SeasonPodium: React.FC<{
 
 /** The P22 Award, a mock trophy for picking the last-place finisher most often. Parody, so no glow and no motion. */
 export const P22AwardCard: React.FC<{ holders: P22AwardEntry[]; label: string; className?: string }> = ({ holders, label, className = '' }) => (
-  <div className={`w-full max-w-lg rounded-xl border border-dashed border-pure-white/20 bg-carbon-black/40 p-4 text-left ${className}`}>
+  <div className={`w-full max-w-lg glass rounded-3xl p-4 text-left ${className}`}
+    style={{ borderStyle: 'dashed', borderColor: 'color-mix(in srgb, var(--color-pure-white) 20%, transparent)' }}>
     <div className="flex items-start gap-3">
-      <div className="-rotate-12 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-pure-white/15 bg-accent-gray/60" aria-hidden="true">
+      <div className="-rotate-12 flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-pill" aria-hidden="true">
         <TrashIcon className="h-5 w-5 text-highlight-silver" />
       </div>
       <div className="min-w-0 flex-1">

@@ -170,7 +170,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
             </div>
 
             {viewMode === 'full' && events.length > 0 && (
-                <div className="flex items-center gap-2.5 sm:gap-3 bg-carbon-black/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-pure-white/10 shadow-xl animate-fade-in origin-top flex-wrap justify-center">
+                <div className="flex items-center gap-2.5 sm:gap-3 glass-pill px-3 py-1.5 rounded-full animate-fade-in origin-top flex-wrap justify-center">
                     <div className="flex items-center gap-1.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_5px_var(--color-status-done)]"></div>
                         <span className="text-[9px] font-bold text-highlight-silver uppercase tracking-wider">Complete</span>
@@ -195,7 +195,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
     const hubAction = (
         <button 
             onClick={() => setActivePage('league-hub')}
-            className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors bg-carbon-black/50 px-4 py-2 rounded-lg border border-pure-white/10 hover:border-pure-white/30"
+            className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors glass-pill glass-interactive px-4 py-2 rounded-full"
         >
             <BackIcon className="w-4 h-4" /> 
             <span className="text-sm font-bold">League Hub</span>
@@ -310,7 +310,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                                     />
                                 </div>
                             ) : (
-                                <div className="bg-carbon-fiber rounded-2xl p-8 border border-pure-white/5 text-center mb-6 opacity-60">
+                                <div className="glass rounded-3xl p-8 text-center mb-6 opacity-60">
                                     <p className="text-highlight-silver italic">The {seasonLabel} has concluded.</p>
                                 </div>
                             )}
@@ -428,7 +428,10 @@ const NextRaceHero: React.FC<{
 }> = ({ event, schedule, isCancelled, hasResults, onOpenModal }) => {
     const raceRaw = schedule?.race || event.lockAtUtc;
     return (
-        <div className={`relative overflow-hidden rounded-2xl bg-carbon-fiber border ${isCancelled ? 'border-red-500/40 shadow-[0_0_20px_rgba(239,68,68,0.2)] opacity-80' : 'border-primary-red/60 shadow-[0_0_25px_rgba(218,41,28,0.25)]'} shadow-2xl transition-all`}>
+        <div className={`relative overflow-hidden glass rounded-3xl transition-all ${isCancelled ? 'opacity-80' : ''}`}
+            style={isCancelled
+                ? { borderColor: 'rgba(239, 68, 68, 0.4)', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 20px rgba(239, 68, 68, 0.2)' }
+                : { borderColor: 'rgba(218, 41, 28, 0.6)', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 25px rgba(218, 41, 28, 0.25)' }}>
             {isCancelled && (
                 <div className="absolute top-4 right-4 bg-red-600 text-on-primary px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider z-20 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                     Cancelled
@@ -438,7 +441,7 @@ const NextRaceHero: React.FC<{
             <div className="relative z-10 p-5 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8">
                 <div className="flex-1">
                     <div className="flex items-center gap-2 mb-4 flex-wrap">
-                        <span className="bg-carbon-black/60 border border-pure-white/10 text-highlight-silver text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                        <span className="glass-pill text-highlight-silver text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                             Round {event.round}
                         </span>
                         <div className="inline-flex items-center gap-1.5 bg-primary-red/20 border border-primary-red/60 text-red-300 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_12px_rgba(218,41,28,0.3)]">
@@ -471,7 +474,7 @@ const NextRaceHero: React.FC<{
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="bg-carbon-black/60 p-4 rounded-xl border border-primary-red/30 shadow-lg">
+                        <div className="glass p-4 rounded-3xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
                             <p className="text-xs text-red-400 font-black uppercase tracking-widest mb-1">Lights Out</p>
                             <p className="text-xl md:text-2xl font-bold text-pure-white">
                                 {formatSessionDate(raceRaw)} <span className="text-red-400 mx-1.5">•</span> {formatSessionTime(raceRaw)}
@@ -490,7 +493,7 @@ const NextRaceHero: React.FC<{
                     </div>
                 </div>
 
-                <div className="flex-1 bg-pure-white/5 backdrop-blur-sm rounded-xl p-5 border border-pure-white/10">
+                <div className="flex-1 glass rounded-3xl p-5">
                     <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-2 flex items-center justify-between">
                         <span className="flex items-center gap-2">
                             <CalendarIcon className="w-4 h-4 text-red-400" />
@@ -581,15 +584,18 @@ const EventDetailsModal: React.FC<{
                 ? 'var(--color-primary-red)' 
                 : (event.hasSprint ? 'var(--color-category-sprint)' : 'var(--color-highlight-silver)');
 
-    const borderStyle = isCancelled
-        ? 'border-red-500/60 shadow-[0_0_30px_rgba(239,68,68,0.25)]'
+    // Inline, like Tile's tone borders: a border class only ties with the material's own border.
+    const glow = (rgb: string, a: number, blur = 30) =>
+        `inset 0 1px 0 var(--g-spec), 0 30px 60px -20px rgba(0, 0, 0, 0.6), 0 0 ${blur}px rgba(${rgb}, ${a})`;
+    const edgeStyle: React.CSSProperties | undefined = isCancelled
+        ? { borderColor: 'rgba(239, 68, 68, 0.6)', boxShadow: glow('239, 68, 68', 0.25) }
         : isCompleted
-            ? 'border-emerald-500/60 shadow-[0_0_30px_rgba(16,185,129,0.2)]'
+            ? { borderColor: 'rgba(16, 185, 129, 0.6)', boxShadow: glow('16, 185, 129', 0.2) }
             : isNext
-                ? 'border-primary-red/60 shadow-[0_0_30px_rgba(218,41,28,0.25)]'
+                ? { borderColor: 'rgba(218, 41, 28, 0.6)', boxShadow: glow('218, 41, 28', 0.25) }
                 : event.hasSprint
-                    ? 'border-yellow-500/50 shadow-[0_0_20px_rgba(234,179,8,0.2)]'
-                    : 'border-pure-white/15 shadow-2xl';
+                    ? { borderColor: 'rgba(234, 179, 8, 0.5)', boxShadow: glow('234, 179, 8', 0.2, 20) }
+                    : undefined;
 
     const gradientClass = isCancelled
         ? 'from-red-600/20'
@@ -603,9 +609,10 @@ const EventDetailsModal: React.FC<{
 
     const body = (
         <div
-            className={`w-full max-w-4xl relative overflow-hidden rounded-2xl bg-carbon-fiber border ${borderStyle} flex flex-col ${
+            className={`w-full max-w-4xl relative overflow-hidden glass-raised rounded-3xl flex flex-col ${
                 inline ? 'mx-auto' : 'animate-scale-in max-h-[90vh]'
             } ${isCancelled ? 'opacity-95' : ''}`}
+            style={edgeStyle}
             onClick={inline ? undefined : e => e.stopPropagation()}
         >
                 <div className={`relative w-full p-5 md:p-8 ${inline ? '' : 'overflow-y-auto custom-scrollbar h-full'}`}>
@@ -624,7 +631,7 @@ const EventDetailsModal: React.FC<{
                         </div>
                         <button 
                             onClick={onClose} 
-                            className={`bg-carbon-black/80 hover:bg-carbon-black text-pure-white rounded-full p-2 border border-pure-white/20 shadow-lg transition-transform hover:scale-110 shrink-0 ${inline ? 'hidden' : ''}`}
+                            className={`glass-pill glass-interactive text-pure-white rounded-full p-2 hover:scale-110 shrink-0 ${inline ? 'hidden' : ''}`}
                             aria-label="Close modal"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -636,7 +643,7 @@ const EventDetailsModal: React.FC<{
                     {/* Event Title Header */}
                     <div className="relative z-10 mb-4">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                            <span className="text-[10px] md:text-xs font-bold text-highlight-silver bg-carbon-black/60 border border-pure-white/10 px-3 py-1 rounded-full uppercase tracking-wider">
+                            <span className="text-[10px] md:text-xs font-bold text-highlight-silver glass-pill px-3 py-1 rounded-full uppercase tracking-wider">
                                 Round {event.round}
                             </span>
 
@@ -682,7 +689,7 @@ const EventDetailsModal: React.FC<{
                     </div>
 
                     {/* Segmented Modal View Switcher: Session Timetable vs. Race Results */}
-                    <div className="relative z-10 flex items-center gap-2 bg-carbon-black/80 p-1.5 rounded-xl border border-pure-white/10 my-4 shadow-inner">
+                    <div className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
                         <button
                             onClick={() => setActiveModalView('timetable')}
                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-all ${
@@ -714,7 +721,7 @@ const EventDetailsModal: React.FC<{
                     <div className="relative z-10 mt-4">
                         {activeModalView === 'timetable' ? (
                             <div className="flex flex-col md:flex-row gap-6">
-                                <div className="flex-1 bg-carbon-black/60 p-6 rounded-xl border shadow-lg flex flex-col items-center justify-center text-center" style={{ borderColor: alphaOf(accentColor, 0.25) }}>
+                                <div className="flex-1 glass p-6 rounded-3xl flex flex-col items-center justify-center text-center" style={{ borderColor: alphaOf(accentColor, 0.25) }}>
                                     <p className="text-xs uppercase tracking-widest font-black mb-3" style={{ color: accentColor }}>
                                         Grand Prix Start
                                     </p>
@@ -729,7 +736,7 @@ const EventDetailsModal: React.FC<{
                                     </p>
                                 </div>
                                 
-                                <div className="flex-1 bg-pure-white/5 backdrop-blur-sm rounded-xl p-5 md:p-6 border border-pure-white/10">
+                                <div className="flex-1 glass rounded-3xl p-5 md:p-6">
                                     <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-3 flex items-center gap-2">
                                         <CalendarIcon className="w-4 h-4 text-highlight-silver" /> Session Timetable
                                     </h3>
@@ -771,7 +778,7 @@ const EventDetailsModal: React.FC<{
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-3 sm:p-4 animate-fade-in"
+            className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-3 sm:p-4 animate-fade-in"
             onClick={onClose}
         >
             {body}
@@ -804,7 +811,7 @@ const EventResultsView: React.FC<{
 
     if (!results || (!results.grandPrixFinish?.some(r => !!r) && !results.fastestLap)) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 text-center p-6 bg-carbon-black/40 rounded-xl border border-pure-white/5">
+            <div className="flex flex-col items-center justify-center py-16 text-center p-6 glass rounded-3xl">
                 <CheckeredFlagIcon className="w-12 h-12 text-highlight-silver/30 mb-3" />
                 <p className="text-base font-bold text-highlight-silver mb-1">Results Pending</p>
                 <p className="text-xs text-highlight-silver/50">Official session data for this Grand Prix has not been published yet.</p>
@@ -823,9 +830,9 @@ const EventResultsView: React.FC<{
     ] as const;
 
     return (
-        <div className="flex flex-col w-full bg-carbon-fiber rounded-xl border border-pure-white/10 overflow-hidden shadow-lg">
+        <div className="flex flex-col w-full glass-dense rounded-3xl overflow-hidden">
             {/* Classification Tabs */}
-            <div className="flex bg-carbon-black/80 border-b border-pure-white/10 px-2 gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex bg-pure-white/5 border-b border-pure-white/10 px-2 gap-1 overflow-x-auto no-scrollbar">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -1037,7 +1044,7 @@ const FastestLapDisplay: React.FC<{
                 
                 {constructor && (
                     <div 
-                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-pure-white/10 bg-carbon-black/50"
+                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill"
                         style={{ borderColor: `${constructor.color}40` }}
                     >
                         <div className="w-2 h-2 rounded-full" style={{ backgroundColor: constructor.color }}></div>
@@ -1091,15 +1098,14 @@ const CompactEventCard: React.FC<{
     return (
         <button 
             onClick={onClick} 
-            className={`w-full text-left flex flex-col p-4 rounded-xl border transition-all h-full justify-between group hover:scale-[1.02] ${
-                isCancelled 
-                    ? 'border-red-500/40 bg-carbon-black/80 opacity-75' 
-                    : isCompleted
-                        ? 'border-emerald-500/30 bg-carbon-black'
-                        : isNext 
-                            ? 'bg-carbon-black border-primary-red shadow-lg shadow-primary-red/20' 
-                            : 'bg-carbon-fiber border-pure-white/10 shadow-lg'
-            }`}
+            className={`w-full text-left flex flex-col p-4 glass rounded-3xl transition-all h-full justify-between group hover:scale-[1.02] ${isCancelled ? 'opacity-75' : ''}`}
+            style={isCancelled
+                ? { borderColor: 'rgba(239, 68, 68, 0.4)' }
+                : isCompleted
+                    ? { borderColor: 'rgba(16, 185, 129, 0.3)' }
+                    : isNext
+                        ? { borderColor: '#DA291C', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 10px 15px -3px rgba(218, 41, 28, 0.2)' }
+                        : undefined}
         >
             <div className="w-full">
                 <div className="flex justify-between items-start mb-2 gap-1">
@@ -1163,7 +1169,7 @@ const EventGridCard: React.FC<{
             onClick={onClick}
             className={`w-full text-left relative overflow-hidden rounded-xl border transition-all hover:scale-[1.02] flex flex-col h-full min-h-[180px] ${
                 isCancelled 
-                    ? 'bg-carbon-black/90 border-red-500/40 opacity-85' 
+                    ? 'bg-carbon-black border-red-500/40 opacity-85' 
                     : isCompleted 
                         ? 'bg-carbon-black border-emerald-500/30' 
                         : isNext

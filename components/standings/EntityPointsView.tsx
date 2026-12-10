@@ -165,7 +165,7 @@ export const EntityPointsView: React.FC<EntityPointsViewProps> = ({
 
                   {sort === 'total' ? (
                     /* Composition: one bar, four category colors, proportional to the split. */
-                    <div className="mt-1.5 flex h-1.5 w-full rounded-full overflow-hidden bg-carbon-black/80">
+                    <div className="mt-1.5 flex h-1.5 w-full rounded-full overflow-hidden bg-pure-white/10">
                       {parts.map(([cat, v]) => v > 0 && (
                         <div
                           key={cat}
