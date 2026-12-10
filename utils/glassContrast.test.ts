@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseRgba, over, brighten, applyFilter, contrast, type Rgb } from './contrast.ts';
-import { LENS_TINT, GLOW_SHADOW } from '../components/ui/lens.ts';
+import { LENS_TINT } from '../components/ui/lens.ts';
+import { GLOW_SHADOW } from '../components/ui/tokens.ts';
 
 /**
  * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The

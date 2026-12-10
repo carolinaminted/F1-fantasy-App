@@ -208,10 +208,10 @@ const Dashboard: React.FC<DashboardProps> = ({
             </button>
           } />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatTile lens label="Championship Rank" value={user?.rank ? `#${user.rank}` : '—'} icon={TrophyIcon} />
-          <StatTile lens label="Total Points" value={totalPoints.toLocaleString()} unit="pts" />
-          <StatTile lens label="Last Grand Prix" value={lastEventPoints ?? '—'} unit={lastEventPoints !== null ? 'pts' : undefined} />
-          <StatTile lens label="Points Per Event" value={perEvent.length ? Math.round(perEvent.reduce((n, e) => n + e.points, 0) / perEvent.length) : '—'}
+          <StatTile label="Championship Rank" value={user?.rank ? `#${user.rank}` : '—'} icon={TrophyIcon} />
+          <StatTile label="Total Points" value={totalPoints.toLocaleString()} unit="pts" />
+          <StatTile label="Last Grand Prix" value={lastEventPoints ?? '—'} unit={lastEventPoints !== null ? 'pts' : undefined} />
+          <StatTile label="Points Per Event" value={perEvent.length ? Math.round(perEvent.reduce((n, e) => n + e.points, 0) / perEvent.length) : '—'}
             sparkline={perEvent.map(e => e.points)} accent="gp" />
         </div>
 

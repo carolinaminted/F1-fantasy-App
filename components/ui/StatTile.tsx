@@ -21,7 +21,7 @@ interface StatTileProps {
   accentEdge?: boolean;
   icon?: React.FC<React.SVGProps<SVGSVGElement>>;
   className?: string;
-  /** Passed to the Tile: bend the backdrop through it. */
+  /** Bend the backdrop through it. On by default; it only takes effect inside a v2 page. */
   lens?: boolean;
 }
 
@@ -47,12 +47,12 @@ const Sparkline: React.FC<{ points: number[]; className?: string }> = ({ points,
 };
 
 export const StatTile: React.FC<StatTileProps> = ({
-  label, value, unit, secondary, delta, deltaLabel, sparkline, accent, accentEdge, icon: Icon, className = '', lens,
+  label, value, unit, secondary, delta, deltaLabel, sparkline, accent, accentEdge, icon: Icon, className = '', lens = true,
 }) => {
   const theme = accent ? CATEGORY_THEME[accent] : undefined;
   const deltaTone = delta === undefined || delta === 0
     ? 'text-highlight-silver'
-    : delta > 0 ? 'text-green-400' : 'text-tone-danger';
+    : delta > 0 ? 'text-tone-success' : 'text-tone-danger';
 
   return (
     <Tile className={className} padding="md" lens={lens} accent={accentEdge ? accent : undefined} accentEdge={accentEdge}>

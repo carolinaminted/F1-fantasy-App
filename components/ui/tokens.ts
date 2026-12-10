@@ -58,6 +58,12 @@ export const TILE_BASE = 'rounded-3xl glass transition-all duration-200';
 export const TILE_DENSE = 'rounded-3xl glass-dense transition-all duration-200';
 export const TILE_INTERACTIVE = 'glass-interactive';
 
+// Inline for the same reason as the accent borders: a shadow class would replace the material's
+// whole box-shadow, rim included, and only win or lose on Tailwind's emit order. This restates
+// `@utility glass`'s box-shadow, so --g-glow is the only difference, and it is set only inside the v2
+// scope. Elsewhere this is the material's own shadow, as the old glow class lost to it.
+export const GLOW_SHADOW = 'var(--g-rim-inset, 0 0 #0000), var(--g-crystal, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-glow, var(--g-lift))';
+
 /** Tabular numerals for anything that is a number the reader compares vertically. */
 export const NUMERIC = 'font-mono tabular-nums';
 
