@@ -17,7 +17,7 @@ const BANNER_TONE: Record<Tone, { bg: string; border: string; accent: string; bo
   success: { bg: 'bg-green-900/90',      border: 'border-green-500',      accent: 'text-green-400',   body: 'text-green-200/80' },
   warning: { bg: 'bg-amber-900/90',      border: 'border-amber-500',      accent: 'text-amber-400',   body: 'text-amber-200/80' },
   danger:  { bg: 'bg-primary-red/20',    border: 'border-primary-red',    accent: 'text-primary-red', body: 'text-ghost-white/80' },
-  neutral: { bg: 'bg-accent-gray/90',    border: 'border-pure-white/20',  accent: 'text-highlight-silver', body: 'text-highlight-silver' },
+  neutral: { bg: 'glass-raised',         border: 'border-pure-white/20',  accent: 'text-highlight-silver', body: 'text-highlight-silver' },
 };
 
 export const Banner: React.FC<BannerProps> = ({
@@ -25,7 +25,7 @@ export const Banner: React.FC<BannerProps> = ({
 }) => {
   const t = BANNER_TONE[tone];
   return (
-    <div className={`${t.bg} ${t.border} backdrop-blur-md text-pure-white px-4 py-3 shadow-lg border-b-2 flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in-down ${className}`}>
+    <div className={`${t.bg} ${t.border} text-pure-white px-4 py-3 border-b-2 flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in-down ${className}`}>
       <div className="flex items-center gap-4 text-center sm:text-left">
         {Icon && (
           <div className="hidden sm:block p-2 rounded-full bg-pure-white/10 border border-pure-white/10">

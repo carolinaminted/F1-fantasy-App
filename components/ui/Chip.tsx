@@ -23,7 +23,7 @@ export const Chip: React.FC<ChipProps> = ({
     <span
       style={style}
       className={[
-        'inline-flex items-center gap-1 rounded-md border font-bold uppercase tracking-wider whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full border font-bold uppercase tracking-wider whitespace-nowrap',
         size === 'xs' ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-1',
         color ? '' : `${t.text} ${t.border} ${t.bg}`,
         className,

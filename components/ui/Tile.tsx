@@ -46,7 +46,7 @@ export const Tile: React.FC<TileProps> = ({
         PADDING[padding],
         onClick ? TILE_INTERACTIVE : '',
         accentEdge ? 'border-l-4' : '',
-        glow ? 'shadow-[0_0_30px_rgba(218,41,28,0.18)]' : '',
+        glow ? 'shadow-[inset_0_1px_0_var(--g-spec),0_0_0_1px_rgba(218,41,28,0.4),0_0_44px_-6px_rgba(218,41,28,0.6)]' : '',
         className,
       ].filter(Boolean).join(' ')}
     >

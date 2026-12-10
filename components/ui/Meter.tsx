@@ -40,7 +40,7 @@ export const Meter: React.FC<MeterProps> = ({
           </span>
         </div>
       )}
-      <div className={`w-full rounded-full bg-carbon-black/80 overflow-hidden ${size === 'sm' ? 'h-1' : 'h-1.5'}`}>
+      <div className={`w-full rounded-full bg-pure-white/10 overflow-hidden ${size === 'sm' ? 'h-1' : 'h-1.5'}`}>
         <div
           className={`h-full rounded-full transition-[width] duration-300 ${
             isHex ? '' : exhausted ? 'bg-primary-red' : color ?? 'bg-primary-red'

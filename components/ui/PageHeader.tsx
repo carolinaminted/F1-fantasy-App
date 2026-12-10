@@ -24,7 +24,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon: Icon, subti
                     <div className="flex items-center gap-3 mb-1">
                         <div 
                             onClick={onIconClick}
-                            className={`p-2 bg-primary-red/10 rounded-full border border-primary-red/20 shadow-[0_0_15px_rgba(218,41,28,0.2)] backdrop-blur-sm ${onIconClick ? 'pointer-events-auto cursor-pointer active:scale-95 transition-transform' : ''}`}
+                            className={`p-2 bg-primary-red/10 rounded-full border border-primary-red/20 shadow-[0_0_15px_rgba(218,41,28,0.2)] ${onIconClick ? 'pointer-events-auto cursor-pointer active:scale-95 transition-transform' : ''}`}
                         >
                             <Icon className="w-6 h-6 md:w-7 md:h-7 text-primary-red" />
                         </div>

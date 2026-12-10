@@ -42,13 +42,13 @@ export function DataTable<Row>({
   return (
     <div
       className={[
-        'w-full rounded-xl border border-pure-white/10 bg-accent-gray/30',
+        'w-full rounded-3xl glass-dense',
         scrollInside ? 'flex-1 min-h-0 overflow-auto' : 'overflow-x-auto',
         className,
       ].filter(Boolean).join(' ')}
     >
       <table className="w-full border-collapse">
-        <thead className="sticky top-0 z-10 bg-carbon-black/95 backdrop-blur-sm">
+        <thead className="sticky top-0 z-10 glass-chrome">
           <tr>
             {columns.map(col => (
               <th

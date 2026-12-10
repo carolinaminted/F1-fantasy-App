@@ -18,6 +18,6 @@ export { ThemeToggle } from './ThemeToggle.tsx';
 export { ThemeSwitch } from './ThemeSwitch.tsx';
 export { LightField } from './LightField.tsx';
 export {
-  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,
+  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_DENSE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,
   teamColor, withAlpha, alphaOf, type Category, type Tone,
 } from './tokens.ts';

@@ -13,7 +13,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => (
   <div className={`w-full py-12 px-6 flex flex-col items-center text-center ${className}`}>
     {Icon && (
-      <div className="w-14 h-14 rounded-full bg-accent-gray/60 border border-pure-white/10 flex items-center justify-center mb-4">
+      <div className="w-14 h-14 rounded-full glass-pill flex items-center justify-center mb-4">
         <Icon className="w-7 h-7 text-highlight-silver" />
       </div>
     )}

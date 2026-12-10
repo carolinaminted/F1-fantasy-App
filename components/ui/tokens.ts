@@ -48,11 +48,11 @@ export const TONE_THEME: Record<Tone, { text: string; border: string; bg: string
   info:    { text: 'text-tone-info',        border: 'border-indigo-500/40',  bg: 'bg-indigo-500/10' },
 };
 
-/** One tile spec, so page-local variants stop drifting apart. */
-export const TILE_BASE =
-  'rounded-xl border border-pure-white/10 bg-accent-gray/40 backdrop-blur-sm transition-all duration-200';
-export const TILE_INTERACTIVE =
-  'cursor-pointer hover:border-pure-white/25 hover:bg-accent-gray/60 active:scale-[0.99]';
+/** One tile spec, so page-local variants stop drifting apart. Glass: see styles/glass.css. */
+export const TILE_BASE = 'rounded-3xl glass transition-all duration-200';
+/** Long lists and tables: the same glass with more tint, so rows read over a moving backdrop. */
+export const TILE_DENSE = 'rounded-3xl glass-dense transition-all duration-200';
+export const TILE_INTERACTIVE = 'glass-interactive';
 
 /** Tabular numerals for anything that is a number the reader compares vertically. */
 export const NUMERIC = 'font-mono tabular-nums';

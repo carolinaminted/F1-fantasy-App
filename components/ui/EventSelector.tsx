@@ -100,7 +100,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
     const selectedEvent = events.find(e => e.id === selectedEventId);
 
     // While open, the selector lifts itself above its siblings. It can still be trapped by an
-    // ancestor that creates a stacking context — a backdrop-blur wrapper will do it — so a
+    // ancestor that creates a stacking context, such as a glass container, so a
     // container that holds a selector above other content needs its own z-index too.
     return (
         <div
@@ -127,7 +127,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
 
             {isDropdownOpen && !disabled && (
                 <div className={`absolute top-full mt-1 w-full min-w-[15rem] max-w-[calc(100vw-2rem)] ${align === 'right' ? 'right-0' : 'left-0'} bg-accent-gray border border-pure-white/10 rounded-xl shadow-2xl max-h-80 overflow-hidden flex flex-col animate-fade-in-down z-50`}>
-                    <div className="shrink-0 p-2 bg-carbon-black/95 border-b border-pure-white/10 flex flex-wrap gap-1 backdrop-blur-sm sticky top-0 z-50">
+                    <div className="shrink-0 p-2 glass-chrome flex flex-wrap gap-1 sticky top-0 z-50">
                         {EVENT_FILTERS.map(filter => (
                             <button
                                 key={filter.value}
