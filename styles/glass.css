@@ -22,6 +22,9 @@
 :root[data-theme="light"]:has([data-glass-v2]) {
   --lf-orb-red: 0.50; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.28; --lf-dot: 0.50;
 }
+/* The app shell is all position: fixed, so body and #root are 0px tall and the lens engine's page
+   picture (drawn from document.body, and it skips an empty box such as #root) comes out blank: black tiles. */
+body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh; }
 
 :root, :root[data-theme="dark"][data-glass="clear"] {
   --g-blur: blur(5px) saturate(220%) brightness(1.1);
