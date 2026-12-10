@@ -240,7 +240,8 @@ test('lens tiles keep the light tint the screen measured at 4.5:1', () => {
 // A pinned-dark subtree inside Home under the light theme inherits every custom property the light v2
 // block sets and nothing overrides. Each one must be declared again by a pinned-dark block, or it leaks.
 // --color-* is covered by theme.css's pinned [data-theme="dark"] block, which applies everywhere.
-const declared = (body: string) => body.split(';').map(d => d.slice(0, d.indexOf(':')).trim()).filter(Boolean);
+const declared = (body: string) =>
+  body.replace(/\/\*[\s\S]*?\*\//g, '').split(';').map(d => d.slice(0, d.indexOf(':')).trim()).filter(Boolean);
 for (const glass of ['clear', 'frosted'] as const) {
   test(`v2 light · ${glass}: a pinned-dark subtree redeclares every property the scope sets`, () => {
     const pinned = `:root[data-theme="light"][data-glass="${glass}"]`;
@@ -277,3 +278,51 @@ for (const [utility, border] of Object.entries({
     assert.ok(prop(body, 'box-shadow').startsWith('var(--g-rim-inset, 0 0 #0000)'), `box-shadow is ${prop(body, 'box-shadow')}`);
   });
 }
+
+// ── Rollout batch 0. Spec: docs/superpowers/specs/2026-12-10-liquid-glass-v2-rollout-design.md ──
+// Nested glass: a material inside a material samples its parent's painted surface (the backdrop
+// root), not the page, so the inner filter chain runs on the parent surface. Sub-panels are `glass`;
+// highlighted list rows are `glass-dense`.
+const NESTED = (theme: Theme, glass: Glass) =>
+  `:root[data-theme="${theme}"][data-glass="${glass}"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense) {`;
+const nestedBlur = (theme: Theme, glass: Glass) =>
+  css.includes(NESTED(theme, glass)) ? prop(block(NESTED(theme, glass)), '--g-blur') : v2(theme, glass, '--g-blur');
+const v2NestedSurfaces = (theme: Theme, glass: Glass, inner: '--g-tint' | '--g-tint-dense'): [string, Rgb][] =>
+  v2Surfaces(theme, glass).flatMap(([where, parent]) => {
+    const tinted = over(parseRgba(v2(theme, glass, inner)), applyFilter(parent, nestedBlur(theme, glass)));
+    return [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(v2(theme, glass, hi)), tinted))]
+      .map((surface): [string, Rgb] => [`${where}, inside a tile`, surface]);
+  });
+const v2NestedHolds = (ink: Rgb, theme: Theme, glass: Glass, what: string) => {
+  for (const inner of ['--g-tint', '--g-tint-dense'] as const) {
+    for (const [where, surface] of v2NestedSurfaces(theme, glass, inner)) {
+      const ratio = contrast(ink, surface);
+      assert.ok(ratio >= 4.5, `${what} on ${inner} over the ${where} is ${ratio.toFixed(2)}:1`);
+    }
+  }
+};
+for (const glass of ['clear', 'frosted'] as const) {
+  test(`v2 dark · ${glass}: nested glass holds body, muted, category and red inks`, () => {
+    v2NestedHolds(THEMES.dark.inks.body, 'dark', glass, 'body ink');
+    v2NestedHolds(THEMES.dark.inks.muted, 'dark', glass, 'muted ink');
+    for (const category of ['gp', 'quali', 'sprint', 'fl']) {
+      v2NestedHolds(hexRgb(prop(themeBlock(INK_BLOCKS.dark), `--color-category-${category}-ink`)), 'dark', glass, `${category} ink`);
+    }
+    v2NestedHolds(hexRgb(prop(v2Block('dark', glass), '--color-tone-danger')), 'dark', glass, '--color-tone-danger');
+  });
+  test(`v2 light · ${glass}: nested glass holds body and every scoped ink`, () => {
+    v2NestedHolds(THEMES.light.inks.body, 'light', glass, 'body ink');
+    for (const token of LIGHT_V2_INKS) {
+      v2NestedHolds(hexRgb(prop(v2Block('light', glass), token)), 'light', glass, token);
+    }
+  });
+  // Dark pills share the tile hairline. Only light gives pills their own darker edge, because a pill
+  // there sits on a card of the same white.
+  test(`v2 dark · ${glass}: the pill hairline is the tile hairline`, () => {
+    assert.equal(v2('dark', glass, '--g-pill-border'), v2('dark', glass, '--g-border'));
+  });
+}
+
+test('declared() reads property names past a comment', () => {
+  assert.deepEqual(declared('\n  /* why; with: punctuation */ --g-a: 1;\n  --g-b: rgba(0, 0, 0, 0);\n'), ['--g-a', '--g-b']);
+});

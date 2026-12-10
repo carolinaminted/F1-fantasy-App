@@ -284,6 +284,13 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --color-tone-danger: #F4BFBB;
 }
 
+/* A material inside a material samples its parent's surface, which the parent's saturate() has
+   already pushed once. A second 150% puts muted text on a sub-panel over the red orb at 3.8:1.
+   Only dark Clear needs it; glassContrast.test.ts models every combination. */
+:root[data-theme="dark"][data-glass="clear"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense) {
+  --g-blur: blur(5px) saturate(100%);
+}
+
 /* Registered so it does not inherit: a lens tile's inner glow must not reach a nested `glass`
    element inside it, which would otherwise draw the glow as well. */
 @property --g-crystal {
