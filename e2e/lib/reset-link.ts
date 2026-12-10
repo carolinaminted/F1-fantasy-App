@@ -13,8 +13,12 @@ export function oobCodeFromResetLink(link: string, project = STAGING_PROJECT): s
   return code;
 }
 
+// The staging web key is restricted to the staging origins ([SEC-14] item 6), so a call from Node
+// must name one, as the browser would.
+const STAGING_REFERER = 'https://f1.staging.carolinaminted.net/';
+
 async function identity(op: string, body: Record<string, unknown>): Promise<Response> {
-  return fetch(`${IDENTITY}:${op}?key=${stagingWebApiKey()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return fetch(`${IDENTITY}:${op}?key=${stagingWebApiKey()}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Referer: STAGING_REFERER }, body: JSON.stringify(body) });
 }
 
 export async function confirmPasswordReset(oobCode: string, newPassword: string): Promise<void> {
