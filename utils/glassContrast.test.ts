@@ -74,3 +74,52 @@ for (const glass of ['clear', 'frosted'] as const) {
     );
   });
 }
+
+// Category text ink (theme.css, --color-category-*-ink) must read on glass anywhere on the light
+// field: over the bare canvas and over each orb at its peak, under every material, with and
+// without the rim highlight (hover included). Orb colours are the category colours, which are
+// Tailwind steps on dark and literals on light; they are copied here as hex.
+const themeCss = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf8');
+const themeBlock = (opener: string): string => {
+  const start = themeCss.indexOf(opener);
+  assert.notEqual(start, -1, `missing theme.css block ${opener}`);
+  return themeCss.slice(start, themeCss.indexOf('}', start));
+};
+const INK_BLOCKS = { dark: '@theme {', light: ':root[data-theme="light"] {', pinned: '\n[data-theme="dark"] {' };
+const ORB_COLOURS: Record<'dark' | 'light', Record<string, Rgb>> = {
+  dark:  { red: RED, blue: [59, 130, 246], purple: [168, 85, 247], yellow: [234, 179, 8] },
+  light: { red: RED, blue: [37, 99, 235],  purple: [147, 51, 234], yellow: [161, 98, 7] },
+};
+const hexRgb = (h: string): Rgb => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+
+for (const theme of ['dark', 'light'] as const) {
+  const orbs = block(`:root[data-theme="${theme}"] {`);
+  const canvas = THEMES[theme].canvas;
+  const backdrops: Rgb[] = [canvas, ...Object.entries(ORB_COLOURS[theme]).map(
+    ([name, rgb]) => over([...rgb, Number(prop(orbs, `--lf-orb-${name}`))], canvas))];
+  for (const category of ['gp', 'quali', 'sprint', 'fl'] as const) {
+    test(`${theme} · category ${category} ink reaches 4.5:1 on glass anywhere on the light field`, () => {
+      const ink = hexRgb(prop(themeBlock(INK_BLOCKS[theme]), `--color-category-${category}-ink`));
+      for (const glass of ['clear', 'frosted'] as const) {
+        const body = block(`:root[data-theme="${theme}"][data-glass="${glass}"]`);
+        const bright = Number(/brightness\(([\d.]+)\)/.exec(prop(body, '--g-blur'))?.[1] ?? 1);
+        for (const backdrop of backdrops) {
+          for (const layer of ['--g-tint', '--g-tint-dense', '--g-tint-raised']) {
+            const tinted = over(parseRgba(prop(body, layer)), brighten(backdrop, bright));
+            for (const surface of [tinted, over(parseRgba(prop(body, '--g-hi')), tinted), over(parseRgba(prop(body, '--g-hi-hover')), tinted)]) {
+              const ratio = contrast(ink, surface);
+              assert.ok(ratio >= 4.5, `${glass} · ${layer}: ${ratio.toFixed(2)}:1`);
+            }
+          }
+        }
+      }
+    });
+  }
+}
+
+test('a pinned-dark subtree repeats the dark category inks', () => {
+  for (const category of ['gp', 'quali', 'sprint', 'fl']) {
+    const name = `--color-category-${category}-ink`;
+    assert.equal(prop(themeBlock(INK_BLOCKS.pinned), name), prop(themeBlock(INK_BLOCKS.dark), name));
+  }
+});

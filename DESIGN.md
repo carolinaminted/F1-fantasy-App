@@ -207,6 +207,22 @@ reaches only 1.9:1 against the light canvas and `blue-500` 3.3:1; text in them w
 Each light value is the lightest step of the same hue that clears AA, which is why sprint drops two
 steps rather than one — `yellow-600` still only reaches 2.7:1.
 
+**Text uses a separate ink.** On glass, the light field puts a red-lit backdrop behind every surface,
+and the exact colours above fall as low as 2:1 there (GP red over the Rosso orb, dark Clear). So
+category *text and glyphs* use `--color-category-*-ink`: the same hue, moved only in luminance until it
+reaches 4.5:1 over the canvas and every orb in all four combinations.
+
+| Category | Ink, dark | Ink, light |
+|---|---|---|
+| Grand Prix | `#F4BFBB` | `#C41E12` |
+| Qualifying | `#ACCAFB` | `#2159D4` |
+| Sprint | `#EFC440` | `#8D5606` |
+| Fastest Lap | `#DCBBFC` | `#882FD8` |
+
+On dark, red, blue and purple come out as pale tints. No saturated red is bright enough to read
+against a red-lit backdrop. Edges, fills, bars and charts keep the exact colours. `CATEGORY_THEME[x].text`
+*is* the ink, so call sites need no change; `utils/glassContrast.test.ts` enforces it.
+
 **Always consume these through `CATEGORY_THEME` in `tokens.ts`**, which supplies matched `text`,
 `border`, `bg`, `ring`, `from`, and `css` variants plus the canonical label. Do not hand-write
 `text-blue-500` for a qualifying surface — that is exactly how the mapping drifts, and since
@@ -363,8 +379,8 @@ Light theme lowers the orb opacities. The field does not track scroll or route.
 
 Body text on any material reaches **WCAG AA (4.5:1) in every combination, measured over the brightest
 point of the light field**, the Rosso orb's centre. [`utils/glassContrast.test.ts`](utils/glassContrast.test.ts)
-parses `glass.css` and enforces it for every theme × glass × material, the Toast tones and the
-pinned-dark blocks. If a Clear tint fails, its minimum tint goes up; `highlight-silver` stays the floor
+parses `glass.css` and enforces it for every theme × glass × material, the Toast tones, the
+pinned-dark blocks, and the category text inks (see **Scoring Categories**). If a Clear tint fails, its minimum tint goes up; `highlight-silver` stays the floor
 for read text.
 
 ### Depth

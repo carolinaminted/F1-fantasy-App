@@ -77,7 +77,7 @@ export const StatTile: React.FC<StatTileProps> = ({
       )}
 
       {sparkline && sparkline.length > 1 && (
-        <div className={`mt-3 ${theme?.text ?? 'text-primary-red'} opacity-70`}>
+        <div className={`mt-3 opacity-70 ${theme ? '' : 'text-primary-red'}`} style={theme ? { color: theme.css } : undefined}>
           <Sparkline points={sparkline} />
         </div>
       )}

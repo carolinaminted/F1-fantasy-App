@@ -21,6 +21,17 @@
   --color-category-sprint: var(--color-yellow-500);
   --color-category-fl: var(--color-purple-500);
 
+  /* Category *text* ink. Glass over the light field puts a red-lit backdrop behind text, and
+     the exact category colours fall to 2:1 there. These shades keep each hue and move only in
+     luminance until text reaches 4.5:1 over every orb in every combination
+     (utils/glassContrast.test.ts). Text and glyphs use them through CATEGORY_THEME.text;
+     edges, fills, bars and charts keep the exact colours above. Literal values: the test
+     parses them. */
+  --color-category-gp-ink: #F4BFBB;
+  --color-category-quali-ink: #ACCAFB;
+  --color-category-sprint-ink: #EFC440;
+  --color-category-fl-ink: #DCBBFC;
+
   /* ---- Animations --------------------------------------------------------------- */
   --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
   --animate-fade-in-down: fadeInDown 0.5s ease-out forwards;
@@ -193,6 +204,10 @@
   --color-category-sprint:  #A16207;  /* yellow-700 — 600 only reaches 2.7:1 on this canvas */
   --color-category-fl:      #9333EA;  /* purple-600 */
   /* category-gp follows --color-primary-red automatically. */
+  --color-category-gp-ink:      #C41E12;
+  --color-category-quali-ink:   #2159D4;
+  --color-category-sprint-ink:  #8D5606;
+  --color-category-fl-ink:      #882FD8;
 
   --color-elev-0: #E4E4DF;  /* ramp inverts: recessed is darker than canvas */
   --color-elev-1: #FFFFFF;
@@ -240,6 +255,10 @@
   --color-category-quali:   var(--color-blue-500);
   --color-category-sprint:  var(--color-yellow-500);
   --color-category-fl:      var(--color-purple-500);
+  --color-category-gp-ink:      #F4BFBB;
+  --color-category-quali-ink:   #ACCAFB;
+  --color-category-sprint-ink:  #EFC440;
+  --color-category-fl-ink:      #DCBBFC;
 
   --color-elev-0: #050505;
   --color-elev-1: #111111;

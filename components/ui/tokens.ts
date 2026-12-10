@@ -12,6 +12,10 @@ import type { Constructor } from '../../types.ts';
  * purple-500 — but light mode needs blue and yellow a step darker to carry text on a
  * near-white canvas, and only a token can be overridden per theme. The hue mapping that
  * DESIGN.md protects (GP red, Quali blue, Sprint yellow, FL purple) is unchanged.
+ *
+ * `text` is the category's text ink (--color-category-*-ink), a shade of the same hue that
+ * reads at 4.5:1 on glass over the light field. Everything that is not text or a glyph
+ * (borders, fills, bars, charts) uses `css`, `border` or `bg`, which keep the exact colour.
  */
 export type Category = 'gp' | 'quali' | 'sprint' | 'fl';
 
@@ -24,10 +28,10 @@ export const CATEGORY_THEME: Record<Category, {
    */
   css: string;
 }> = {
-  gp:     { label: 'Grand Prix',  text: 'text-category-gp',     border: 'border-category-gp',     bg: 'bg-category-gp',     ring: 'ring-category-gp',     from: 'from-category-gp/20',     css: 'var(--color-category-gp)' },
-  quali:  { label: 'Qualifying',  text: 'text-category-quali',  border: 'border-category-quali',  bg: 'bg-category-quali',  ring: 'ring-category-quali',  from: 'from-category-quali/20',  css: 'var(--color-category-quali)' },
-  sprint: { label: 'Sprint',      text: 'text-category-sprint', border: 'border-category-sprint', bg: 'bg-category-sprint', ring: 'ring-category-sprint', from: 'from-category-sprint/20', css: 'var(--color-category-sprint)' },
-  fl:     { label: 'Fastest Lap', text: 'text-category-fl',     border: 'border-category-fl',     bg: 'bg-category-fl',     ring: 'ring-category-fl',     from: 'from-category-fl/20',     css: 'var(--color-category-fl)' },
+  gp:     { label: 'Grand Prix',  text: 'text-category-gp-ink', border: 'border-category-gp',     bg: 'bg-category-gp',     ring: 'ring-category-gp',     from: 'from-category-gp/20',     css: 'var(--color-category-gp)' },
+  quali:  { label: 'Qualifying',  text: 'text-category-quali-ink', border: 'border-category-quali',  bg: 'bg-category-quali',  ring: 'ring-category-quali',  from: 'from-category-quali/20',  css: 'var(--color-category-quali)' },
+  sprint: { label: 'Sprint',      text: 'text-category-sprint-ink', border: 'border-category-sprint', bg: 'bg-category-sprint', ring: 'ring-category-sprint', from: 'from-category-sprint/20', css: 'var(--color-category-sprint)' },
+  fl:     { label: 'Fastest Lap', text: 'text-category-fl-ink', border: 'border-category-fl',     bg: 'bg-category-fl',     ring: 'ring-category-fl',     from: 'from-category-fl/20',     css: 'var(--color-category-fl)' },
 };
 
 /**
