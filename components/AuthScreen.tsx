@@ -367,7 +367,7 @@ const AuthScreen: React.FC = () => {
                               placeholder="LOL-XXXX-XXXX"
                               maxLength={13}
                               required
-                              className="block w-full glass-pill rounded-xl py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-primary-red focus:border-primary-red uppercase"
+                              className="block w-full glass-pill rounded-xl py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono uppercase"
                             />
                             {failedAttempts > 0 && failedAttempts < 5 && (
                                 <p className="text-xs text-tone-warning mt-2 text-center">
@@ -400,7 +400,7 @@ const AuthScreen: React.FC = () => {
                           onChange={(e) => { setEmail(e.target.value); setError(null); }}
                           placeholder="principal@example.com"
                           required
-                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                         />
                       </div>
                       <GlassButton
@@ -430,7 +430,7 @@ const AuthScreen: React.FC = () => {
                           placeholder="123456"
                           required
                           maxLength={6}
-                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white text-center text-2xl tracking-widest focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white text-center text-2xl tracking-widest"
                         />
                       </div>
                       <GlassButton
@@ -463,7 +463,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="John"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                                 />
                             </div>
                             <div>
@@ -475,7 +475,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="Doe"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                                 />
                             </div>
                         </div>
@@ -488,7 +488,7 @@ const AuthScreen: React.FC = () => {
                                 placeholder="Team Name"
                                 required
                                 maxLength={20}
-                                className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                             />
                         </div>
                         <div>
@@ -501,7 +501,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="••••••••"
                                     required
                                     minLength={8}
-                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                                 />
                                 <button
                                     type="button"
@@ -522,7 +522,7 @@ const AuthScreen: React.FC = () => {
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
-                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                                 />
                                 <button
                                     type="button"
@@ -580,7 +580,7 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); setResetMessage(null); }}
                         required
-                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                     />
                 </div>
                 <GlassButton
@@ -605,7 +605,7 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); }}
                         required
-                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                     />
                 </div>
                 <div>
@@ -617,7 +617,7 @@ const AuthScreen: React.FC = () => {
                             value={password}
                             onChange={(e) => { setPassword(e.target.value); setError(null); }}
                             required
-                            className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                            className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                         />
                         <button
                             type="button"
@@ -638,7 +638,7 @@ const AuthScreen: React.FC = () => {
                     {isLoading ? 'Logging In...' : 'Log In'}
                 </GlassButton>
                 <div className="text-center">
-                    <button type="button" onClick={() => { resetFlows(); setIsResetting(true); }} className="text-xs text-highlight-silver hover:text-primary-red">
+                    <button type="button" onClick={() => { resetFlows(); setIsResetting(true); }} className="text-xs text-highlight-silver hover:text-tone-danger">
                         Forgot Password?
                     </button>
                 </div>
@@ -653,7 +653,7 @@ const AuthScreen: React.FC = () => {
 
         <div className="mt-6 text-center space-y-2 border-t border-pure-white/5 pt-4">
             {!isResetting ? (
-                <button onClick={() => { setIsLogin(!isLogin); resetFlows(); }} className="text-sm text-highlight-silver hover:text-primary-red transition-colors">
+                <button onClick={() => { setIsLogin(!isLogin); resetFlows(); }} className="text-sm text-highlight-silver hover:text-tone-danger transition-colors">
                     {isLogin ? "Don't have an account? Sign Up" : 'Already have an account? Log In'}
                 </button>
             ) : (
