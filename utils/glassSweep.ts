@@ -36,6 +36,8 @@ export const PERMANENT_FILES: Readonly<Record<string, string>> = {
 export const PERMANENT_LINES: readonly (readonly [file: string, substring: string])[] = [
   ['components/ui/tokens.ts', "neutral: { text: 'text-highlight-silver'"],
   ['components/ui/Meter.tsx', 'w-full rounded-full bg-pure-white/10 overflow-hidden'],
+  // A badge on the solid red CTA, not on glass.
+  ['components/ExecutiveDashboardView.tsx', 'rounded bg-black/40 px-1.5 py-0.5'],
 ];
 
 export const wideHits = (root: string): [file: string, line: string][] =>

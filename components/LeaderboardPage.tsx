@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SegmentedControl, Drawer, type Segment, type Category } from './ui/index.ts';
+import { SegmentedControl, Drawer, PageShell, TILE_DENSE, type Segment, type Category } from './ui/index.ts';
 import PointsTransparency from './PointsTransparency.tsx';
 import { P22View } from './standings/P22View.tsx';
 import { InsightsView } from './standings/InsightsView.tsx';
@@ -32,6 +32,8 @@ import { DEFAULT_PAGE_SIZE, getAllUsersAndPicks, getPickTrends, getUserPicks } f
 import ProfilePage from './ProfilePage.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 const ExecutiveDashboardView = lazy(() => import('./ExecutiveDashboardView.tsx'));
+
+const PAGE_ROOT = 'flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto';
 
 // --- Configuration ---
 const REFRESH_COOLDOWN_SECONDS = 60;
@@ -143,7 +145,7 @@ const RefreshControl: React.FC<{
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
                         <span className="text-sm font-bold uppercase">Refresh</span>
-                        <span className="text-[9px] bg-pure-white/10 px-1.5 py-0.5 rounded-full text-highlight-silver ml-1 font-mono">
+                        <span className="text-[9px] border border-pure-white/15 px-1.5 py-0.5 rounded-full text-highlight-silver ml-1 font-mono">
                             {remainingDaily}
                         </span>
                     </div>
@@ -165,8 +167,9 @@ const StandingsView: React.FC<{
 }> = ({ users, currentUser, hasMore, onFetchMore, isPaging, onSelectUser }) => {
     
     return (
-        <div className="flex flex-col md:h-full animate-fade-in pb-safe overflow-hidden">
-            <div className="flex flex-col md:h-full glass-dense rounded-3xl overflow-hidden">
+        // No overflow-hidden here: it cut the panel's lift shadow off square below the rounded corners.
+        <div className="flex flex-col md:h-full animate-fade-in pb-safe">
+            <div className={`flex flex-col md:h-full overflow-hidden ${TILE_DENSE}`}>
                 <div className="md:flex-1 md:overflow-y-auto custom-scrollbar p-4 md:min-h-0 pb-24 md:pb-4">
                     <RaceChart users={users} currentUser={currentUser} hasMore={hasMore} onFetchMore={onFetchMore} isPaging={isPaging} onSelectUser={onSelectUser} />
                 </div>
@@ -499,7 +502,8 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   const isLoading = !leaderboardCache && processedUsers.length === 0;
 
-  if (isLoading) return <ListSkeleton rows={10} />;
+  // Inside the scope, so the placeholders are glass as well.
+  if (isLoading) return <PageShell glassV2 bare className={PAGE_ROOT}><ListSkeleton rows={10} /></PageShell>;
 
   // Scoring rules belong beside the numbers they explain, not on a page of their own.
   const rulesAction = (
@@ -532,7 +536,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
     : selectedUserProfile;
 
   return (
-      <div ref={pageRef} className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
+      <PageShell glassV2 bare ref={pageRef} className={PAGE_ROOT}>
           <div className="flex-none">
               <PageHeader 
                   title={headerProps.title} 
@@ -583,7 +587,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
             <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
                 <div className="glass-raised rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative" onClick={e => e.stopPropagation()}>
                     {/* Header - Centered with Red Icon */}
-                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10 bg-pure-white/5">
+                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10">
                         <div className="flex items-center gap-3">
                             <div className="bg-primary-red/20 p-2 rounded-full border border-primary-red/50 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
                                 <F1CarIcon className="w-5 h-5 text-primary-red" />
@@ -594,7 +598,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                         </div>
                         <button 
                             onClick={() => setSelectedUserProfile(null)} 
-                            className="absolute right-4 top-1/2 -translate-y-1/2 p-2 hover:bg-pure-white/10 rounded-full text-highlight-silver hover:text-pure-white transition-colors"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white transition-colors"
                         >
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
@@ -621,7 +625,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                 </div>
             </div>
           )}
-      </div>
+      </PageShell>
   );
 };
 

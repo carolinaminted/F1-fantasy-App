@@ -96,6 +96,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
    * per-race modal, which is about the member on screen.
    */
   const showsOwnStanding = !isPublicView && !!setActivePage;
+  // The public view is the Standings inspection modal, and a modal never bends: the budget is per page.
+  const statLens = !isPublicView;
   // Matches breakdown.quali, which is what the league ranks on.
   const qualifyingPoints = scoreRollup.gpQualifyingPoints + scoreRollup.sprintQualifyingPoints;
   const standingFor = (category: Category) =>
@@ -446,13 +448,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
                 icon={TrophyIcon}
               />
               <div className="grid grid-cols-2 gap-3">
-                <StatTile
+                <StatTile lens={statLens}
                   label="Total Points"
                   value={scoreRollup.totalPoints}
                   unit="pts"
                   icon={TrophyIcon}
                 />
-                <StatTile
+                <StatTile lens={statLens}
                   label="Championship Rank"
                   value={globalRank ? `#${globalRank}` : '—'}
                   icon={LeaderboardIcon}
@@ -461,7 +463,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
                   {(() => {
                     const standing = standingFor('gp');
                     return (
-                      <StatTile
+                      <StatTile lens={statLens}
                         label="Grand Prix"
                         value={standing ? `#${standing.rank}` : scoreRollup.grandPrixPoints}
                         secondary={standing ? `${scoreRollup.grandPrixPoints} pts` : undefined}
@@ -477,7 +479,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
                   {(() => {
                     const standing = standingFor('sprint');
                     return (
-                      <StatTile
+                      <StatTile lens={statLens}
                         label="Sprint Race"
                         value={standing ? `#${standing.rank}` : scoreRollup.sprintPoints}
                         secondary={standing ? `${scoreRollup.sprintPoints} pts` : undefined}
@@ -493,7 +495,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
                   {(() => {
                     const standing = standingFor('quali');
                     return (
-                      <StatTile
+                      <StatTile lens={statLens}
                         label="Qualifying"
                         value={standing ? `#${standing.rank}` : qualifyingPoints}
                         secondary={standing ? `${qualifyingPoints} pts` : undefined}
@@ -509,7 +511,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
                   {(() => {
                     const standing = standingFor('fl');
                     return (
-                      <StatTile
+                      <StatTile lens={statLens}
                         label="Fastest Lap"
                         value={standing ? `#${standing.rank}` : scoreRollup.fastestLapPoints}
                         secondary={standing ? `${scoreRollup.fastestLapPoints} pts` : undefined}
