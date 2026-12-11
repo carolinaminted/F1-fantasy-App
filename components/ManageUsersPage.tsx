@@ -5,7 +5,7 @@ import { getAllUsers, getTotalUserCount, DEFAULT_PAGE_SIZE } from '../services/f
 import { BackIcon } from './icons/BackIcon.tsx';
 import { ProfileIcon } from './icons/ProfileIcon.tsx';
 import {
-    PageHeader, DataTable, SegmentedControl, Chip, NUMERIC,
+    PageHeader, PageShell, DataTable, SegmentedControl, Chip, NUMERIC,
     type Column, type Segment,
 } from './ui/index.ts';
 import { AdminToolShell } from './admin/index.ts';
@@ -217,7 +217,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
     /* An admin viewing one member is a step deeper, so the back link changes with it. */
     if (selectedUser) {
         return (
-            <div className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
+            <PageShell glassV2 bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
                 <PageHeader
                     title={selectedUser.displayName?.toUpperCase() || 'MEMBER'}
                     icon={ProfileIcon}
@@ -245,12 +245,12 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                         cancelledEventIds={cancelledEventIds}
                     />
                 </div>
-            </div>
+            </PageShell>
         );
     }
 
     return (
-        <div className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
+        <PageShell glassV2 bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
             <AdminToolShell
                 title="MEMBERS"
                 icon={ProfileIcon}
@@ -266,7 +266,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                             placeholder="Search by name or email…"
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
-                            className="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50"
                         />
                         {searchTerm && (
                             <button
@@ -333,7 +333,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
                     </>
                 )}
             </div>
-        </div>
+        </PageShell>
     );
 };
 
