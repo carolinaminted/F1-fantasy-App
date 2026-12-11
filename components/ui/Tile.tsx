@@ -25,9 +25,10 @@ const PADDING = { none: '', sm: 'p-3', md: 'p-4 md:p-5', lg: 'p-6 md:p-8' } as c
 // Support cannot change while the page is open, so it is read once.
 const HAS_SELECTOR = supportsHas(typeof CSS === 'undefined' ? undefined : CSS);
 
-// Its own component so that only lens tiles subscribe to the theme.
+// Its own component so that only lens tiles subscribe to the theme. In Open there is no tile to bend through.
 const TileLens: React.FC = () => {
   const { glass } = useTheme();
+  if (glass === 'open') return null;
   return <GlassLayerSlot tint={LENS_TINT} optics={LENS_OPTICS} blur={5} swell={false} pull={false} live
     slack={{ y: 256 }} disabled={glass === 'frosted'} />;
 };

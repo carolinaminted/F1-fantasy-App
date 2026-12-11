@@ -62,10 +62,10 @@ export const BANNER_TINT: Record<Exclude<Tone, 'neutral'>, string> = {
 };
 export const BANNER_TINT_ALPHA = 0.24;
 
-/** One tile spec, so page-local variants stop drifting apart. Glass: see styles/glass.css. */
-export const TILE_BASE = 'rounded-3xl glass transition-all duration-200';
+/** One tile spec, so page-local variants stop drifting apart. Glass: see styles/glass.css. g-surface marks it structural: Open hides it. */
+export const TILE_BASE = 'rounded-3xl glass g-surface transition-all duration-200';
 /** Long lists and tables: the same glass with more tint, so rows read over a moving backdrop. */
-export const TILE_DENSE = 'rounded-3xl glass-dense transition-all duration-200';
+export const TILE_DENSE = 'rounded-3xl glass-dense g-surface transition-all duration-200';
 export const TILE_INTERACTIVE = 'glass-interactive';
 
 // Inline for the same reason as the accent borders: a shadow class would replace the material's

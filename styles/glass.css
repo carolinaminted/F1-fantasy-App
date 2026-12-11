@@ -23,12 +23,28 @@
   --lf-orb-red: 0.50; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.28; --lf-dot: 0.50;
 }
 /* Open: text sits on the field itself, so the field is softened until every ink holds 4.5:1 at
-   each orb's peak (glassContrast.test.ts). Later than the v2 light field, which it outranks. */
+   each orb's peak (glassContrast.test.ts). The light block ties the v2 light field on specificity
+   and wins on source order, so both Open blocks must stay after it. */
 :root[data-theme="dark"][data-glass="open"] {
   --lf-orb-red: 0.45; --lf-orb-blue: 0.36; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.12; --lf-dot: 0.45;
 }
 :root[data-theme="light"][data-glass="open"] {
   --lf-orb-red: 0.34; --lf-orb-blue: 0.34; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.24; --lf-dot: 0.34;
+}
+/* Open: a structural surface (g-surface: every Tile, and sub-panels as their batch converts them)
+   disappears inside a converted page. !important because Tile paints accents and the glow inline.
+   An accentEdge tile keeps its left edge: the category or team it marks is information. */
+:root[data-glass="open"] [data-glass-v2] .g-surface {
+  background: none !important;
+  border-top-color: transparent !important;
+  border-right-color: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-glass="open"] [data-glass-v2] .g-surface:not(.border-l-4) {
+  border-left-color: transparent !important;
 }
 /* Scoped so a theme toggle on any other page changes the field at once, exactly as in v1. */
 :root:has([data-glass-v2]) :is(.light-orb, .light-dot) { transition: opacity 600ms ease; }

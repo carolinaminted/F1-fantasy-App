@@ -50,7 +50,7 @@ must stand out stays glass.
   (`Skeleton`). They carry no marker and stay glass.
 - **Lists:** the list's `Tile` disappears; plain rows keep their hairlines; lifted rows stay glass
   on the field.
-- **No bending.** `lensMode` returns `'off'` in Open: there is no surface to bend through. This
+- **No bending.** `TileLens` mounts nothing in Open: there is no surface to bend through. This
   also keeps the scroll flicker (fixed for Clear by the still layer) out of Open entirely.
 - **Unconverted pages** keep their tiles in Open until their batch lands, because the rule is
   scoped to `[data-glass-v2]`. Like the v1/v2 split, this is a step, not a regression.

@@ -403,3 +403,17 @@ for (const theme of ['dark', 'light'] as const) {
     }
   });
 }
+
+test('open: a structural surface is stripped inside a converted page, keeping only an accent edge', () => {
+  const body = block(':root[data-glass="open"] [data-glass-v2] .g-surface {');
+  for (const decl of ['background: none !important', 'box-shadow: none !important', 'backdrop-filter: none !important',
+    'border-top-color: transparent !important', 'border-right-color: transparent !important', 'border-bottom-color: transparent !important']) {
+    assert.ok(body.includes(decl), `missing ${decl}`);
+  }
+  assert.ok(block(':root[data-glass="open"] [data-glass-v2] .g-surface:not(.border-l-4) {').includes('border-left-color: transparent !important'));
+});
+
+test('cascade guard: the light Open field stays after the v2 light field, which it ties with on specificity', () => {
+  assert.ok(css.indexOf(':root[data-theme="light"][data-glass="open"] {') > css.indexOf(':root[data-theme="light"]:has([data-glass-v2]) {'),
+    'the light Open field block moved above the v2 light field and no longer wins');
+});
