@@ -43,9 +43,10 @@ export const PERMANENT_LINES: readonly (readonly [file: string, substring: strin
   ['components/showcase/GapLadder.tsx', "heat === 'battle' ? 'bg-primary-red/60' : 'bg-pure-white/15'"],
   ['components/showcase/GapLadder.tsx', 'w-2 h-2 rounded-full bg-pure-white/70'],
   ['components/showcase/GapLadder.tsx', 'w-2 h-2 rounded-full bg-pure-white/20'],
-  // Meter tracks, as Meter.tsx's own.
+  // Meter tracks, as Meter.tsx's own, and the sign-in cover's progress track.
   ['components/showcase/CategoryBreakdown.tsx', 'w-full flex rounded-full overflow-hidden bg-pure-white/10'],
   ['components/standings/EntityPointsView.tsx', 'flex h-1.5 w-full rounded-full overflow-hidden bg-pure-white/10'],
+  ['components/LoginTransition.tsx', 'h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-pure-white/10'],
 ];
 
 export const wideHits = (root: string): [file: string, line: string][] =>

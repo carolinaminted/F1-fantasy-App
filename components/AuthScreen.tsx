@@ -9,7 +9,8 @@ import { SESSION_STORAGE_KEY } from '../constants.ts';
 import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { EyeIcon } from './icons/EyeIcon.tsx';
 import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
-import { GlassButton } from './ui/index.ts';
+import { GlassButton, PageShell, withAlpha } from './ui/index.ts';
+import { BANNER_TINT } from './ui/tokens.ts';
 import { sendApiPasswordReset } from '../services/apiService.ts';
 
 const AuthScreen: React.FC = () => {
@@ -350,8 +351,8 @@ const AuthScreen: React.FC = () => {
                       </div>
                       
                       {isBlocked ? (
-                          <div className="bg-red-900/30 border border-primary-red/50 rounded-lg p-4 text-center animate-pulse">
-                              <p className="text-primary-red font-bold uppercase text-xs mb-1">Access Blocked</p>
+                          <div className="glass rounded-2xl p-4 text-center" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
+                              <p className="text-tone-danger font-bold uppercase text-xs mb-1">Access Blocked</p>
                               <p className="text-pure-white font-mono text-xl">
                                   {mins}:{secs.toString().padStart(2, '0')}
                               </p>
@@ -369,7 +370,7 @@ const AuthScreen: React.FC = () => {
                               className="block w-full glass-pill rounded-xl py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-primary-red focus:border-primary-red uppercase"
                             />
                             {failedAttempts > 0 && failedAttempts < 5 && (
-                                <p className="text-xs text-yellow-500 mt-2 text-center">
+                                <p className="text-xs text-tone-warning mt-2 text-center">
                                     Incorrect code. Please try again.
                                 </p>
                             )}
@@ -547,7 +548,8 @@ const AuthScreen: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto w-full relative">
+    // The sign-in screen is glass v2. Its card is the form's own panel, as a modal is, so Open keeps it.
+    <PageShell glassV2 bare className="max-w-md mx-auto w-full relative">
       {/* Race Start Easter Egg Overlay */}
       <EasterEggOverlay {...egg} />
 
@@ -646,8 +648,8 @@ const AuthScreen: React.FC = () => {
             renderSignupStep()
         )}
 
-        {error && <p className="text-sm text-yellow-500 text-center pt-4 font-semibold animate-pulse">{error}</p>}
-        {resetMessage && <p className="text-sm text-green-500 text-center pt-4 font-bold">{resetMessage}</p>}
+        {error && <p className="text-sm text-tone-warning text-center pt-4 font-semibold">{error}</p>}
+        {resetMessage && <p className="text-sm text-tone-success text-center pt-4 font-bold">{resetMessage}</p>}
 
         <div className="mt-6 text-center space-y-2 border-t border-pure-white/5 pt-4">
             {!isResetting ? (
@@ -664,7 +666,7 @@ const AuthScreen: React.FC = () => {
             )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 
