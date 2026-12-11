@@ -501,7 +501,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="hidden md:block text-[10px] font-mono text-highlight-silver opacity-50 mr-2">
+                            <span className="hidden md:block text-[10px] font-mono text-highlight-silver mr-2">
                                 {documents.length} items visible
                             </span>
                             <button 
@@ -518,7 +518,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                         {isLoading ? (
                             <DatabaseLoader />
                         ) : documents.length === 0 ? (
-                            <div className="p-12 text-center text-highlight-silver italic opacity-50 flex flex-col items-center justify-center h-full">
+                            <div className="p-12 text-center text-highlight-silver italic flex flex-col items-center justify-center h-full">
                                 <DatabaseIcon className="w-16 h-16 mb-4 opacity-20" />
                                 <span>No documents found in {selectedCollection}.</span>
                             </div>
@@ -560,7 +560,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                                     const headerName = config?.headers[i] || '';
                                                     return (
                                                         <div key={i} className={`${spanClass} text-xs text-pure-white truncate flex items-center`}>
-                                                            <span className="md:hidden text-[9px] uppercase tracking-widest opacity-50 mr-2 font-sans font-bold shrink-0">
+                                                            <span className="md:hidden text-[9px] uppercase tracking-widest mr-2 font-sans font-bold shrink-0">
                                                                 {headerName}:
                                                             </span>
                                                             <CellContent header={headerName} value={field} />
@@ -603,7 +603,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                         <div className="p-4 border-b border-pure-white/10 flex flex-row justify-between items-center gap-3 shrink-0 pb-safe-top">
                             <div className="min-w-0">
                                 <h3 className="text-lg md:text-xl font-bold text-pure-white">Edit Document</h3>
-                                <p className="text-[10px] md:text-xs text-highlight-silver font-mono truncate max-w-[200px] md:max-w-none opacity-70">
+                                <p className="text-[10px] md:text-xs text-highlight-silver font-mono truncate max-w-[200px] md:max-w-none">
                                     {selectedCollection} / {selectedDoc.id}
                                 </p>
                             </div>
@@ -681,7 +681,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                                 Syntax Error: {jsonError}
                                             </p>
                                         ) : (
-                                            <p className="text-[10px] md:text-xs text-highlight-silver opacity-60 text-center md:text-left hidden md:block">
+                                            <p className="text-[10px] md:text-xs text-highlight-silver text-center md:text-left hidden md:block">
                                                 Standard JSON format required. Keys must be quoted.
                                             </p>
                                         )}
