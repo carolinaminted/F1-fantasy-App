@@ -381,7 +381,9 @@ pages batch by batch. A converted page passes `glassV2` to `PageShell`, which se
 the page root and provides the context `useGlassV2()` reads. Never write the attribute by hand. A page
 that lays itself out (Standings scrolls inside itself on desktop) passes `bare` as well, so `PageShell`
 applies only its `className`. A page that hosts a view not yet converted passes `glassV2` for its
-converted views only, until the last one converts.
+converted views only, until the last one converts. A page that also renders inside another passes
+`glassV2` only as itself: `ProfilePage` is v2 as your own page, inherits the scope in the Standings
+inspection modal, and stays v1 in the admin member view.
 
 - **Bending:** `StatTile` bends by default inside a v2 page; any other `Tile` opts in with `lens`.
   Outside a v2 page neither changes. Without `:has()` (iOS 15.0–15.3) a lens tile keeps the
@@ -403,8 +405,11 @@ converted views only, until the last one converts.
   lifted rows, modals and the shell keep the Clear glass. A new structural surface takes
   `g-surface`; a control never does. A decorative wash inside a surface (an event card's status
   tint, a locked or cancelled screen's watermark) carries `g-wash`, which Open hides with the surface.
-  An alert (a `Banner`, a callout inside a modal) is not a surface: Open keeps it. A segmented choice
-  selects with `glass-lens`, in the view switch and the Race modal alike.
+  An alert (a `Banner`, a callout inside a modal, the history's Score Adjustment, sign-up's Access
+  Blocked) is not a surface: Open keeps it, and it never pulses. The sign-in card is the form's own
+  panel, as a modal is, so Open keeps it too. A segmented choice selects with `glass-lens`, in the view
+  switch and the Race modal alike. Hover never fills a row or a menu item: a menu item's ink brightens,
+  and the history and usage rows and the League link pills have no hover cue yet.
 - **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
   the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
   pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
@@ -415,7 +420,8 @@ converted views only, until the last one converts.
   `bg-pure-white/`, `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist shrinks as each batch lands;
   the solid-on-purpose screens and documented tints are permanent exceptions in `utils/glassSweep.ts`.
 
-Converted: Home, Standings, Race (Picks, Weekend and Results). Pages without `glassV2` are still v1.
+Converted: Home, Standings, Race, League, Profile and the sign-in screen. Admin and the shell are
+still v1.
 
 ### Utilities
 
@@ -469,7 +475,7 @@ steps.
 | Glow | `shadow-[0_0_30px_rgba(218,41,28,0.18)]`: rare, a single hero or winner tile |
 
 A few surfaces stay solid on purpose and say so with a `glass:solid` note on the line: the canvas
-itself, and the `RedFlagScreen` and `EasterEgg` stages.
+itself, the `RedFlagScreen` and `EasterEgg` stages, and Venmo's own blue on the two pay buttons.
 
 The way in is glass too. `AppSkeleton` copies the shell's boxes (rail, floating header, tiles, tab
 bar) so nothing moves when the app replaces it. `LoginTransition`, the 2.2-second cover a fresh
