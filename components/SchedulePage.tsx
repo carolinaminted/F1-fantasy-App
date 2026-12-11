@@ -684,7 +684,7 @@ const EventDetailsModal: React.FC<{
                     </div>
 
                     {/* Session Timetable vs. Race Results, selected as the view switch above the page selects. */}
-                    <div role="tablist" className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
+                    <div role="tablist" aria-label="Event details" className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
                         <button
                             role="tab"
                             aria-selected={activeModalView === 'timetable'}

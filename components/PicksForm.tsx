@@ -616,7 +616,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
           />
         );
       })()}
-      
     </>
   );
 };

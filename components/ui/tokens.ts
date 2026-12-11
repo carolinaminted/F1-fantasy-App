@@ -192,6 +192,7 @@ export const withAlpha = (hex: string, alpha: number): string => {
  * An option card in the pick sheet. A team colour is a tint beneath the material and its edge; the option already in
  * the slot is lifted, as a selected row is: its own glass-dense with an outline over the restated material layers,
  * because a ring class loses to the material's box-shadow. An unavailable option passes no colour.
+ * `color` must be `#RRGGBB` hex or `undefined`: `withAlpha` parses only hex, and a `var()` or `rgb()` value yields `rgba(NaN…)`.
  */
 export const pickOption = (color: string | undefined, current: boolean): { lit: boolean; style?: CSSProperties } => {
   if (!color && !current) return { lit: false };
