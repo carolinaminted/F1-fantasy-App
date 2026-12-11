@@ -217,6 +217,12 @@ body, #root { min-height: 100dvh; }
 :root[data-theme="dark"][data-glass="clear"] :is(.glass, .glass-dense, .glass-raised, .glass-chrome) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome) {
   --g-blur: blur(5px) saturate(100%);
 }
+/* The chrome floats over the page, so wherever a tile scrolls under it, it samples a surface the tile's
+   saturate() has already pushed: at 150% muted ink there read 4.33:1 over the red orb. */
+:root[data-theme="dark"][data-glass="open"] .glass-chrome,
+:root[data-theme="dark"][data-glass="clear"] .glass-chrome {
+  --g-blur: blur(5px) saturate(100%);
+}
 
 /* Registered so it does not inherit: a lens tile's inner glow must not reach a nested `glass`
    element inside it, which would otherwise draw the glow as well. */

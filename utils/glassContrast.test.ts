@@ -219,6 +219,23 @@ for (const glass of GLASSES) {
     assert.equal(g('dark', glass, '--g-pill-border'), g('dark', glass, '--g-border'));
   });
 }
+// The chrome is fixed over the page, so where a tile scrolls under it, it samples that tile's painted surface: the tile's
+// saturate() once, then the chrome's own. The header over a tile on the red orb measured 4.33:1 for muted ink at 150%.
+const CHROME = (glass: 'clear' | 'open') => `:root[data-theme="dark"][data-glass="${glass}"] .glass-chrome`;
+const chromeBlur = (theme: Theme, glass: Glass) =>
+  theme === 'dark' && glass === 'clear' ? prop(block(`${CHROME('clear')} {`), '--g-blur') : g(theme, glass, '--g-blur');
+for (const theme of THEMES) {
+  for (const glass of GLASSES) {
+    test(`${theme} · ${glass}: the chrome over a tile holds every read ink`, () => {
+      for (const tile of LAYERS) {
+        const list = surfaces(theme, glass, tile).flatMap(([where, under]) =>
+          lit(theme, glass, over(parseRgba(g(theme, glass, '--g-tint')), applyFilter(under, chromeBlur(theme, glass))))
+            .map((s): [string, Rgb] => [`${where}, under a ${tile} tile`, s]));
+        for (const [name, ink] of INKS[theme]) holds(ink, list, `${name} on the chrome`);
+      }
+    });
+  }
+}
 test('the dark nested rule, Clear and its Open twin, takes the chrome as a parent and covers every inner material', () => {
   // The Open twin heads the selector list, so a comma follows it where Clear has the brace.
   assert.ok(css.includes(NESTED('open').replace(/ \{$/, ',')), 'the dark Open nested rule was renamed or narrowed');

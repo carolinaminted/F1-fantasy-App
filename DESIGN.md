@@ -392,7 +392,8 @@ scroll, at most 3 frames over 50 ms): a page that fails it caps its stat tiles b
 A material inside a material samples its parent's surface, not the page. So in dark Clear a nested
 material (a sub-panel, a lifted row, a tooltip, a pill or a chrome control, inside `glass`,
 `glass-dense`, `glass-raised` or `glass-chrome`) drops to `saturate(100%)`, and
-`glassContrast.test.ts` models every combination two levels deep. A sub-panel that holds no controls
+`glassContrast.test.ts` models every combination two levels deep. `glass-chrome` itself drops too: it
+floats over the page, so wherever a tile scrolls under it, it samples that tile's surface. A sub-panel that holds no controls
 is `glass`, one radius step smaller than its tile. A group of controls inside a tile or a modal (a
 form's fields, a switch and its Save) is a hairline box (`rounded-2xl border border-pure-white/10`),
 not glass, so no glass sits three deep. The exception is a floating menu (the race menu, the rule-set
