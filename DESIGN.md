@@ -455,7 +455,7 @@ form's own panel, as a modal is, so Open keeps it.
 | `glass-chrome` | Floating header, `TabBar`, desktop rail, sticky table headers |
 | `glass-pill` | Chips, segmented controls, pick slots, small buttons |
 | `glass-scrim` | The dimmed backdrop behind an overlay |
-| `glass-interactive` | Added to a material that is clickable: pointer, brighter rim on hover, `scale(0.99)` on press (`TILE_INTERACTIVE`) |
+| `glass-interactive` | Added to a material that is clickable: pointer, brighter highlight on hover, `scale(0.99)` on press, no pointer when disabled (`TILE_INTERACTIVE`) |
 | `glass-lens` | The selected option's flat highlight. The WebGL lens swells out of it; without WebGL it *is* the lens |
 | `glass-cta` | The primary CTA's red face (`GlassButton`), the finished look before or without WebGL |
 
