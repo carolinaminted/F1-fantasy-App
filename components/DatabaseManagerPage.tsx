@@ -560,7 +560,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                                     const headerName = config?.headers[i] || '';
                                                     return (
                                                         <div key={i} className={`${spanClass} text-xs text-pure-white truncate flex items-center`}>
-                                                            <span className="md:hidden text-[9px] uppercase tracking-widest mr-2 font-sans font-bold shrink-0">
+                                                            <span className="md:hidden text-[9px] uppercase tracking-widest text-highlight-silver mr-2 font-sans font-bold shrink-0">
                                                                 {headerName}:
                                                             </span>
                                                             <CellContent header={headerName} value={field} />
