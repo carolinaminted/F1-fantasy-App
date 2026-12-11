@@ -148,7 +148,9 @@
   --color-tone-success: oklch(79.2% .209 151.711);  /* exactly green-400  */
   --color-tone-warning: oklch(82.8% .189 84.429);   /* exactly amber-400  */
   --color-tone-info:    oklch(78.5% .115 274.713);  /* exactly indigo-300 */
-  --color-tone-danger:  var(--color-primary-red);  /* follows the red; the v2 glass scope overrides it */
+  /* Read text in red. The brand red itself is 3.8:1 on dark glass over the red orb; this is the
+     gp ink's shade, the same hue lifted until it holds. */
+  --color-tone-danger:  #F4BFBB;
   --color-status-live:  #EF4444;  /* red-500    — session in progress */
   --color-status-done:  #10B981;  /* emerald-500 — session complete   */
 
@@ -193,7 +195,7 @@
   --color-accent-gray:      #D9D9D4;  /* borders, text accents */
   --color-pure-white:       #0A0A0A;  /* ink + hairlines    */
   --color-ghost-white:      #1C1C1C;  /* body copy          */
-  --color-highlight-silver: #56565A;  /* muted / micro-labels */
+  --color-highlight-silver: #424247;  /* muted / micro-labels */
   --color-primary-red:      #C41E12;  /* same hue, darkened for AA on light */
 
   /* Category colors shift luminance only — never hue. DESIGN.md protects the
@@ -204,11 +206,13 @@
   --color-category-quali:   #2563EB;  /* blue-600   */
   --color-category-sprint:  #A16207;  /* yellow-700 — 600 only reaches 2.7:1 on this canvas */
   --color-category-fl:      #9333EA;  /* purple-600 */
-  /* category-gp follows --color-primary-red automatically. */
-  --color-category-gp-ink:      #C41E12;
-  --color-category-quali-ink:   #2159D4;
-  --color-category-sprint-ink:  #8D5606;
-  --color-category-fl-ink:      #882FD8;
+  /* category-gp follows --color-primary-red automatically. The text inks sit darker than the
+     category colours: Clear glass is see-through over a strong field, and each shade is the
+     lightest of its hue that holds 4.5:1 there (glassContrast.test.ts). */
+  --color-category-gp-ink:      #8B150D;
+  --color-category-quali-ink:   #184099;
+  --color-category-sprint-ink:  #643D04;
+  --color-category-fl-ink:      #62229C;
 
   --color-elev-0: #E4E4DF;  /* ramp inverts: recessed is darker than canvas */
   --color-elev-1: #FFFFFF;
@@ -220,16 +224,17 @@
   --color-neutral-fill: #C9C9C3;
   --color-neutral-edge: #9A9A94;
 
-  --color-tone-success: #15803D;  /* green-700 — 600 only reaches 3.1:1 */
-  --color-tone-warning: #B45309;  /* amber-700 — 600 only reaches 3.0:1 */
-  --color-tone-info:    #4F46E5;  /* indigo-600 */
+  /* Tones and medals: the same rule as the category inks. */
+  --color-tone-success: #0D5126;
+  --color-tone-warning: #733506;
+  --color-tone-info:    #3A34A9;
+  --color-tone-danger:  #8B150D;
   --color-status-live:  #DC2626;  /* red-600     */
   --color-status-done:  #059669;  /* emerald-600 */
 
-  /* Lightest step of each hue that clears AA on this canvas. */
-  --color-medal-gold:   #A16207;  /* yellow-700, 4.6:1 */
-  --color-medal-silver: #4B5563;  /* gray-600 — 500 only reaches 4.51:1 */
-  --color-medal-bronze: #C2410C;  /* orange-700 — 600 only reaches 3.3:1 */
+  --color-medal-gold:   #653E04;
+  --color-medal-silver: #3E4752;
+  --color-medal-bronze: #7E2A08;
 }
 
 /* ---- Pinning a subtree to dark --------------------------------------------------
@@ -273,7 +278,7 @@
   --color-tone-success: oklch(79.2% .209 151.711);
   --color-tone-warning: oklch(82.8% .189 84.429);
   --color-tone-info:    oklch(78.5% .115 274.713);
-  --color-tone-danger:  var(--color-primary-red);
+  --color-tone-danger:  #F4BFBB;
   --color-status-live:  #EF4444;
   --color-status-done:  #10B981;
 

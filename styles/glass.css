@@ -1,46 +1,41 @@
 /*
- * Liquid glass. Spec: docs/superpowers/specs/2026-12-09-liquid-glass-design.md
+ * Liquid glass. Specs: docs/superpowers/specs/2026-12-09-liquid-glass-design.md and, for the values
+ * below, docs/superpowers/specs/2026-12-10-liquid-glass-v2-rollout-design.md.
  *
  * Six combinations (three glass styles × two themes), data-theme × data-glass, each a block of
- * variables. Components never read the combination: they use a utility. The rim is a gradient
- * border (border-box layer under a transparent border), so no material needs ::before/::after or
- * a position. That matters: a utility that set `position` would fight `absolute`/`fixed` classes
- * on Tailwind's emit order.
+ * variables. Components never read the combination: they use a utility. The rim is drawn on the
+ * edge (--g-border, --g-rim-inset), so no material needs ::before/::after or a position. That
+ * matters: a utility that set `position` would fight `absolute`/`fixed` classes on Tailwind's emit
+ * order. The border-box layer and the top specular line are still in each utility's recipe, but
+ * --g-rim, --g-rim2, --g-edge, --g-pill-edge and --g-spec are transparent in every combination.
  *
  * utils/glassContrast.test.ts parses this file. Keep each value a literal rgba()/#hex, and keep
- * the six combination selectors exactly as written.
- * --g-border and --g-rim-inset are unset outside the v2 trial, so a material there renders as v1.
+ * the combination selectors exactly as written.
  */
 
 :root, :root[data-theme="dark"] {
   --lf-orb-red: 0.55; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.14; --lf-dot: 0.55;
 }
 :root[data-theme="light"] {
-  --lf-orb-red: 0.33; --lf-orb-blue: 0.26; --lf-orb-purple: 0.22; --lf-orb-yellow: 0.20; --lf-dot: 0.33;
-}
-/* Stronger only while a v2 surface is mounted. Over these orbs the v1 light blocks fail the
-   category-ink check (about 4.1:1), so every other page keeps the field above. */
-:root[data-theme="light"]:has([data-glass-v2]) {
   --lf-orb-red: 0.50; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.28; --lf-dot: 0.50;
 }
 /* Open: text sits on the field itself, so the field is softened until every ink holds 4.5:1 at
-   each orb's peak (glassContrast.test.ts). The light Open block ties the v2 light field on
-   specificity and wins on source order, so it must stay after it (the dark block does not tie). */
+   each orb's peak (glassContrast.test.ts). */
 :root[data-theme="dark"][data-glass="open"] {
   --lf-orb-red: 0.45; --lf-orb-blue: 0.36; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.12; --lf-dot: 0.45;
 }
 :root[data-theme="light"][data-glass="open"] {
   --lf-orb-red: 0.34; --lf-orb-blue: 0.34; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.24; --lf-dot: 0.34;
 }
-/* Open: no tile covers the field's "01", so text crosses its 2px stroke. At the v1 alpha of 0.45
-   the ink on it fell below 4.5:1 (glassContrast.test.ts models every ink over every orb peak).
-   Each alpha is the largest, to two decimals, that keeps the worst ink at 4.6:1 or better. */
+/* Open: no tile covers the field's "01", so text crosses its 2px stroke. At the field's own alpha
+   of 0.45 the ink on it fell below 4.5:1 (glassContrast.test.ts models every ink over every orb
+   peak). Each alpha is the largest, to two decimals, that keeps the worst ink at 4.6:1 or better. */
 :root[data-theme="dark"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.17); }
 :root[data-theme="light"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.09); }
-/* Open: a structural surface (g-surface: every Tile, and sub-panels as their batch converts them)
-   disappears inside a converted page. !important because Tile paints accents and the glow inline.
-   An accentEdge tile keeps its left edge: the category or team it marks is information. */
-:root[data-glass="open"] [data-glass-v2] .g-surface {
+/* Open: a structural surface (g-surface: every Tile, and the sub-panels that hold no controls)
+   disappears. !important because Tile paints accents and the glow inline. An accentEdge tile keeps
+   its left edge: the category or team it marks is information. */
+:root[data-glass="open"] .g-surface {
   background: none !important;
   border-top-color: transparent !important;
   border-right-color: transparent !important;
@@ -49,32 +44,36 @@
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-:root[data-glass="open"] [data-glass-v2] .g-surface:not(.border-l-4) {
+:root[data-glass="open"] .g-surface:not(.border-l-4) {
   border-left-color: transparent !important;
 }
 /* A decorative wash painted inside a surface (an event card's status tint) goes with it: in Open nothing is
    drawn where a tile was. */
-:root[data-glass="open"] [data-glass-v2] .g-surface .g-wash { display: none; }
-/* Scoped so a theme toggle on any other page changes the field at once, exactly as in v1. */
-:root:has([data-glass-v2]) :is(.light-orb, .light-dot) { transition: opacity 600ms ease; }
+:root[data-glass="open"] .g-surface .g-wash { display: none; }
 /* The app shell is all position: fixed, so body and #root are 0px tall and the lens engine's page
    picture (drawn from document.body, and it skips an empty box such as #root) comes out blank: black tiles. */
-body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh; }
+body, #root { min-height: 100dvh; }
 
+/* Dark Clear has no top sheen: modelled at a tile's top edge, 0.03 put muted ink at 4.41:1 over the
+   red orb (glassContrast.test.ts). The pinned-dark copy below repeats it. */
 :root, :root[data-theme="dark"][data-glass="open"], :root[data-theme="dark"][data-glass="clear"] {
-  --g-blur: blur(5px) saturate(220%) brightness(1.1);
-  --g-tint: rgba(12, 12, 14, 0.38);
+  --g-blur: blur(5px) saturate(150%);
+  --g-tint: rgba(12, 12, 14, 0.14);
   --g-tint-dense: rgba(12, 12, 14, 0.58);
   --g-tint-raised: rgba(22, 22, 26, 0.72);
-  --g-hi: rgba(255, 255, 255, 0.12);
-  --g-hi2: rgba(255, 255, 255, 0.07);
-  --g-hi-hover: rgba(255, 255, 255, 0.16);
-  --g-edge: rgba(255, 255, 255, 0.08);
-  --g-pill-edge: rgba(255, 255, 255, 0.08);
-  --g-spec: rgba(255, 255, 255, 0.6);
-  --g-rim: rgba(255, 255, 255, 0.95);
-  --g-rim2: rgba(255, 255, 255, 0.45);
-  --g-sheen: rgba(255, 255, 255, 0.12);
+  --g-hi: rgba(255, 255, 255, 0.03);
+  --g-hi2: rgba(255, 255, 255, 0.02);
+  --g-hi-hover: rgba(255, 255, 255, 0.06);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
+  --g-sheen: rgba(255, 255, 255, 0);
+  --g-border: rgba(255, 255, 255, 0.14);
+  --g-pill-border: rgba(255, 255, 255, 0.14);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(255, 255, 255, 0.18);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
   --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
   --g-scrim: rgba(5, 5, 6, 0.55);
   --lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06));
@@ -88,12 +87,16 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --g-hi: rgba(255, 255, 255, 0.04);
   --g-hi2: rgba(255, 255, 255, 0.02);
   --g-hi-hover: rgba(255, 255, 255, 0.08);
-  --g-edge: rgba(255, 255, 255, 0.10);
-  --g-pill-edge: rgba(255, 255, 255, 0.10);
-  --g-spec: rgba(255, 255, 255, 0.18);
-  --g-rim: rgba(255, 255, 255, 0.25);
-  --g-rim2: rgba(255, 255, 255, 0.06);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
   --g-sheen: rgba(255, 255, 255, 0.03);
+  --g-border: rgba(255, 255, 255, 0.10);
+  --g-pill-border: rgba(255, 255, 255, 0.10);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.25), inset -1px -1px 0 rgba(255, 255, 255, 0.06);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
   --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.55);
   --g-scrim: rgba(5, 5, 6, 0.7);
   --lens-bg: rgba(255, 255, 255, 0.12);
@@ -102,39 +105,47 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
 :root[data-theme="light"][data-glass="open"],
 :root[data-theme="light"][data-glass="clear"] {
   --g-blur: blur(6px) saturate(200%) brightness(1.06);
-  --g-tint: rgba(255, 255, 255, 0.46);
+  --g-tint: rgba(255, 255, 255, 0.18);
   --g-tint-dense: rgba(255, 255, 255, 0.62);
   --g-tint-raised: rgba(255, 255, 255, 0.74);
-  --g-hi: rgba(255, 255, 255, 0.30);
-  --g-hi2: rgba(255, 255, 255, 0.22);
-  --g-hi-hover: rgba(255, 255, 255, 0.45);
-  --g-edge: rgba(255, 255, 255, 0.55);
-  /* A pill usually sits on a card of the same white; a white hairline would vanish there. */
-  --g-pill-edge: rgba(10, 10, 10, 0.22);
-  --g-spec: rgba(255, 255, 255, 1);
-  --g-rim: rgba(255, 255, 255, 1);
-  --g-rim2: rgba(255, 255, 255, 0.7);
-  --g-sheen: rgba(255, 255, 255, 0.45);
-  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.25);
+  --g-hi: rgba(255, 255, 255, 0.06);
+  --g-hi2: rgba(255, 255, 255, 0.03);
+  --g-hi-hover: rgba(255, 255, 255, 0.12);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
+  --g-sheen: rgba(255, 255, 255, 0.10);
+  --g-border: rgba(10, 10, 20, 0.08);
+  /* A pill usually sits on a card of the same white; the tile's faint hairline would vanish there. */
+  --g-pill-border: rgba(10, 10, 10, 0.22);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.55);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.45), inset 0 14px 22px -16px rgba(255, 255, 255, 0.50);
+  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.30);
   --g-scrim: rgba(240, 240, 238, 0.5);
   --lens-bg: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0.8));
   --lens-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 :root[data-theme="light"][data-glass="frosted"] {
-  --g-blur: blur(36px) saturate(150%);
-  --g-tint: rgba(255, 255, 255, 0.84);
+  --g-blur: blur(30px) saturate(180%);
+  --g-tint: rgba(255, 255, 255, 0.62);
   --g-tint-dense: rgba(255, 255, 255, 0.9);
   --g-tint-raised: rgba(255, 255, 255, 0.92);
-  --g-hi: rgba(255, 255, 255, 0.10);
-  --g-hi2: rgba(255, 255, 255, 0.05);
-  --g-hi-hover: rgba(255, 255, 255, 0.2);
-  --g-edge: rgba(0, 0, 0, 0.06);
-  --g-pill-edge: rgba(10, 10, 10, 0.22);
-  --g-spec: rgba(255, 255, 255, 1);
-  --g-rim: rgba(255, 255, 255, 0.7);
-  --g-rim2: rgba(255, 255, 255, 0.3);
-  --g-sheen: rgba(255, 255, 255, 0.2);
-  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.2);
+  --g-hi: rgba(255, 255, 255, 0.06);
+  --g-hi2: rgba(255, 255, 255, 0.03);
+  --g-hi-hover: rgba(255, 255, 255, 0.12);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
+  --g-sheen: rgba(255, 255, 255, 0.10);
+  --g-border: rgba(10, 10, 20, 0.08);
+  --g-pill-border: rgba(10, 10, 10, 0.22);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.55);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.45), inset 0 14px 22px -16px rgba(255, 255, 255, 0.50);
+  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.30);
   --g-scrim: rgba(240, 240, 238, 0.7);
   --lens-bg: #FFFFFF;
   --lens-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
@@ -142,23 +153,27 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
 
 /* A subtree pinned dark (RedFlagScreen, EasterEgg: data-theme="dark" on their root) still sits
    under :root[data-theme="light"], so the blocks above would give it white glass under white ink.
-   These repeat the dark values for it. Toast keeps its own fills and its reviewed light-theme rim.
+   These repeat the dark values for it. Toast keeps its own fills (below) over the theme's glass.
    glassContrast.test.ts holds each one equal to its dark block. */
 :root[data-theme="light"][data-glass="open"] [data-theme="dark"]:not([data-toast]),
 :root[data-theme="light"][data-glass="clear"] [data-theme="dark"]:not([data-toast]) {
-  --g-blur: blur(5px) saturate(220%) brightness(1.1);
-  --g-tint: rgba(12, 12, 14, 0.38);
+  --g-blur: blur(5px) saturate(150%);
+  --g-tint: rgba(12, 12, 14, 0.14);
   --g-tint-dense: rgba(12, 12, 14, 0.58);
   --g-tint-raised: rgba(22, 22, 26, 0.72);
-  --g-hi: rgba(255, 255, 255, 0.12);
-  --g-hi2: rgba(255, 255, 255, 0.07);
-  --g-hi-hover: rgba(255, 255, 255, 0.16);
-  --g-edge: rgba(255, 255, 255, 0.08);
-  --g-pill-edge: rgba(255, 255, 255, 0.08);
-  --g-spec: rgba(255, 255, 255, 0.6);
-  --g-rim: rgba(255, 255, 255, 0.95);
-  --g-rim2: rgba(255, 255, 255, 0.45);
-  --g-sheen: rgba(255, 255, 255, 0.12);
+  --g-hi: rgba(255, 255, 255, 0.03);
+  --g-hi2: rgba(255, 255, 255, 0.02);
+  --g-hi-hover: rgba(255, 255, 255, 0.06);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
+  --g-sheen: rgba(255, 255, 255, 0);
+  --g-border: rgba(255, 255, 255, 0.14);
+  --g-pill-border: rgba(255, 255, 255, 0.14);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(255, 255, 255, 0.18);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
   --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
   --g-scrim: rgba(5, 5, 6, 0.55);
   --lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06));
@@ -172,162 +187,34 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --g-hi: rgba(255, 255, 255, 0.04);
   --g-hi2: rgba(255, 255, 255, 0.02);
   --g-hi-hover: rgba(255, 255, 255, 0.08);
-  --g-edge: rgba(255, 255, 255, 0.10);
-  --g-pill-edge: rgba(255, 255, 255, 0.10);
-  --g-spec: rgba(255, 255, 255, 0.18);
-  --g-rim: rgba(255, 255, 255, 0.25);
-  --g-rim2: rgba(255, 255, 255, 0.06);
+  --g-edge: rgba(255, 255, 255, 0);
+  --g-pill-edge: rgba(255, 255, 255, 0);
+  --g-spec: rgba(255, 255, 255, 0);
+  --g-rim: rgba(255, 255, 255, 0);
+  --g-rim2: rgba(255, 255, 255, 0);
   --g-sheen: rgba(255, 255, 255, 0.03);
+  --g-border: rgba(255, 255, 255, 0.10);
+  --g-pill-border: rgba(255, 255, 255, 0.10);
+  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.25), inset -1px -1px 0 rgba(255, 255, 255, 0.06);
+  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
   --g-lift: 0 14px 34px -12px rgba(0, 0, 0, 0.55);
   --g-scrim: rgba(5, 5, 6, 0.7);
   --lens-bg: rgba(255, 255, 255, 0.12);
   --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-/* ── v2: the Home trial (spec 2026-12-10-liquid-glass-v2-design.md) ──
-   Scoped to [data-glass-v2]. The rim leaves the border-box layer, which lies under the whole
-   translucent fill, for inset shadows on the edge; the tint and the white wash drop.
-   glassContrast.test.ts holds these blocks to 4.5:1 with saturate() modelled. Keep them after
-   every v1 block: the test takes the first match of a selector. */
-:root[data-theme="dark"][data-glass="open"] [data-glass-v2],
-:root[data-theme="dark"][data-glass="clear"] [data-glass-v2] {
-  --g-blur: blur(5px) saturate(150%);
-  --g-tint: rgba(12, 12, 14, 0.14);
-  --g-hi: rgba(255, 255, 255, 0.03);
-  --g-hi2: rgba(255, 255, 255, 0.02);
-  --g-hi-hover: rgba(255, 255, 255, 0.06);
-  --g-sheen: rgba(255, 255, 255, 0.03);
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(255, 255, 255, 0.14);
-  --g-pill-border: rgba(255, 255, 255, 0.14);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(255, 255, 255, 0.18);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
-  --color-tone-danger: #F4BFBB;
-}
-:root[data-theme="dark"][data-glass="frosted"] [data-glass-v2] {
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(255, 255, 255, 0.10);
-  --g-pill-border: rgba(255, 255, 255, 0.10);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.25), inset -1px -1px 0 rgba(255, 255, 255, 0.06);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
-  --color-tone-danger: #F4BFBB;
-}
-
-/* Only Tile's glow reads this. Outside the trial it falls back to --g-lift, which is what v1 has
-   always rendered: the old glow class is emitted before .glass and lost to its box-shadow. */
-[data-glass-v2] {
+/* Only Tile's glow reads this: a red ring and a soft red bloom where the lift would be. */
+:root {
   --g-glow: 0 0 0 1px rgba(218, 41, 28, 0.4), 0 0 44px -6px rgba(218, 41, 28, 0.6);
-}
-:root[data-theme="light"][data-glass="open"] [data-glass-v2],
-:root[data-theme="light"][data-glass="clear"] [data-glass-v2] {
-  --g-tint: rgba(255, 255, 255, 0.18);
-  --g-hi: rgba(255, 255, 255, 0.06);
-  --g-hi2: rgba(255, 255, 255, 0.03);
-  --g-hi-hover: rgba(255, 255, 255, 0.12);
-  --g-sheen: rgba(255, 255, 255, 0.10);
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(10, 10, 20, 0.08);
-  --g-pill-border: rgba(10, 10, 10, 0.22);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.55);
-  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.30);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.45), inset 0 14px 22px -16px rgba(255, 255, 255, 0.50);
-  --color-highlight-silver: #424247;
-  --color-category-gp-ink: #8B150D;
-  --color-category-quali-ink: #184099;
-  --color-category-sprint-ink: #643D04;
-  --color-category-fl-ink: #62229C;
-  --color-tone-success: #0D5126;
-  --color-tone-warning: #733506;
-  --color-tone-info: #3A34A9;
-  --color-tone-danger: #8B150D;
-  --color-medal-gold: #653E04;
-  --color-medal-silver: #3E4752;
-  --color-medal-bronze: #7E2A08;
-}
-:root[data-theme="light"][data-glass="frosted"] [data-glass-v2] {
-  --g-blur: blur(30px) saturate(180%);
-  --g-tint: rgba(255, 255, 255, 0.62);
-  --g-hi: rgba(255, 255, 255, 0.06);
-  --g-hi2: rgba(255, 255, 255, 0.03);
-  --g-hi-hover: rgba(255, 255, 255, 0.12);
-  --g-sheen: rgba(255, 255, 255, 0.10);
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(10, 10, 20, 0.08);
-  --g-pill-border: rgba(10, 10, 10, 0.22);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.55);
-  --g-lift: 0 14px 34px -14px rgba(20, 20, 30, 0.30);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.45), inset 0 14px 22px -16px rgba(255, 255, 255, 0.50);
-  --color-highlight-silver: #424247;
-  --color-category-gp-ink: #8B150D;
-  --color-category-quali-ink: #184099;
-  --color-category-sprint-ink: #643D04;
-  --color-category-fl-ink: #62229C;
-  --color-tone-success: #0D5126;
-  --color-tone-warning: #733506;
-  --color-tone-info: #3A34A9;
-  --color-tone-danger: #8B150D;
-  --color-medal-gold: #653E04;
-  --color-medal-silver: #3E4752;
-  --color-medal-bronze: #7E2A08;
-}
-
-/* The Easter egg stage inside Home is pinned dark. Under the light theme it would inherit the
-   light v2 values from the scope; these repeat the dark v2 blocks for it. The test holds each
-   one equal to its dark block. */
-:root[data-theme="light"][data-glass="open"] [data-glass-v2] [data-theme="dark"]:not([data-toast]),
-:root[data-theme="light"][data-glass="clear"] [data-glass-v2] [data-theme="dark"]:not([data-toast]) {
-  --g-blur: blur(5px) saturate(150%);
-  --g-tint: rgba(12, 12, 14, 0.14);
-  --g-hi: rgba(255, 255, 255, 0.03);
-  --g-hi2: rgba(255, 255, 255, 0.02);
-  --g-hi-hover: rgba(255, 255, 255, 0.06);
-  --g-sheen: rgba(255, 255, 255, 0.03);
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(255, 255, 255, 0.14);
-  --g-pill-border: rgba(255, 255, 255, 0.14);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(255, 255, 255, 0.18);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
-  --color-tone-danger: #F4BFBB;
-}
-:root[data-theme="light"][data-glass="frosted"] [data-glass-v2] [data-theme="dark"]:not([data-toast]) {
-  --g-spec: rgba(255, 255, 255, 0);
-  --g-rim: rgba(255, 255, 255, 0);
-  --g-rim2: rgba(255, 255, 255, 0);
-  --g-edge: rgba(255, 255, 255, 0);
-  --g-pill-edge: rgba(255, 255, 255, 0);
-  --g-border: rgba(255, 255, 255, 0.10);
-  --g-pill-border: rgba(255, 255, 255, 0.10);
-  --g-rim-inset: inset 1px 1px 0 rgba(255, 255, 255, 0.25), inset -1px -1px 0 rgba(255, 255, 255, 0.06);
-  --g-crystal-glow: inset 0 -10px 18px -10px rgba(255, 255, 255, 0.14), inset 0 14px 22px -16px rgba(255, 255, 255, 0.16);
-  --color-tone-danger: #F4BFBB;
 }
 
 /* A material inside a material (a sub-panel, a lifted row, a tooltip, a pill or a chrome control)
    samples its parent's surface, which the parent's saturate() has already pushed once. A second 150%
    puts muted text on a sub-panel over the red orb at 3.8:1. Only dark Clear needs it;
-   glassContrast.test.ts models every combination. */
-:root[data-theme="dark"][data-glass="open"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome),
-:root[data-theme="dark"][data-glass="clear"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome) {
+   glassContrast.test.ts models every combination. The chrome is a parent too: the rail's switches and
+   the race menu's filter pills sit on it. */
+:root[data-theme="dark"][data-glass="open"] :is(.glass, .glass-dense, .glass-raised, .glass-chrome) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome),
+:root[data-theme="dark"][data-glass="clear"] :is(.glass, .glass-dense, .glass-raised, .glass-chrome) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome) {
   --g-blur: blur(5px) saturate(100%);
 }
 
