@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-// Apart from glassSweep.test.ts so the allowlist generator in the rollout plan (batch 0, Task 4) can import it.
+// Apart from glassSweep.test.ts so a one-line node command can print the current hits.
 
 export const stripComments = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
@@ -22,7 +22,7 @@ export const exemptLine = (lines: string[], i: number): boolean =>
 
 // A fill from a class looks the same in Clear and Frosted, and on a glass element it loses to the
 // material's background shorthand, which Tailwind emits later.
-export const WIDE = /(?<![\w-])bg-(?:black\/|white\/|pure-white\/|elev-|\[#|[a-z]+-900\/)/;
+export const WIDE = /(?<![\w-])bg-(?:black\/|white\/|pure-white\/|elev-|\[#|\[(?:rgba?|hsla?|color-mix)\(|[a-z]+-900\/)/;
 
 // Solid on purpose (DESIGN.md, Depth). These never leave.
 export const PERMANENT_FILES: Readonly<Record<string, string>> = {

@@ -283,18 +283,20 @@ for (const [utility, border] of Object.entries({
 // Nested glass: a material inside a material samples its parent's painted surface (the backdrop
 // root), not the page, so the inner filter chain runs on the parent surface. Sub-panels are `glass`;
 // highlighted list rows are `glass-dense`.
-const NESTED = (theme: Theme, glass: Glass) =>
-  `:root[data-theme="${theme}"][data-glass="${glass}"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense) {`;
+// Inner: a sub-panel (glass), a lifted row (glass-dense), a tooltip (glass-raised), a pill or a chrome control.
+const NESTED = (theme: Theme, glass: Glass | 'open') =>
+  `:root[data-theme="${theme}"][data-glass="${glass}"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome) {`;
 const nestedBlur = (theme: Theme, glass: Glass) =>
   css.includes(NESTED(theme, glass)) ? prop(block(NESTED(theme, glass)), '--g-blur') : v2(theme, glass, '--g-blur');
-const v2NestedSurfaces = (theme: Theme, glass: Glass, inner: '--g-tint' | '--g-tint-dense'): [string, Rgb][] =>
+// Pills and chrome take --g-tint, as glass does; a tooltip takes --g-tint-raised.
+const v2NestedSurfaces = (theme: Theme, glass: Glass, inner: '--g-tint' | '--g-tint-dense' | '--g-tint-raised'): [string, Rgb][] =>
   v2Surfaces(theme, glass).flatMap(([where, parent]) => {
     const tinted = over(parseRgba(v2(theme, glass, inner)), applyFilter(parent, nestedBlur(theme, glass)));
     return [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(v2(theme, glass, hi)), tinted))]
       .map((surface): [string, Rgb] => [`${where}, inside a tile`, surface]);
   });
 const v2NestedHolds = (ink: Rgb, theme: Theme, glass: Glass, what: string) => {
-  for (const inner of ['--g-tint', '--g-tint-dense'] as const) {
+  for (const inner of ['--g-tint', '--g-tint-dense', '--g-tint-raised'] as const) {
     for (const [where, surface] of v2NestedSurfaces(theme, glass, inner)) {
       const ratio = contrast(ink, surface);
       assert.ok(ratio >= 4.5, `${what} on ${inner} over the ${where} is ${ratio.toFixed(2)}:1`);
@@ -322,6 +324,14 @@ for (const glass of ['clear', 'frosted'] as const) {
     assert.equal(v2('dark', glass, '--g-pill-border'), v2('dark', glass, '--g-border'));
   });
 }
+
+test('the dark nested rule, Clear and its Open twin, covers every inner material', () => {
+  for (const glass of ['clear', 'open'] as const) {
+    // The Open twin heads the selector list, so a comma follows it where Clear has the brace.
+    const selector = NESTED('dark', glass);
+    assert.ok(css.includes(glass === 'open' ? selector.replace(/ \{$/, ',') : selector), `the dark ${glass} nested rule was renamed or narrowed`);
+  }
+});
 
 test('declared() reads property names past a comment', () => {
   assert.deepEqual(declared('\n  /* why; with: punctuation */ --g-a: 1;\n  --g-b: rgba(0, 0, 0, 0);\n'), ['--g-a', '--g-b']);
@@ -393,8 +403,10 @@ for (const theme of ['dark', 'light'] as const) {
   });
   test(`open ${theme}: the remaining glass (Clear values) holds every ink over the softened field`, () => {
     for (const [where, field] of openBackdrops(theme)) {
+      // A lifted row inside a stripped tile gets the nested saturate(100%), but a lifted card on the page
+      // itself (the P22 wall, the Gap Ladder) keeps 150%, the darker case, so the model keeps 150%.
       const tinted = over(parseRgba(v2(theme, 'clear', '--g-tint-dense')), applyFilter(field, v2(theme, 'clear', '--g-blur')));
-      for (const surface of [tinted, over(parseRgba(v2(theme, 'clear', '--g-hi')), tinted)]) {
+      for (const surface of [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(v2(theme, 'clear', hi)), tinted))]) {
         for (const [name, ink] of openInks(theme)) {
           const ratio = contrast(ink, surface);
           assert.ok(ratio >= 4.5, `${name} on a lifted row over the ${where} is ${ratio.toFixed(2)}:1`);
@@ -429,4 +441,45 @@ test('cascade guard: the light Open field stays after the v2 light field, which 
   const v2Light = css.indexOf(':root[data-theme="light"]:has([data-glass-v2]) {');
   assert.ok(open >= 0 && v2Light >= 0, 'a field selector was renamed, so this guard checks nothing');
   assert.ok(open > v2Light, 'the light Open field block moved above the v2 light field and no longer wins');
+});
+
+// The banner, nested and skeleton models measure v2 glass over the v2 field only. Open reuses them
+// because its field is nowhere stronger than the v2 field.
+test('open: the softened field is no stronger than the v2 field, orb by orb', () => {
+  for (const theme of ['dark', 'light'] as const) {
+    const open = block(`:root[data-theme="${theme}"][data-glass="open"] {`);
+    const v2Field = block(V2_ORBS[theme]);
+    for (const v of ['--lf-orb-red', '--lf-orb-blue', '--lf-orb-purple', '--lf-orb-yellow', '--lf-dot']) {
+      assert.ok(Number(prop(open, v)) <= Number(prop(v2Field, v)), `${theme} ${v}: Open ${prop(open, v)} over v2 ${prop(v2Field, v)}`);
+    }
+  }
+});
+
+// OPEN_DARK_EXTRA hard-codes these dark inks because theme.css writes them in oklch. Pin each to the
+// Tailwind step theme.css says it is, so a change there fails here instead of slipping past the model.
+test('the dark inks the Open model hard-codes are still the steps theme.css names', () => {
+  for (const [token, step] of [['tone-success', 'green-400'], ['tone-warning', 'amber-400'], ['tone-info', 'indigo-300'],
+    ['medal-gold', 'yellow-400'], ['medal-silver', 'gray-300'], ['medal-bronze', 'orange-400']]) {
+    assert.match(themeCss, new RegExp(`--color-${token}:[^\\n]*exactly ${step}\\b`), `--color-${token} no longer names ${step}`);
+  }
+});
+
+// An unconverted page in Open keeps its v1 tiles, which take the Clear values, over the global Open
+// field. In light that field is stronger than the v1 field it replaces (blue 0.34 against 0.26).
+test('open light: v1 Clear glass on an unconverted page holds every v1 ink over the Open field', () => {
+  const body = block(':root[data-theme="light"][data-glass="clear"]');
+  const bright = Number(/brightness\(([\d.]+)\)/.exec(prop(body, '--g-blur'))?.[1] ?? 1);
+  const inks: [string, Rgb][] = [...Object.entries(THEMES.light.inks),
+    ...['gp', 'quali', 'sprint', 'fl'].map((c): [string, Rgb] => [`${c} ink`, hexRgb(prop(themeBlock(INK_BLOCKS.light), `--color-category-${c}-ink`))])];
+  for (const [where, field] of openBackdrops('light')) {
+    for (const layer of ['--g-tint', '--g-tint-dense', '--g-tint-raised']) {
+      const tinted = over(parseRgba(prop(body, layer)), brighten(field, bright));
+      for (const surface of [tinted, ...['--g-hi', '--g-hi-hover'].map(hi => over(parseRgba(prop(body, hi)), tinted))]) {
+        for (const [name, ink] of inks) {
+          const ratio = contrast(ink, surface);
+          assert.ok(ratio >= 4.5, `${name} on v1 ${layer} over the Open ${where} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
 });

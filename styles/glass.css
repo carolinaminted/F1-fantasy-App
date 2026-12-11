@@ -319,11 +319,12 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --color-tone-danger: #F4BFBB;
 }
 
-/* A material inside a material samples its parent's surface, which the parent's saturate() has
-   already pushed once. A second 150% puts muted text on a sub-panel over the red orb at 3.8:1.
-   Only dark Clear needs it; glassContrast.test.ts models every combination. */
-:root[data-theme="dark"][data-glass="open"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense),
-:root[data-theme="dark"][data-glass="clear"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense) {
+/* A material inside a material (a sub-panel, a lifted row, a tooltip, a pill or a chrome control)
+   samples its parent's surface, which the parent's saturate() has already pushed once. A second 150%
+   puts muted text on a sub-panel over the red orb at 3.8:1. Only dark Clear needs it;
+   glassContrast.test.ts models every combination. */
+:root[data-theme="dark"][data-glass="open"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome),
+:root[data-theme="dark"][data-glass="clear"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense, .glass-raised, .glass-pill, .glass-chrome) {
   --g-blur: blur(5px) saturate(100%);
 }
 
