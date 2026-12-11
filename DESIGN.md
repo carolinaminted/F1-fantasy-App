@@ -162,7 +162,9 @@ Three consequences you must design around:
    `Toast` use this: they are full-bleed set pieces and overlays where dark is correct in any
    theme. A white red-flag screen would be wrong. The glass variables hang off `:root`, so
    `styles/glass.css` repeats the dark glass values for a pinned-dark subtree; without that it would
-   get white glass under white ink. Toast keeps its own tone fills.
+   get white glass under white ink. Toast keeps its own tone fills. Two amber actions (the confirm
+   dialog's warning button and the P22 confirmation) pin themselves dark the same way, so
+   `text-carbon-black`, the canvas token, stays near-black on amber in light.
 
 Light-mode values are chosen to clear WCAG AA (4.5:1) against the light canvas, which is why
 several sit a step or two darker than their dark-mode counterparts — see the notes under
@@ -382,8 +384,9 @@ the page root and provides the context `useGlassV2()` reads. Never write the att
 that lays itself out (Standings scrolls inside itself on desktop) passes `bare` as well, so `PageShell`
 applies only its `className`. A page that hosts a view not yet converted passes `glassV2` for its
 converted views only, until the last one converts. A page that also renders inside another passes
-`glassV2` only as itself: `ProfilePage` is v2 as your own page, inherits the scope in the Standings
-inspection modal, and stays v1 in the admin member view.
+`glassV2` only as itself: `ProfilePage` is v2 as your own page and inherits the scope in the Standings
+inspection modal and in the admin member view. A portal leaves its page's subtree, so its root is a
+`PageShell glassV2 bare` of its own (`ResultsForm`'s driver picker and P22 confirmation).
 
 - **Bending:** `StatTile` bends by default inside a v2 page; any other `Tile` opts in with `lens`.
   Outside a v2 page neither changes. Without `:has()` (iOS 15.0–15.3) a lens tile keeps the
@@ -408,8 +411,15 @@ inspection modal, and stays v1 in the admin member view.
   An alert (a `Banner`, a callout inside a modal, the history's Score Adjustment, sign-up's Access
   Blocked) is not a surface: Open keeps it, and it never pulses. The sign-in card is the form's own
   panel, as a modal is, so Open keeps it too. A segmented choice selects with `glass-lens`, in the view
-  switch and the Race modal alike. Hover never fills a row or a menu item: a menu item's ink brightens,
-  and the history and usage rows and the League link pills have no hover cue yet.
+  switch, the Race modal and the race menu alike. Hover never fills a row or a menu item: a menu
+  item's ink brightens, as does the race menu's place line; the history and usage rows, the League
+  link pills, the admin tables' rows and the rule-set menu's and database's rows have no hover cue yet.
+- **Alerts** carry their tone as an edge and a tint beneath the material (`alertTone` in
+  `components/ui/tokens.ts`). Nested in a tile, a modal or a sheet an alert is `glass` at
+  `ALERT_TINT_ALPHA` (0.12); on the page it is `glass-raised` at the Banner's 0.24.
+  `glassContrast.test.ts` holds body, muted and the tone's ink over both, and over a `Banner` nested
+  in a tile or a modal. A group of controls inside a tile or a modal (a form's fields, a switch and
+  its Save) is a hairline box, not glass, so no glass sits three deep: the model covers two levels.
 - **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
   the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
   pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
@@ -420,8 +430,9 @@ inspection modal, and stays v1 in the admin member view.
   `bg-pure-white/`, `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist shrinks as each batch lands;
   the solid-on-purpose screens and documented tints are permanent exceptions in `utils/glassSweep.ts`.
 
-Converted: Home, Standings, Race, League, Profile and the sign-in screen. Admin and the shell are
-still v1.
+Converted: every page, admin included. The shell (header, side menu, tab bar, toast and the three
+announcement banners) is still v1 until promotion; admin never loads the engine, so its stat tiles
+keep the Crystal look.
 
 ### Utilities
 
@@ -522,6 +533,8 @@ The standings/timing workhorse. A `glass-dense` body under a sticky `glass-chrom
 scroll beneath; header cells
 `px-3 py-2.5` in the micro-label recipe with a `border-b border-pure-white/10`; body cells
 `px-3 py-2.5 text-sm text-ghost-white`. Pair with `PageShell locked` so the table scrolls, not the page.
+A `<tr>` is no glass element, so a row is never lifted: a clickable row has no hover fill, and
+`isHighlighted` outlines the reader's row in red.
 
 ### `Chip`
 Small uppercase status pill, `rounded-full`. Two sizes: `sm` (`text-[10px] px-2 py-1`) and `xs`
