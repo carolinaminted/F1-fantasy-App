@@ -466,7 +466,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
     );
 
     return (
-        <PageShell glassV2 bare className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
+        <PageShell bare className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
             <div className="flex-none">
                 <PageHeader 
                     title="DATABASE EDITOR" 

@@ -13,7 +13,7 @@ import { UnlockIcon } from './icons/UnlockIcon.tsx';
 import { SaveIcon } from './icons/SaveIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
 import { XCircleIcon } from './icons/XCircleIcon.tsx';
-import { Chip, PageShell } from './ui/index.ts';
+import { Chip } from './ui/index.ts';
 
 interface ResultsFormProps {
     event: Event;
@@ -441,10 +441,8 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
             </form>
 
             {/* Portalled: the results panel around this form is glass, and its backdrop-filter
-                would otherwise make these fixed overlays cover only that panel. A portal leaves the
-                page's subtree, so each one carries the admin page's v2 scope on its own root. */}
+                would otherwise make these fixed overlays cover only that panel. */}
             {modalContent && createPortal(
-                <PageShell glassV2 bare>
                 <div 
                     className="fixed inset-0 glass-scrim flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
                     onClick={() => setModalContent(null)}
@@ -458,14 +456,12 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                         </div>
                         {modalContent}
                     </div>
-                </div>
-                </PageShell>,
+                </div>,
                 document.body
             )}
             
             {/* P22 Confirmation Modal */}
             {showP22Confirm && createPortal(
-                <PageShell glassV2 bare>
                 <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setShowP22Confirm(false)}>
                     <div className="glass-raised border-yellow-500! rounded-3xl p-6 md:p-8 max-w-md w-full text-center animate-scale-in" onClick={e => e.stopPropagation()}>
                         <div className="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-amber-500/40">
@@ -493,8 +489,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
                             </button>
                         </div>
                     </div>
-                </div>
-                </PageShell>,
+                </div>,
                 document.body
             )}
         </div>

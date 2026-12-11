@@ -217,7 +217,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
     /* An admin viewing one member is a step deeper, so the back link changes with it. */
     if (selectedUser) {
         return (
-            <PageShell glassV2 bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
+            <PageShell bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
                 <PageHeader
                     title={selectedUser.displayName?.toUpperCase() || 'MEMBER'}
                     icon={ProfileIcon}
@@ -250,7 +250,7 @@ const ManageUsersPage: React.FC<ManageUsersPageProps> = ({ setAdminSubPage, race
     }
 
     return (
-        <PageShell glassV2 bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
+        <PageShell bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
             <AdminToolShell
                 title="MEMBERS"
                 icon={ProfileIcon}

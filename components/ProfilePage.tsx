@@ -418,7 +418,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   return (
     // Your own profile is glass v2. Elsewhere it sits in its host's scope: Standings' in the inspection modal, the member
     // list's in the admin member view, where the engine is off and its lens tiles keep the Crystal look.
-    <PageShell glassV2={showsOwnStanding} bare>
+    <PageShell bare>
       <div className="mx-auto max-w-7xl space-y-6 text-pure-white">
         {!isPublicView && (
           <PageHeader

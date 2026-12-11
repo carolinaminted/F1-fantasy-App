@@ -199,7 +199,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
     const isActiveProfile = editForm?.id === localSettings.activeProfileId;
 
     return (
-        <PageShell glassV2 bare className="w-full max-w-4xl mx-auto text-pure-white pb-24">
+        <PageShell bare className="w-full max-w-4xl mx-auto text-pure-white pb-24">
             <AdminToolShell
                 title="SCORING RULES"
                 icon={TrophyIcon}

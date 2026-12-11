@@ -1,9 +1,8 @@
 import React from 'react';
 import { GlassLayerSlot } from '../liquid-glass/lazy.tsx';
 import { useTheme } from '../../contexts/ThemeContext.tsx';
-import { useGlassV2 } from './PageShell.tsx';
 import { TILE_BASE, TILE_INTERACTIVE, CATEGORY_THEME, GLOW_SHADOW, withAlpha, type Category } from './tokens.ts';
-import { LENS_TINT, LENS_OPTICS, lensMode, supportsHas } from './lens.ts';
+import { LENS_TINT, LENS_OPTICS } from './lens.ts';
 
 interface TileProps {
   children: React.ReactNode;
@@ -16,14 +15,11 @@ interface TileProps {
   glow?: boolean;
   className?: string;
   padding?: 'none' | 'sm' | 'md' | 'lg';
-  /** Bend the backdrop through this tile (WebGL), over the Crystal look. Only inside a v2 page. */
+  /** Bend the backdrop through this tile (WebGL), over the Crystal look. Admin loads no engine, so there it is the Crystal look alone. */
   lens?: boolean;
 }
 
 const PADDING = { none: '', sm: 'p-3', md: 'p-4 md:p-5', lg: 'p-6 md:p-8' } as const;
-
-// Support cannot change while the page is open, so it is read once.
-const HAS_SELECTOR = supportsHas(typeof CSS === 'undefined' ? undefined : CSS);
 
 // Its own component so that only lens tiles subscribe to the theme. In Open there is no tile to bend through.
 const TileLens: React.FC = () => {
@@ -36,7 +32,6 @@ const TileLens: React.FC = () => {
 export const Tile: React.FC<TileProps> = ({
   children, accent, accentEdge, onClick, glow, className = '', padding = 'md', lens,
 }) => {
-  const mode = lensMode(lens, useGlassV2(), HAS_SELECTOR);
   const isHex = typeof accent === 'string' && accent.startsWith('#');
   const category = !isHex && accent ? CATEGORY_THEME[accent as Category] : undefined;
 
@@ -60,19 +55,19 @@ export const Tile: React.FC<TileProps> = ({
     <div
       onClick={onClick}
       style={style}
-      data-glass-host={mode === 'bend' ? '' : undefined}
+      data-glass-host={lens ? '' : undefined}
       className={[
         TILE_BASE,
         PADDING[padding],
         onClick ? TILE_INTERACTIVE : '',
         accentEdge ? 'border-l-4' : '',
-        mode !== 'off' ? 'relative isolate glass-crystal' : '',
+        lens ? 'relative isolate glass-crystal' : '',
         className,
       ].filter(Boolean).join(' ')}
     >
-      {mode === 'bend' && <TileLens />}
+      {lens && <TileLens />}
       {/* The layer's canvas sits above the host's background; content has to sit above the canvas. */}
-      {mode !== 'off' ? <div className="relative z-20">{children}</div> : children}
+      {lens ? <div className="relative z-20">{children}</div> : children}
     </div>
   );
 };

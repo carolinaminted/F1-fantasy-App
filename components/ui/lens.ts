@@ -5,13 +5,3 @@
 // glass takes a denser tint; dark keeps 0.18. Hoisted: `optics` is a dependency of the layer's redraw.
 export const LENS_TINT = 0.36;
 export const LENS_OPTICS = { dark: { tint: 0.18 } };
-
-export type LensMode = 'off' | 'crystal' | 'bend';
-
-// Without :has() the body:has([data-glass-v2]) rule in glass.css cannot give the engine a page to draw
-// and the layer paints black, so those browsers (iOS 15.0–15.3) keep the Crystal look.
-export const lensMode = (lens: boolean | undefined, inV2: boolean, hasSelector: boolean): LensMode =>
-  !lens || !inV2 ? 'off' : hasSelector ? 'bend' : 'crystal';
-
-export const supportsHas = (css: { supports(condition: string): boolean } | undefined): boolean =>
-  css?.supports('selector(:has(*))') ?? false;

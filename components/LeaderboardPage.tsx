@@ -503,7 +503,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
   const isLoading = !leaderboardCache && processedUsers.length === 0;
 
   // Inside the scope, so the placeholders are glass as well.
-  if (isLoading) return <PageShell glassV2 bare className={PAGE_ROOT}><ListSkeleton rows={10} /></PageShell>;
+  if (isLoading) return <PageShell bare className={PAGE_ROOT}><ListSkeleton rows={10} /></PageShell>;
 
   // Scoring rules belong beside the numbers they explain, not on a page of their own.
   const rulesAction = (
@@ -536,7 +536,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
     : selectedUserProfile;
 
   return (
-      <PageShell glassV2 bare ref={pageRef} className={PAGE_ROOT}>
+      <PageShell bare ref={pageRef} className={PAGE_ROOT}>
           <div className="flex-none">
               <PageHeader 
                   title={headerProps.title} 

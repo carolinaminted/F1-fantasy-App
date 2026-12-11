@@ -114,7 +114,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const totalPoints = user?.totalPoints ?? rollup?.totalPoints ?? 0;
 
   return (
-    <PageShell glassV2>
+    <PageShell>
       <EasterEggOverlay {...egg} />
 
       {/* ---- Next race ---------------------------------------------------------- */}

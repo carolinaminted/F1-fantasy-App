@@ -89,7 +89,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
     const selectedEvent = events.find(e => e.id === editingEventId);
 
     return (
-        <PageShell glassV2 bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto text-pure-white">
+        <PageShell bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto text-pure-white">
             <AdminToolShell
                 title="RACE SCHEDULE"
                 icon={CalendarIcon}

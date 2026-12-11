@@ -268,7 +268,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
     };
 
     return (
-        <PageShell glassV2 bare className="flex flex-col w-full max-w-7xl mx-auto text-pure-white min-h-full">
+        <PageShell bare className="flex flex-col w-full max-w-7xl mx-auto text-pure-white min-h-full">
             <AdminToolShell
                 title="RACE RESULTS"
                 icon={TrackIcon}

@@ -218,7 +218,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
     ];
 
     return (
-        <PageShell glassV2 bare className="w-full max-w-5xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
+        <PageShell bare className="w-full max-w-5xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
             <PageHeader
                 title="ADMIN"
                 icon={AdminIcon}

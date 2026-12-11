@@ -165,7 +165,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
     };
 
     return (
-        <PageShell glassV2 bare className="max-w-4xl mx-auto text-pure-white h-full flex flex-col">
+        <PageShell bare className="max-w-4xl mx-auto text-pure-white h-full flex flex-col">
             <AdminToolShell
                 title="ANNOUNCEMENTS"
                 icon={SpeakerphoneIcon}

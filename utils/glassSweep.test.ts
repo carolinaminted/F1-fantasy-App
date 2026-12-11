@@ -55,14 +55,7 @@ test('the wide sweep catches the fills the rollout names, and only those', () =>
 // Shrinks batch by batch: converting a page deletes that page's entries. Keyed by the start of the
 // trimmed line rather than a line number, which drifts with every edit above it.
 const ALLOWLIST: [file: string, substring: string][] = [
-  ["components/LoadingSkeleton.tsx","v2 ? 'glass-dense' : 'bg-pure-white/5'"],
-  ["components/LoadingSkeleton.tsx","<div className={`animate-pulse rounded-full bg-pure-white/10 ${className}`} />"],
   ["components/SessionWarningModal.tsx","className=\"w-full bg-transparent hover:bg-pure-white/5 text-highlight-silver font-bold py-3 px-6 rou"],
-  ["components/ui/Banner.tsx","info:    { bg: 'bg-indigo-900/90',     border: 'border-indigo-500',     accent: 'text-indigo-400',  "],
-  ["components/ui/Banner.tsx","success: { bg: 'bg-green-900/90',      border: 'border-green-500',      accent: 'text-green-400',   "],
-  ["components/ui/Banner.tsx","warning: { bg: 'bg-amber-900/90',      border: 'border-amber-500',      accent: 'text-amber-400',   "],
-  ["components/ui/Banner.tsx","<div className=\"hidden sm:block p-2 rounded-full bg-pure-white/10 border border-pure-white/10\">"],
-  ["components/ui/Banner.tsx","className=\"shrink-0 bg-transparent hover:bg-pure-white/10 text-pure-white rounded-full p-2 transitio"],
   ["App.tsx",": 'text-highlight-silver hover:bg-pure-white/5 hover:text-pure-white'"],
   ["App.tsx",": 'hover:bg-pure-white/5 border-transparent'"],
   ["App.tsx","className=\"w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 r"],

@@ -111,7 +111,7 @@ const SeasonControlPage: React.FC<SeasonControlPageProps> = ({ setAdminSubPage }
   };
 
   return (
-    <PageShell glassV2 bare className="w-full max-w-3xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
+    <PageShell bare className="w-full max-w-3xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
       <AdminToolShell
         title="SEASON CONTROL"
         icon={CheckeredFlagIcon}

@@ -232,7 +232,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
     ];
 
     return (
-        <PageShell glassV2 bare className="max-w-6xl mx-auto text-pure-white flex flex-col h-full">
+        <PageShell bare className="max-w-6xl mx-auto text-pure-white flex flex-col h-full">
             <AdminToolShell
                 title="DRIVERS & TEAMS"
                 icon={GarageIcon}

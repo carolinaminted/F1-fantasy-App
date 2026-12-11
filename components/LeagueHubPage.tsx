@@ -61,7 +61,7 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
 
   return (
     // The whole page is glass v2: the Hall of Fame view, and the dues sheet, which renders inside the page.
-    <PageShell glassV2 bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
+    <PageShell bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
       <div className="flex-none">
         <PageHeader
           title={hallOpen ? 'HALL OF FAME' : 'LEAGUE'}

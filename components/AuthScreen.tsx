@@ -549,7 +549,7 @@ const AuthScreen: React.FC = () => {
 
   return (
     // The sign-in screen is glass v2. Its card is the form's own panel, as a modal is, so Open keeps it.
-    <PageShell glassV2 bare className="max-w-md mx-auto w-full relative">
+    <PageShell bare className="max-w-md mx-auto w-full relative">
       {/* Race Start Easter Egg Overlay */}
       <EasterEggOverlay {...egg} />
 

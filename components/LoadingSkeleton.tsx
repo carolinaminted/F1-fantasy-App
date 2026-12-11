@@ -1,17 +1,15 @@
 
 import React from 'react';
-import { useGlassV2 } from './ui/PageShell.tsx';
 import { TILE_BASE } from './ui/tokens.ts';
 
-// Inside a v2 page a placeholder is glass, so it answers Clear and Frosted like the tile it stands in for.
-export const Skeleton: React.FC<{ className?: string }> = ({ className }) => {
-  const v2 = useGlassV2();
-  return <div className={`animate-pulse ${v2 ? 'glass-dense' : 'bg-pure-white/5'} rounded ${className}`} />;
-};
+// A placeholder is glass, so it answers Clear and Frosted like the tile it stands in for.
+export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
+  <div className={`animate-pulse glass-dense rounded ${className}`} />
+);
 
-/** A pulsing bar inside a glass tile. Stronger than Skeleton: it sits on a tint, not the canvas. */
+/** A pulsing bar inside a glass tile or the shell: a pill, the second level the nested model covers. */
 const Bar: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={`animate-pulse rounded-full bg-pure-white/10 ${className}`} />
+  <div className={`animate-pulse rounded-full glass-pill ${className}`} />
 );
 
 /**
