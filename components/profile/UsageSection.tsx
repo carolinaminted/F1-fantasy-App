@@ -46,11 +46,11 @@ const UsageList: React.FC<UsageListProps> = ({
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-pure-white/5"
+        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left"
       >
         <span className="text-sm font-black uppercase tracking-wider text-pure-white">{title}</span>
         <span className="flex items-center gap-2">
-          <span className={`text-[11px] ${NUMERIC} ${remaining === 0 ? 'text-primary-red font-bold' : 'text-highlight-silver'}`}>
+          <span className={`text-[11px] ${NUMERIC} ${remaining === 0 ? 'text-tone-danger font-bold' : 'text-highlight-silver'}`}>
             {remaining} left
           </span>
           <ChevronDownIcon className={`w-5 h-5 text-highlight-silver transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
@@ -63,7 +63,7 @@ const UsageList: React.FC<UsageListProps> = ({
             <button
               key={e.id}
               onClick={() => onItemClick(e.id, e.name)}
-              className="group -mx-1.5 w-full rounded-lg p-1.5 text-left transition-colors hover:bg-pure-white/5 focus:outline-none focus:ring-1 focus:ring-pure-white/20"
+              className="group -mx-1.5 w-full rounded-lg p-1.5 text-left focus:outline-none focus:ring-1 focus:ring-pure-white/20"
             >
               <Meter
                 label={e.name}

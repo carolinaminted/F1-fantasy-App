@@ -105,7 +105,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ user, onDone }
         </p>
       </div>
 
-      {error && <p className="text-center text-sm text-primary-red">{error}</p>}
+      {error && <p className="text-center text-sm text-tone-danger">{error}</p>}
 
       <div className="flex justify-center gap-3 pt-2">
         <button

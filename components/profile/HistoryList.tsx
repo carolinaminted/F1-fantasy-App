@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Tile, SectionHeader, Chip, EmptyState, CATEGORY_THEME, NUMERIC, type Category } from '../ui/index.ts';
+import { Tile, SectionHeader, Chip, EmptyState, CATEGORY_THEME, NUMERIC, withAlpha, type Category } from '../ui/index.ts';
+import { BANNER_TINT } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from '../icons/SprintIcon.tsx';
@@ -50,7 +51,7 @@ const PointChip: React.FC<{
 }> = ({ icon: Icon, label, points, category, onClick }) => (
   <button
     onClick={onClick}
-    className="flex w-28 flex-col items-center justify-center rounded-lg border border-pure-white/5 bg-pure-white/5 p-2 transition-colors hover:border-pure-white/20 hover:bg-pure-white/10"
+    className="flex w-28 flex-col items-center justify-center rounded-xl glass-pill p-2"
   >
     <Icon className={`mb-1 h-5 w-5 ${CATEGORY_THEME[category].text}`} />
     <span className="text-[10px] uppercase tracking-wider text-highlight-silver">{label}</span>
@@ -139,7 +140,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           return (
             <Tile key={event.id} padding="none" className="overflow-hidden">
               <button
-                className="flex w-full items-center justify-between px-4 py-4 text-left transition-colors hover:bg-pure-white/5"
+                className="flex w-full items-center justify-between px-4 py-4 text-left"
                 onClick={() => setExpandedEvent(prev => (prev === event.id ? null : event.id))}
               >
                 <div className="min-w-0">
@@ -163,7 +164,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                         {eventPoints.totalPoints}
                         <span className="ml-1 text-[10px] font-bold uppercase text-highlight-silver">pts</span>
                       </span>
-                      {hasPenalty && <span className="block text-[10px] font-bold text-primary-red">Adjusted</span>}
+                      {hasPenalty && <span className="block text-[10px] font-bold text-tone-danger">Adjusted</span>}
                     </div>
                   ) : (
                     <Chip label={STATUS_LABEL[status]} tone={status === 'unscored' ? 'warning' : 'neutral'} />
@@ -173,7 +174,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               </button>
 
               {isExpanded && (
-                <div className="border-t border-pure-white/10 bg-pure-white/5 p-4 text-sm">
+                <div className="border-t border-pure-white/10 p-4 text-sm">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                       <h4 className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-highlight-silver">Teams</h4>
@@ -225,17 +226,18 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                       </div>
 
                       {hasPenalty && (
-                        <div className="mt-4 rounded-lg border border-primary-red/30 bg-primary-red/[0.08] p-3 text-center">
+                        // An alert, as the lineup review's: the tone is its edge, not a tint (batch 5 models a nested tint).
+                        <div className="mt-4 glass rounded-2xl p-3 text-center" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
                           <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-highlight-silver">Score Adjustment</p>
                           <div className={`flex items-center justify-center gap-2 text-sm ${NUMERIC}`}>
                             <span className="text-ghost-white">{rawPoints} raw</span>
                             <span className="text-highlight-silver">−</span>
-                            <span className="font-bold text-primary-red">{eventPoints.penaltyPoints} penalty</span>
+                            <span className="font-bold text-tone-danger">{eventPoints.penaltyPoints} penalty</span>
                             <span className="text-highlight-silver">=</span>
                             <span className="font-bold text-pure-white">{eventPoints.totalPoints} pts</span>
                           </div>
                           {picks.penaltyReason && (
-                            <p className="mt-1 text-xs italic text-primary-red/80">"{picks.penaltyReason}"</p>
+                            <p className="mt-1 text-xs italic text-tone-danger">"{picks.penaltyReason}"</p>
                           )}
                         </div>
                       )}

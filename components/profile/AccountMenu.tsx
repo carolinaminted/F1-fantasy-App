@@ -75,16 +75,16 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ user, onEditProfile })
         <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden glass-raised rounded-3xl py-1.5 animate-fade-in-down">
           <button
             onClick={() => { onEditProfile(); setIsOpen(false); }}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-pure-white transition-colors hover:bg-pure-white/10"
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-ghost-white transition-colors hover:text-pure-white"
           >
             <ProfileIcon className="w-4 h-4 text-primary-red" />
             <span>Edit Details</span>
           </button>
 
-          <div className="my-1 h-px bg-pure-white/10" />
+          <div className="my-1 border-t border-pure-white/10" />
 
           {isResetting ? (
-            <div className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-primary-red">
+            <div className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-tone-danger">
               <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -92,11 +92,11 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ user, onEditProfile })
               <span>Sending Reset Link…</span>
             </div>
           ) : resetCooldown ? (
-            <div className="px-4 py-2.5 text-xs font-semibold text-green-400">✓ Reset Link Sent</div>
+            <div className="px-4 py-2.5 text-xs font-semibold text-tone-success">✓ Reset Link Sent</div>
           ) : (
             <button
               onClick={handlePasswordReset}
-              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-highlight-silver transition-colors hover:bg-pure-white/10 hover:text-pure-white"
+              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-highlight-silver transition-colors hover:text-pure-white"
             >
               <span className="w-4 text-center font-mono">🔑</span>
               <span>Reset Password</span>
@@ -105,7 +105,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ user, onEditProfile })
 
           {resetStatus && (
             <div className="mt-1 border-t border-pure-white/10 px-4 py-2 text-[10px]">
-              <p className={`font-semibold ${resetStatus.type === 'success' ? 'text-green-400' : 'text-primary-red'}`}>
+              <p className={`font-semibold ${resetStatus.type === 'success' ? 'text-tone-success' : 'text-tone-danger'}`}>
                 {resetStatus.message}
               </p>
             </div>

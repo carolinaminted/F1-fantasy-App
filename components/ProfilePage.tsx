@@ -4,7 +4,7 @@ import { rankInCategory } from '../utils/categoryRank.ts';
 import useFantasyData from '../hooks/useFantasyData.ts';
 import { getPublicProfileRank } from '../services/firestoreService.ts';
 import {
-  PageHeader, Tile, StatTile, SectionHeader, Modal, ThemeToggle, teamColor, type Category,
+  PageHeader, PageShell, Tile, StatTile, SectionHeader, Modal, ThemeToggle, teamColor, type Category,
 } from './ui/index.ts';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
@@ -188,7 +188,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         if (eventEntries.length > 0) {
           detailsContent.push(
             <div key={event.id} className="text-center">
-              <h4 className="mb-2 font-bold text-primary-red">{event.name}</h4>
+              <h4 className="mb-2 font-bold text-tone-danger">{event.name}</h4>
               <ul className="list-none space-y-1 text-sm text-ghost-white">{eventEntries}</ul>
             </div>
           );
@@ -325,9 +325,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             Class {entityClass} {type === 'teams' ? 'team' : 'driver'} for the following events:
           </p>
           {usageEvents.length > 0 ? (
-            <ul className="space-y-2">
+            <ul>
               {usageEvents.map(e => (
-                <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-pure-white/5 p-3">
+                <li key={e.id} className="flex items-center justify-between border-b border-pure-white/10 py-3 last:border-0">
                   <span className="font-semibold text-ghost-white">R{e.round}: {e.name}</span>
                   <span className="text-xs text-highlight-silver">{e.country}</span>
                 </li>
@@ -345,9 +345,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-highlight-silver">
                 As Class {otherClass}
               </p>
-              <ul className="space-y-2 opacity-60">
+              <ul className="opacity-60">
                 {otherClassEvents.map(e => (
-                  <li key={e.id} className="flex items-center justify-between rounded border border-pure-white/5 bg-pure-white/5 p-3">
+                  <li key={e.id} className="flex items-center justify-between border-b border-pure-white/10 py-3 last:border-0">
                     <span className="font-semibold text-ghost-white">R{e.round}: {e.name}</span>
                     <span className="text-xs text-highlight-silver">{e.country}</span>
                   </li>
@@ -388,7 +388,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
       </span>
     </Tile>
   ) : (
-    <Tile padding="md">
+    // The page's top tile, so it bends (rollout spec, section 3).
+    <Tile lens={statLens} padding="md">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-primary-red/30 bg-primary-red/10">
           <ProfileIcon className="h-8 w-8 text-primary-red" />
@@ -405,7 +406,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           <button
             onClick={() => setActivePage?.('duesPayment')}
             disabled={!setActivePage}
-            className="shrink-0 rounded-full border border-primary-red/50 bg-primary-red/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-primary-red transition-colors hover:bg-primary-red hover:text-on-primary disabled:cursor-default sm:ml-auto"
+            className="shrink-0 rounded-full border border-primary-red/50 bg-primary-red/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-tone-danger transition-colors hover:bg-primary-red hover:text-on-primary disabled:cursor-default sm:ml-auto"
           >
             Dues: Unpaid
           </button>
@@ -415,7 +416,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   );
 
   return (
-    <>
+    // Your own profile is glass v2. In the Standings inspection modal this sits in Standings' scope already; in the
+    // admin member view it stays v1 until the admin batch, and a PageShell without glassV2 adds no scope.
+    <PageShell glassV2={showsOwnStanding} bare>
       <div className="mx-auto max-w-7xl space-y-6 text-pure-white">
         {!isPublicView && (
           <PageHeader
@@ -595,7 +598,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
       >
         {modalData?.content}
       </Modal>
-    </>
+    </PageShell>
   );
 };
 
