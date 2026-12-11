@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Tile, SectionHeader, Chip, EmptyState, CATEGORY_THEME, NUMERIC, withAlpha, type Category } from '../ui/index.ts';
-import { BANNER_TINT } from '../ui/tokens.ts';
+import { Tile, SectionHeader, Chip, EmptyState, CATEGORY_THEME, NUMERIC, type Category } from '../ui/index.ts';
+import { alertTone } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from '../icons/SprintIcon.tsx';
@@ -51,7 +51,7 @@ const PointChip: React.FC<{
 }> = ({ icon: Icon, label, points, category, onClick }) => (
   <button
     onClick={onClick}
-    className="flex w-28 flex-col items-center justify-center rounded-xl glass-pill p-2"
+    className="flex w-28 flex-col items-center justify-center rounded-xl glass-pill glass-interactive p-2"
   >
     <Icon className={`mb-1 h-5 w-5 ${CATEGORY_THEME[category].text}`} />
     <span className="text-[10px] uppercase tracking-wider text-highlight-silver">{label}</span>
@@ -226,8 +226,8 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                       </div>
 
                       {hasPenalty && (
-                        // An alert, as the lineup review's: the tone is its edge, not a tint (batch 5 models a nested tint).
-                        <div className="mt-4 glass rounded-2xl p-3 text-center" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
+                        // An alert, as the lineup review's: the tone is its edge and a tint beneath the glass.
+                        <div className="mt-4 glass rounded-2xl p-3 text-center" style={alertTone('danger')}>
                           <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-highlight-silver">Score Adjustment</p>
                           <div className={`flex items-center justify-center gap-2 text-sm ${NUMERIC}`}>
                             <span className="text-ghost-white">{rawPoints} raw</span>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Tile, EmptyState, SectionHeader } from '../ui/index.ts';
+import { SECONDARY_PILL } from '../ui/tokens.ts';
 import { ListSkeleton } from '../LoadingSkeleton.tsx';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
 import { BackIcon } from '../icons/BackIcon.tsx';
@@ -10,8 +11,7 @@ import { deriveP22Award, type P22AwardEntry } from '../../services/seasonConfig.
 import { takeOncePerTab } from '../../services/championCelebration.ts';
 import type { User } from '../../types.ts';
 
-const SECONDARY_BUTTON =
-  'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white';
+const SECONDARY_BUTTON = `inline-flex items-center gap-2 ${SECONDARY_PILL}`;
 
 const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <Tile padding="lg">

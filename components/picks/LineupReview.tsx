@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Chip, teamColor, withAlpha, NUMERIC } from '../ui/index.ts';
-import { BANNER_TINT } from '../ui/tokens.ts';
+import { alertTone } from '../ui/tokens.ts';
 import { EntityClass } from '../../types.ts';
 import type { Constructor, Driver, PickSelection } from '../../types.ts';
 import type { SubmitState } from '../PicksForm.tsx';
@@ -144,8 +144,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
         ))}
       </div>
 
-      {/* The three callouts are alerts, not surfaces, so Open keeps them. A tone tint nested in glass is modelled
-          in batch 5; until then the edge carries the tone. */}
+      {/* The three callouts are alerts, not surfaces, so Open keeps them: the tone is their edge and a tint beneath. */}
       <div aria-live="polite">
         {submitState === 'slow' && (
           <p className="mt-4 text-xs text-highlight-silver">
@@ -153,7 +152,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
           </p>
         )}
         {submitState === 'error' && submitError && (
-          <div className="mt-4 glass rounded-2xl p-3" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
+          <div className="mt-4 glass rounded-2xl p-3" style={alertTone('danger')}>
             <p className="text-xs font-bold text-tone-danger">Your picks are not locked in.</p>
             <p className="mt-1 text-[11px] text-ghost-white/90">{submitError}</p>
           </div>
@@ -161,7 +160,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
       </div>
 
       {validationIssues.length > 0 && (
-        <div className="mt-4 glass rounded-2xl p-3" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
+        <div className="mt-4 glass rounded-2xl p-3" style={alertTone('danger')}>
           <p className="text-xs font-bold text-tone-danger">This lineup can no longer be saved:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {validationIssues.map((issue, i) => (
@@ -172,7 +171,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
       )}
 
       {emptyCount > 0 && (
-        <div className="mt-4 glass rounded-2xl p-3" style={{ borderColor: withAlpha(BANNER_TINT.warning, 0.5) }}>
+        <div className="mt-4 glass rounded-2xl p-3" style={alertTone('warning')}>
           <p className="text-xs font-bold text-tone-warning">
             {emptyCount} empty {emptyCount === 1 ? 'slot' : 'slots'} — {emptyCount === 1 ? 'it scores' : 'they score'} 0 points.
           </p>

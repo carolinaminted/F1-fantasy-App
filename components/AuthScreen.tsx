@@ -9,8 +9,8 @@ import { SESSION_STORAGE_KEY } from '../constants.ts';
 import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { EyeIcon } from './icons/EyeIcon.tsx';
 import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
-import { GlassButton, PageShell, withAlpha } from './ui/index.ts';
-import { BANNER_TINT } from './ui/tokens.ts';
+import { GlassButton, PageShell } from './ui/index.ts';
+import { alertTone } from './ui/tokens.ts';
 import { sendApiPasswordReset } from '../services/apiService.ts';
 
 const AuthScreen: React.FC = () => {
@@ -351,7 +351,7 @@ const AuthScreen: React.FC = () => {
                       </div>
                       
                       {isBlocked ? (
-                          <div className="glass rounded-2xl p-4 text-center" style={{ borderColor: withAlpha(BANNER_TINT.danger, 0.5) }}>
+                          <div className="glass rounded-2xl p-4 text-center" style={alertTone('danger')}>
                               <p className="text-tone-danger font-bold uppercase text-xs mb-1">Access Blocked</p>
                               <p className="text-pure-white font-mono text-xl">
                                   {mins}:{secs.toString().padStart(2, '0')}
@@ -506,7 +506,7 @@ const AuthScreen: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
@@ -527,7 +527,7 @@ const AuthScreen: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
@@ -622,7 +622,7 @@ const AuthScreen: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                             aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                             {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}

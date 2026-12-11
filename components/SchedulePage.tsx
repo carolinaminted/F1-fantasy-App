@@ -8,7 +8,7 @@ import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { EventSelector } from './ui/EventSelector.tsx';
-import { alphaOf, CATEGORY_THEME, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
+import { alertTone, alphaOf, CATEGORY_THEME, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
 import { Tile } from './ui/Tile.tsx';
 import { Page } from '../App.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
@@ -792,7 +792,8 @@ const EventResultsView: React.FC<{
 
     if (isCancelled) {
         return (
-            <div className="flex flex-col items-center justify-center py-12 text-center p-6 glass g-surface rounded-2xl" style={eventEdge('cancelled').style}>
+            <div className="flex flex-col items-center justify-center py-12 text-center p-6 glass g-surface rounded-2xl"
+              style={{ ...eventEdge('cancelled').style, backgroundColor: alertTone('danger').backgroundColor }}>
                 <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4">
                     <span className="text-tone-danger text-3xl font-black italic">!</span>
                 </div>

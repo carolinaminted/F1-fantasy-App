@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Tile } from '../ui/index.ts';
+import { SECONDARY_PILL } from '../ui/tokens.ts';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
 import { getSeasonArchives } from '../../services/firestoreService.ts';
 
@@ -36,7 +37,7 @@ export const HallOfFameTile: React.FC<{ onOpen: () => void }> = ({ onOpen }) => 
           <p className="mt-1.5 text-xs leading-relaxed text-highlight-silver min-h-[1.25rem]">{line ?? ''}</p>
         </div>
         <button onClick={onOpen}
-          className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white shrink-0">
+          className={`${SECONDARY_PILL} shrink-0`}>
           Open
         </button>
       </div>

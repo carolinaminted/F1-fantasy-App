@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseRgba, over, brighten, applyFilter, contrast, type Rgb } from './contrast.ts';
 import { LENS_TINT } from '../components/ui/lens.ts';
-import { GLOW_SHADOW, BANNER_TINT, BANNER_TINT_ALPHA } from '../components/ui/tokens.ts';
+import { GLOW_SHADOW, BANNER_TINT, BANNER_TINT_ALPHA, ALERT_TINT_ALPHA } from '../components/ui/tokens.ts';
 
 /**
  * Worst case for legibility: text on a material over the bare canvas or over any orb's peak. The
@@ -483,3 +483,43 @@ test('open light: v1 Clear glass on an unconverted page holds every v1 ink over 
     }
   }
 });
+
+// Alerts (rollout batch 5, alertTone in tokens.ts): the tone's hue as the edge and as a tint beneath the material.
+// Nested in a tile, a modal or a sheet an alert is glass at ALERT_TINT_ALPHA over its parent's surface; on the page it
+// is glass-raised at BANNER_TINT_ALPHA, as a Banner is, and a Banner keeps that tint inside a tile or a modal. Alert
+// text is body, muted or the tone's own ink. Dark tone inks other than danger are the steps OPEN_DARK_EXTRA pins.
+const alertInks = (theme: Theme, glass: Glass, tone: string): [string, Rgb][] => theme === 'dark'
+  ? [['body', THEMES.dark.inks.body], ['muted', THEMES.dark.inks.muted],
+     [`tone-${tone}`, tone === 'danger' ? hexRgb(prop(v2Block('dark', glass), '--color-tone-danger'))
+       : OPEN_DARK_EXTRA.find(([name]) => name.startsWith(`tone-${tone} `))![1]]]
+  : [['body', THEMES.light.inks.body], ['muted', hexRgb(prop(v2Block('light', glass), '--color-highlight-silver'))],
+     [`tone-${tone}`, hexRgb(prop(v2Block('light', glass), `--color-tone-${tone}`))]];
+for (const [tone, hue] of Object.entries(BANNER_TINT)) {
+  for (const theme of ['dark', 'light'] as const) {
+    for (const glass of ['clear', 'frosted'] as const) {
+      test(`v2 ${theme} · ${glass}: a ${tone} alert holds body, muted and its tone ink, nested and on the page`, () => {
+        const inks = alertInks(theme, glass, tone);
+        const holds = (surface: Rgb, where: string) => {
+          for (const s of [surface, over(parseRgba(v2(theme, glass, '--g-hi')), surface)]) {
+            for (const [name, ink] of inks) {
+              const ratio = contrast(ink, s);
+              assert.ok(ratio >= 4.5, `${name} ink on ${where} is ${ratio.toFixed(2)}:1`);
+            }
+          }
+        };
+        for (const [where, field] of v2Backdrops(theme)) {
+          for (const parent of ['--g-tint', '--g-tint-raised'] as const) {
+            const under = applyFilter(over(parseRgba(v2(theme, glass, parent)), applyFilter(field, v2(theme, glass, '--g-blur'))),
+              nestedBlur(theme, glass));
+            holds(over(parseRgba(v2(theme, glass, '--g-tint')), over([...hexRgb(hue), ALERT_TINT_ALPHA], under)),
+              `an alert nested in ${parent} over the ${where}`);
+            holds(over(parseRgba(v2(theme, glass, '--g-tint-raised')), over([...hexRgb(hue), BANNER_TINT_ALPHA], under)),
+              `a Banner nested in ${parent} over the ${where}`);
+          }
+          const onPage = over([...hexRgb(hue), BANNER_TINT_ALPHA], applyFilter(field, v2(theme, glass, '--g-blur')));
+          holds(over(parseRgba(v2(theme, glass, '--g-tint-raised')), onPage), `an alert on the page over the ${where}`);
+        }
+      });
+    }
+  }
+}

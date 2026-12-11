@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader, PageShell } from './ui/index.ts';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 import { LeagueIcon } from './icons/LeagueIcon.tsx';
 import { DuesStatus } from './league/DuesStatus.tsx';
 import { LeagueLinks } from './league/LeagueLinks.tsx';
@@ -52,7 +53,7 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
 
   const backToLeague = (
     <button onClick={() => setHall(false)} aria-label="Back to League"
-      className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white">
+      className={`inline-flex items-center gap-2 ${SECONDARY_PILL}`}>
       <BackIcon className="h-4 w-4" aria-hidden="true" />
       League
     </button>

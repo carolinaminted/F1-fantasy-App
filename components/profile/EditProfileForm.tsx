@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { updateUserProfile } from '../../services/firestoreService.ts';
 import { validateDisplayName, validateRealName, sanitizeString } from '../../services/validation.ts';
 import type { User } from '../../types.ts';
+import { SECONDARY_PILL } from '../ui/tokens.ts';
 
 interface EditProfileFormProps {
   user: User;
@@ -9,7 +10,7 @@ interface EditProfileFormProps {
 }
 
 const FIELD_CLASS =
-  'w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none';
+  'w-full glass-pill rounded-xl p-2 text-pure-white';
 
 /**
  * The account-edit form, extracted in Gate 12. Validation and the `updateUserProfile`
@@ -111,7 +112,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ user, onDone }
         <button
           type="button"
           onClick={onDone}
-          className="rounded border border-pure-white/15 px-4 py-2 text-sm font-bold text-highlight-silver transition-colors hover:border-highlight-silver hover:text-pure-white"
+          className={SECONDARY_PILL}
         >
           Cancel
         </button>

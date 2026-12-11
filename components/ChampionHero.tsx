@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tile, EmptyState } from './ui/index.ts';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { SeasonPodium, P22AwardCard, usePodiumConfetti } from './league/SeasonPodium.tsx';
@@ -65,7 +66,7 @@ const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Awar
           </button>
           {onOpenHallOfFame && (
             <button onClick={onOpenHallOfFame}
-              className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver">
+              className={SECONDARY_PILL}>
               Hall of Fame
             </button>
           )}
