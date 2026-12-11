@@ -14,6 +14,7 @@ const THEMES: Segment<'dark' | 'light'>[] = [
 const GLASSES: Segment<GlassStyle>[] = [
   { value: 'clear', label: 'Clear' },
   { value: 'frosted', label: 'Frosted' },
+  { value: 'open', label: 'Open' },
 ];
 
 export const AppearanceSettings: React.FC = () => {
@@ -34,7 +35,7 @@ export const AppearanceSettings: React.FC = () => {
           <p className="text-xs text-highlight-silver">
             {glassForced
               ? 'Your device asks for reduced transparency, so Frosted is on.'
-              : 'Clear lets the light show through. Frosted is calmer to read.'}
+              : 'Clear lets the light show through. Frosted is calmer to read. Open drops the tiles.'}
           </p>
         </div>
       </Tile>

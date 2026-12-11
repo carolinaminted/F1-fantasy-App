@@ -6,10 +6,11 @@ import { GlassLensSlot } from '../liquid-glass/lazy.tsx';
 const OPTIONS: { value: GlassStyle; label: string }[] = [
   { value: 'clear', label: 'Clear' },
   { value: 'frosted', label: 'Frosted' },
+  { value: 'open', label: 'Open' },
 ];
 
 /**
- * Clear/Frosted switch for the desktop rail, under ThemeSwitch and built like it (two radios,
+ * Clear/Frosted/Open switch for the desktop rail, under ThemeSwitch and built like it (three radios,
  * the selected one holding the glass lens) so the two read as a pair. When the device asks for reduced transparency, Frosted is forced and the
  * switch shows that without letting it be changed (Profile → Appearance explains why).
  */
