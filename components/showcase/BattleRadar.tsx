@@ -175,7 +175,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
                   </span>
                   <span
                     className={`text-sm font-black shrink-0 ${NUMERIC} ${
-                      delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-primary-red' : 'text-highlight-silver'
+                      delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-tone-danger' : 'text-highlight-silver'
                     }`}
                   >
                     {delta > 0 ? '+' : ''}{delta}

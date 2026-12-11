@@ -173,7 +173,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                 <div className="w-full bg-black/40 rounded-lg p-4 border border-white/5 font-mono text-xs md:text-sm space-y-2 text-left shadow-inner">
                     <div className="flex justify-between border-l-2 border-primary-red pl-3 bg-white/5 py-1">
                         <span className="text-highlight-silver/70">STATUS</span>
-                        <span className="text-primary-red font-bold animate-pulse">RED FLAG</span>
+                        <span className="text-tone-danger font-bold animate-pulse">RED FLAG</span>
                     </div>
                     <div className="flex justify-between border-l-2 border-yellow-500 pl-3 bg-white/5 py-1">
                         <span className="text-highlight-silver/70">SYSTEM</span>

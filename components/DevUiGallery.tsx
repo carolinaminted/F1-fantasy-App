@@ -294,7 +294,7 @@ const DevUiGallery: React.FC = () => {
                     className={exhausted ? 'opacity-40' : ''}>
                 <div className="text-sm font-bold">{c.name}</div>
                 <Meter value={used} max={limit} color={c.color} className="mt-2" showRemaining />
-                {exhausted && <div className="text-[10px] text-primary-red font-bold mt-1.5">Limit reached</div>}
+                {exhausted && <div className="text-[10px] text-tone-danger font-bold mt-1.5">Limit reached</div>}
               </Tile>
             );
           })}

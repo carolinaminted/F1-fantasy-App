@@ -39,7 +39,7 @@ export const ConstructorPodium: React.FC<{ data: { label: string; value: number;
                         <div className="mb-3 text-center">
                             <div className="text-yellow-400 mb-1 drop-shadow-md"><TrophyIcon className="w-8 h-8 mx-auto"/></div>
                             <span className="block text-sm md:text-base font-bold text-pure-white truncate w-full">{data[0].label}</span>
-                            <span className="block text-2xl md:text-4xl font-black text-primary-red drop-shadow-sm">{data[0].value}</span>
+                            <span className="block text-2xl md:text-4xl font-black text-tone-danger drop-shadow-sm">{data[0].value}</span>
                         </div>
                         <div 
                             className="w-full h-36 md:h-52 rounded-t-lg relative shadow-2xl" 

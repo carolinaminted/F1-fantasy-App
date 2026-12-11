@@ -355,7 +355,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
               </svg>
             </div>
-            <h2 className="text-3xl font-black text-primary-red mb-2 uppercase tracking-wider">Event Cancelled</h2>
+            <h2 className="text-3xl font-black text-tone-danger mb-2 uppercase tracking-wider">Event Cancelled</h2>
             <p className="text-ghost-white text-lg mb-2">{event.name} has been cancelled.</p>
             <p className="text-highlight-silver text-sm">
               Picks for this event do not count against your selection limits.<br/>
@@ -464,7 +464,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                     <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
                         {isEffectiveLocked ? "Picks Locked" : "Picks Open"}
                     </p>
-                    <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEffectiveLocked ? "text-primary-red" : "text-pure-white"}`}>
+                    <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEffectiveLocked ? "text-tone-danger" : "text-pure-white"}`}>
                         {isEffectiveLocked ? "LOCKED" : "OPEN"}
                     </p>
                 </div>

@@ -26,7 +26,7 @@ interface PointsTransparencyProps {
 const PointTile: React.FC<{ rank: number; points: number; isTop?: boolean }> = ({ rank, points, isTop }) => (
     <div style={isTop ? { borderColor: 'rgba(218, 41, 28, 0.3)' } : undefined}
         className={`relative flex flex-col items-center justify-center p-2 md:p-3 rounded-xl transition-transform duration-300 hover:scale-105 select-none ${isTop ? 'glass-dense' : 'glass g-surface'}`}>
-        <span className={`text-[10px] md:text-sm font-black uppercase tracking-widest mb-1 ${isTop ? 'text-primary-red' : 'text-highlight-silver'}`}>
+        <span className={`text-[10px] md:text-sm font-black uppercase tracking-widest mb-1 ${isTop ? 'text-tone-danger' : 'text-highlight-silver'}`}>
             {rank === 1 ? 'Winner' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `P${rank}`}
         </span>
         <span className="text-2xl md:text-4xl font-black text-pure-white leading-none mb-1">{points}</span>
@@ -175,7 +175,7 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                                     <div className="flex gap-4">
                                         <div className="w-1.5 h-auto rounded-full bg-primary-red shrink-0"></div>
                                         <div className="flex-1">
-                                            <span className="block text-primary-red font-black text-[10px] uppercase tracking-wider mb-1">Team Score</span>
+                                            <span className="block text-tone-danger font-black text-[10px] uppercase tracking-wider mb-1">Team Score</span>
                                             <p className="text-xs leading-relaxed text-ghost-white opacity-80 italic">Sum of <strong className="text-pure-white not-italic">both</strong> drivers' points for the session.</p>
                                         </div>
                                     </div>

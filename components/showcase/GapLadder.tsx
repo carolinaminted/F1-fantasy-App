@@ -34,7 +34,7 @@ const GapConnector: React.FC<{ gap: number; places: number; heat: Heat }> = ({
 }) => {
   const chip =
     heat === 'battle'
-      ? 'text-primary-red border-primary-red/50 bg-primary-red/10'
+      ? 'text-tone-danger border-primary-red/50 bg-primary-red/10'
       : heat === 'close'
       ? 'text-pure-white border-pure-white/25 bg-pure-white/5'
       : 'text-highlight-silver border-pure-white/10';
@@ -60,7 +60,7 @@ const signed = (delta: number) =>
   delta > 0 ? `+${delta}` : delta < 0 ? `−${Math.abs(delta)}` : '±0';
 
 const deltaTone = (delta: number) =>
-  delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-primary-red' : 'text-highlight-silver';
+  delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-tone-danger' : 'text-highlight-silver';
 
 const BattlePanel: React.FC<{
   mode: 'attack' | 'defense';
@@ -89,7 +89,7 @@ const BattlePanel: React.FC<{
   return (
     <div className="glass g-surface rounded-2xl p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-[10px] font-black uppercase tracking-widest ${attack ? 'text-primary-red' : 'text-tone-success'}`}>
+        <span className={`text-[10px] font-black uppercase tracking-widest ${attack ? 'text-tone-danger' : 'text-tone-success'}`}>
           {attack ? 'Attack' : 'Defend'}
         </span>
         <button
@@ -106,7 +106,7 @@ const BattlePanel: React.FC<{
           P{neighbor.rank} {neighbor.displayName}
         </span>
         <span className={`shrink-0 text-lg font-black leading-none ${NUMERIC} ${
-          total === 0 ? 'text-highlight-silver' : attack ? 'text-primary-red' : 'text-tone-success'
+          total === 0 ? 'text-highlight-silver' : attack ? 'text-tone-danger' : 'text-tone-success'
         }`}>
           {total === 0 ? 'Level' : `${attack ? '−' : '+'}${total}`}
           {total !== 0 && <span className="ml-1 text-[10px] font-bold uppercase text-highlight-silver">pts</span>}

@@ -70,7 +70,7 @@ export const P22View: React.FC<P22ViewProps> = ({ users, currentUser }) => {
               <RankedTile key={user.id} place={0} isYou={isYou} padding="md">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className={`w-7 text-center text-xl font-black ${NUMERIC} ${idx === 0 ? 'text-primary-red' : 'text-highlight-silver'}`}>
+                    <span className={`w-7 text-center text-xl font-black ${NUMERIC} ${idx === 0 ? 'text-tone-danger' : 'text-highlight-silver'}`}>
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
@@ -86,7 +86,7 @@ export const P22View: React.FC<P22ViewProps> = ({ users, currentUser }) => {
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className={`block text-3xl font-black leading-none ${NUMERIC} text-primary-red/85`}>
+                    <span className={`block text-3xl font-black leading-none ${NUMERIC} text-tone-danger`}>
                       {user.breakdown?.p22}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-highlight-silver">

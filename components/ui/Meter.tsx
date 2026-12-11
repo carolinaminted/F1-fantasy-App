@@ -35,7 +35,7 @@ export const Meter: React.FC<MeterProps> = ({
               {label}
             </span>
           )}
-          <span className={`text-[10px] ${NUMERIC} ${exhausted ? 'text-primary-red font-bold' : 'text-highlight-silver'}`}>
+          <span className={`text-[10px] ${NUMERIC} ${exhausted ? 'text-tone-danger font-bold' : 'text-highlight-silver'}`}>
             {showRemaining ? `${remaining} left` : `${value} / ${max}`}
           </span>
         </div>

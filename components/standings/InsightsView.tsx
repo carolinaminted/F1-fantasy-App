@@ -159,7 +159,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
                     <div className="text-right shrink-0">
                       <span className={`block font-bold ${NUMERIC} ${theme.text}`}>{score.toLocaleString()}</span>
                       {i > 0 && (
-                        <span className={`text-[10px] ${NUMERIC} text-primary-red/80`}>{gap} pts</span>
+                        <span className={`text-[10px] ${NUMERIC} text-tone-danger`}>{gap} pts</span>
                       )}
                       {i === 0 && (
                         <span className="text-[10px] uppercase tracking-wider text-highlight-silver/70">Leader</span>
