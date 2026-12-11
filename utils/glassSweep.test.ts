@@ -55,17 +55,6 @@ test('the wide sweep catches the fills the rollout names, and only those', () =>
 // Shrinks batch by batch: converting a page deletes that page's entries. Keyed by the start of the
 // trimmed line rather than a line number, which drifts with every edit above it.
 const ALLOWLIST: [file: string, substring: string][] = [
-  ["components/AdminAnnouncementsPage.tsx","className=\"mt-2 rounded-lg border border-pure-white/15 px-4 py-2 text-[11px] font-bold uppercase tra"],
-  ["components/AdminAnnouncementsPage.tsx","<div className=\"bg-green-900/20 border border-green-500/30 rounded-xl p-6 mb-6 text-center md:text-l"],
-  ["components/DatabaseManagerPage.tsx","let colorClasses = \"bg-pure-white/10 text-highlight-silver border-pure-white/20\";"],
-  ["components/DatabaseManagerPage.tsx","colorClasses = \"bg-pure-white/15 text-pure-white border-pure-white/40\";"],
-  ["components/DatabaseManagerPage.tsx","<span className=\"font-mono font-bold px-2 py-0.5 rounded bg-pure-white/5 border border-pure-white/10"],
-  ["components/DatabaseManagerPage.tsx","className=\"p-2 hover:bg-pure-white/10 rounded-full transition-colors text-highlight-silver hover:tex"],
-  ["components/DatabaseManagerPage.tsx","className=\"group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 rounded-lg md:ro"],
-  ["components/DatabaseManagerPage.tsx","className=\"bg-pure-white/10 hover:bg-pure-white/20 text-pure-white rounded-full p-2 transition-color"],
-  ["components/DatabaseManagerPage.tsx","<div className=\"flex-1 bg-elev-3 p-0 relative overflow-hidden flex flex-col\">"],
-  ["components/DatabaseManagerPage.tsx","<p className=\"text-xs font-bold text-red-500 bg-red-900/20 px-3 py-2 rounded border border-red-500/3"],
-  ["components/DatabaseManagerPage.tsx","className=\"px-4 py-3 md:py-2 bg-red-900/20 hover:bg-red-900/40 text-red-500 font-bold rounded-lg bor"],
   ["components/LoadingSkeleton.tsx","v2 ? 'glass-dense' : 'bg-pure-white/5'"],
   ["components/LoadingSkeleton.tsx","<div className={`animate-pulse rounded-full bg-pure-white/10 ${className}`} />"],
   ["components/SessionWarningModal.tsx","className=\"w-full bg-transparent hover:bg-pure-white/5 text-highlight-silver font-bold py-3 px-6 rou"],

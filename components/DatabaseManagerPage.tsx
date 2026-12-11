@@ -9,7 +9,8 @@ import { SyncIcon } from './icons/SyncIcon.tsx';
 import { CopyIcon } from './icons/CopyIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { getGenericDocuments, saveGenericDocument, deleteGenericDocument } from '../services/firestoreService.ts';
-import { NUMERIC } from './ui/index.ts';
+import { NUMERIC, PageShell, TONE_THEME } from './ui/index.ts';
+import { alertTone } from './ui/tokens.ts';
 import { ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { Timestamp } from '@firebase/firestore';
@@ -185,18 +186,19 @@ const CellContent: React.FC<{
         header === 'Action'
     ) {
         const lower = valStr.toLowerCase();
-        let colorClasses = "bg-pure-white/10 text-highlight-silver border-pure-white/20";
+        const tone = (t: keyof typeof TONE_THEME) => `${TONE_THEME[t].bg} ${TONE_THEME[t].text} ${TONE_THEME[t].border}`;
+        let colorClasses = tone('neutral');
 
         if (['paid', 'active', 'yes', 'completed', 'enabled', 'normal', 'verified'].includes(lower)) {
-            colorClasses = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+            colorClasses = tone('success');
         } else if (['exempt', 'admin'].includes(lower)) {
-            colorClasses = "bg-pure-white/15 text-pure-white border-pure-white/40";
+            colorClasses = `${TONE_THEME.neutral.bg} text-pure-white ${TONE_THEME.neutral.border}`;
         } else if (['pending', 'reserved', 'flagged', 'maintenance'].includes(lower)) {
-            colorClasses = "bg-amber-500/15 text-amber-300 border-amber-500/30";
+            colorClasses = tone('warning');
         } else if (['unpaid', 'used', 'no', 'disabled', 'failed', 'locked'].includes(lower)) {
-            colorClasses = "bg-red-500/15 text-red-400 border-red-500/30";
+            colorClasses = tone('danger');
         } else if (header === 'Action') {
-            colorClasses = "bg-primary-red/20 text-primary-red border-primary-red/30 font-black";
+            colorClasses = `${tone('danger')} font-black`;
         }
 
         return (
@@ -210,7 +212,7 @@ const CellContent: React.FC<{
     if (header === 'Rank') {
         if (valStr === '-' || !valStr) return <span className="text-highlight-silver opacity-50">-</span>;
         return (
-            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/10 text-amber-400 border border-amber-500/30 font-mono">
+            <span className={`px-2 py-0.5 rounded text-[10px] font-black border ${TONE_THEME.warning.bg} ${TONE_THEME.warning.text} ${TONE_THEME.warning.border} font-mono`}>
                 {valStr.startsWith('#') ? valStr : `#${valStr}`}
             </span>
         );
@@ -219,7 +221,7 @@ const CellContent: React.FC<{
     // 3. Currency Amount
     if (header === 'Amount') {
         return (
-            <span className="font-mono font-bold text-emerald-400">
+            <span className="font-mono font-bold text-tone-success">
                 {valStr.startsWith('$') ? valStr : `$${valStr}`}
             </span>
         );
@@ -228,7 +230,7 @@ const CellContent: React.FC<{
     // 4. Counts & Pick summary badges
     if (header === 'Events Picked' || header === 'Request Count') {
         return (
-            <span className="font-mono font-bold px-2 py-0.5 rounded bg-pure-white/5 border border-pure-white/10 text-highlight-silver text-[11px]">
+            <span className={`font-mono font-bold px-2 py-0.5 rounded border ${TONE_THEME.neutral.bg} ${TONE_THEME.neutral.border} text-highlight-silver text-[11px]`}>
                 {valStr}
             </span>
         );
@@ -464,7 +466,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
     );
 
     return (
-        <div className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
+        <PageShell glassV2 bare className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
             <div className="flex-none">
                 <PageHeader 
                     title="DATABASE EDITOR" 
@@ -476,7 +478,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
             <div className="flex-1 flex flex-col min-h-0 px-2 md:px-0 pb-0 md:pb-8">
                 
                 {/* Main: Document List */}
-                <div className="flex-1 glass-dense rounded-3xl overflow-hidden flex flex-col min-h-0">
+                <div className="flex-1 glass-dense g-surface rounded-3xl overflow-hidden flex flex-col min-h-0">
                     {/* Unified Header with Dropdown */}
                     <div className="p-3 md:p-4 border-b border-pure-white/10 flex justify-between items-center flex-none gap-3">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -487,7 +489,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 <select
                                     value={selectedCollection}
                                     onChange={(e) => setSelectedCollection(e.target.value)}
-                                    className="w-full appearance-none glass-pill rounded-xl py-2 pl-3 pr-10 text-pure-white font-bold uppercase tracking-wider focus:outline-none focus:border-primary-red focus:ring-1 focus:ring-primary-red transition-colors text-xs md:text-sm"
+                                    className="w-full appearance-none glass-pill rounded-xl py-2 pl-3 pr-10 text-pure-white font-bold uppercase tracking-wider text-xs md:text-sm"
                                 >
                                     {COLLECTIONS.map(col => (
                                         <option key={col} value={col} className="bg-carbon-black text-ghost-white">{col}</option>
@@ -504,7 +506,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                             </span>
                             <button 
                                 onClick={() => fetchDocs(selectedCollection)} 
-                                className="p-2 hover:bg-pure-white/10 rounded-full transition-colors text-highlight-silver hover:text-pure-white border border-transparent hover:border-pure-white/10"
+                                className="p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white"
                                 title="Refresh"
                             >
                                 <SyncIcon className="w-4 h-4" />
@@ -543,7 +545,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 </div>
 
                                 {/* List Items (Responsive: Cards on Mobile, Grid Rows on Desktop) */}
-                                <div className="p-2 md:p-0 space-y-2 md:space-y-0">
+                                <div className="px-2 md:px-0">
                                     {sortedDocuments.map(doc => {
                                         const config = COLLECTION_CONFIG[selectedCollection];
                                         const fields = config ? config.getFields(doc) : [];
@@ -551,7 +553,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             <div 
                                                 key={doc.id}
                                                 onClick={() => openEditor(doc)}
-                                                className="group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 rounded-lg md:rounded-none md:border-b border-pure-white/10 bg-pure-white/5 md:bg-transparent hover:bg-pure-white/5 transition-all cursor-pointer border border-pure-white/5 md:border-x-0 md:border-t-0 shadow-md md:shadow-none animate-fade-in"
+                                                className="group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 border-b border-pure-white/10 cursor-pointer animate-fade-in"
                                             >
                                                 {fields.map((field, i) => {
                                                     const spanClass = config?.colSpans?.[i] || (i === 0 ? "col-span-2 font-bold" : "col-span-3");
@@ -607,16 +609,17 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                             </div>
                             <button 
                                 onClick={closeEditor} 
-                                className="bg-pure-white/10 hover:bg-pure-white/20 text-pure-white rounded-full p-2 transition-colors"
+                                aria-label="Close"
+                                className="glass-pill glass-interactive text-pure-white rounded-full p-2"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                             </button>
                         </div>
 
                         {/* Editor Area */}
-                        <div className="flex-1 bg-elev-3 p-0 relative overflow-hidden flex flex-col">
+                        <div className="flex-1 glass p-0 relative overflow-hidden flex flex-col">
                             <div className="absolute top-2 right-2 z-10 flex gap-2">
-                                <button onClick={handleCopyToClipboard} className="p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white transition-colors" title="Copy JSON">
+                                <button onClick={handleCopyToClipboard} className="p-2 rounded-full text-highlight-silver hover:text-pure-white transition-colors" title="Copy JSON">
                                     <CopyIcon className="w-4 h-4" />
                                 </button>
                             </div>
@@ -634,7 +637,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                     setJsonContent(e.target.value);
                                     setJsonError(null);
                                 }}
-                                className="w-full h-full bg-transparent text-green-400 font-mono text-xs md:text-base leading-relaxed p-4 md:p-6 outline-none resize-none"
+                                className="w-full h-full bg-transparent text-tone-success font-mono text-xs md:text-base leading-relaxed p-4 md:p-6 outline-none resize-none"
                                 spellCheck={false}
                                 autoCapitalize="off"
                                 autoComplete="off"
@@ -647,7 +650,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                             
                             {confirmDelete ? (
                                 <div className="w-full flex flex-col md:flex-row gap-4 items-center animate-fade-in">
-                                    <div className="flex-1 text-red-500 font-bold text-sm text-center md:text-left">
+                                    <div className="flex-1 text-tone-danger font-bold text-sm text-center md:text-left">
                                         ⚠️ Delete this document permanently?
                                     </div>
                                     <div className="flex gap-3 w-full md:w-auto justify-center">
@@ -655,7 +658,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             onClick={() => setConfirmDelete(false)}
                                             disabled={isSaving}
                                             type="button"
-                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 bg-transparent border border-highlight-silver text-highlight-silver font-bold rounded-lg text-xs uppercase hover:text-pure-white hover:border-pure-white transition-colors"
+                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 glass-pill glass-interactive text-highlight-silver font-bold rounded-lg text-xs uppercase hover:text-pure-white"
                                         >
                                             Cancel
                                         </button>
@@ -674,7 +677,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 <div className="w-full flex flex-col md:flex-row gap-4">
                                     <div className="flex-1 w-full md:w-auto order-2 md:order-1">
                                         {jsonError ? (
-                                            <p className="text-xs font-bold text-red-500 bg-red-900/20 px-3 py-2 rounded border border-red-500/30 text-center md:text-left">
+                                            <p className="glass rounded-2xl px-3 py-2 text-xs font-bold text-tone-danger text-center md:text-left" style={alertTone('danger')}>
                                                 Syntax Error: {jsonError}
                                             </p>
                                         ) : (
@@ -688,7 +691,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             onClick={handleDeleteClick}
                                             disabled={isSaving}
                                             type="button"
-                                            className="px-4 py-3 md:py-2 bg-red-900/20 hover:bg-red-900/40 text-red-500 font-bold rounded-lg border border-red-500/30 text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
+                                            className="px-4 py-3 md:py-2 text-tone-danger font-bold rounded-lg border border-primary-red/40 hover:bg-primary-red hover:text-on-primary text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
                                         >
                                             <TrashIcon className="w-4 h-4" /> <span className="md:hidden">Delete</span>
                                         </button>
@@ -722,7 +725,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                     {selectedCollection} / {selectedDoc?.id}
                 </p>
             </ConfirmModal>
-        </div>
+        </PageShell>
     );
 };
 
