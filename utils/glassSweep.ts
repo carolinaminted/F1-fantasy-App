@@ -38,6 +38,11 @@ export const PERMANENT_LINES: readonly (readonly [file: string, substring: strin
   ['components/ui/Meter.tsx', 'w-full rounded-full bg-pure-white/10 overflow-hidden'],
   // A badge on the solid red CTA, not on glass.
   ['components/ExecutiveDashboardView.tsx', 'rounded bg-black/40 px-1.5 py-0.5'],
+  // The Gap Ladder's heat scale: the close-gap chip tone, the connector line and the legend dots are data.
+  ['components/showcase/GapLadder.tsx', "? 'text-pure-white border-pure-white/25 bg-pure-white/5'"],
+  ['components/showcase/GapLadder.tsx', "heat === 'battle' ? 'bg-primary-red/60' : 'bg-pure-white/15'"],
+  ['components/showcase/GapLadder.tsx', 'w-2 h-2 rounded-full bg-pure-white/70'],
+  ['components/showcase/GapLadder.tsx', 'w-2 h-2 rounded-full bg-pure-white/20'],
   // Meter tracks, as Meter.tsx's own.
   ['components/showcase/CategoryBreakdown.tsx', 'w-full flex rounded-full overflow-hidden bg-pure-white/10'],
   ['components/standings/EntityPointsView.tsx', 'flex h-1.5 w-full rounded-full overflow-hidden bg-pure-white/10'],
