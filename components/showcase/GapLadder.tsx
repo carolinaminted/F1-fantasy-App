@@ -252,7 +252,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0 ${
+                      <span data-theme={isLeader ? 'dark' : undefined} className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0 ${
                         isLeader
                           ? 'bg-amber-400 text-carbon-black'
                           : 'border border-pure-white/15 text-highlight-silver'
