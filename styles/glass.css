@@ -291,6 +291,17 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --g-blur: blur(5px) saturate(100%);
 }
 
+/* iOS scrolls on the compositor and the lens redraws from a scroll position that arrives late, so
+   the bent picture trails the page. While anything scrolls, a lens tile shows its Crystal look.
+   Only over a ready host: before the engine draws, and in Frosted, the host already shows this
+   glass and a second copy would double it. The still layer's backdrop-filter samples the canvas
+   beneath it, so the trailing picture would still show through, blurred; the canvas hides too. */
+[data-glass-scrolling] [data-glass-ready] > [data-lens-still] { opacity: 1; }
+[data-glass-scrolling] [data-glass-host]:has(> [data-lens-still]) > canvas { opacity: 0; transition: opacity 150ms; }
+@media (prefers-reduced-motion: reduce) {
+  [data-glass-scrolling] [data-glass-host]:has(> [data-lens-still]) > canvas { transition: none; }
+}
+
 /* Registered so it does not inherit: a lens tile's inner glow must not reach a nested `glass`
    element inside it, which would otherwise draw the glow as well. */
 @property --g-crystal {

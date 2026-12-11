@@ -4,6 +4,7 @@ import { useTheme } from '../../contexts/ThemeContext.tsx';
 import { useGlassV2 } from './PageShell.tsx';
 import { TILE_BASE, TILE_INTERACTIVE, CATEGORY_THEME, GLOW_SHADOW, withAlpha, type Category } from './tokens.ts';
 import { LENS_TINT, LENS_OPTICS, lensMode, supportsHas } from './lens.ts';
+import { acquireScrollFlag } from './lensScroll.ts';
 
 interface TileProps {
   children: React.ReactNode;
@@ -28,6 +29,7 @@ const HAS_SELECTOR = supportsHas(typeof CSS === 'undefined' ? undefined : CSS);
 // Its own component so that only lens tiles subscribe to the theme.
 const TileLens: React.FC = () => {
   const { glass } = useTheme();
+  React.useEffect(acquireScrollFlag, []);
   return <GlassLayerSlot tint={LENS_TINT} optics={LENS_OPTICS} blur={5} swell={false} pull={false} live
     slack={{ y: 256 }} disabled={glass === 'frosted'} />;
 };
@@ -70,6 +72,16 @@ export const Tile: React.FC<TileProps> = ({
       ].filter(Boolean).join(' ')}
     >
       {mode === 'bend' && <TileLens />}
+      {/* The lens redraws from a scroll position that trails iOS's compositor, so while anything
+          scrolls this still Crystal layer covers the canvas (z -1) and sits under the content.
+          -inset-px: the ready host's border turns transparent, and this layer draws it instead. */}
+      {mode === 'bend' && (
+        <div
+          aria-hidden
+          data-lens-still=""
+          className="pointer-events-none absolute -inset-px z-10 rounded-[inherit] glass glass-crystal opacity-0 transition-opacity duration-150 motion-reduce:transition-none"
+        />
+      )}
       {/* The layer's canvas sits above the host's background; content has to sit above the canvas. */}
       {mode !== 'off' ? <div className="relative z-20">{children}</div> : children}
     </div>

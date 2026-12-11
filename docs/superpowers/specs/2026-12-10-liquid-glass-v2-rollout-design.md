@@ -117,6 +117,10 @@ own fixed fill and so look the same in Clear and Frosted:
 - Settings match Home (`components/ui/lens.ts`): live, `slack.y` 256, `LENS_TINT` 0.36 in light,
   `LENS_OPTICS.dark.tint` 0.18; off in Frosted and under reduced transparency. Once the engine is
   ready the CSS rim, hairline and glow on a lens tile give way to the engine's own rim.
+- **While the page scrolls** a lens tile shows its Crystal look and bends again 150 ms after
+  scrolling stops. On iPhone the engine redraws from a scroll position that trails the compositor,
+  so the bent picture flickered (2026-12-10 iPhone check); hiding it during scroll was the only
+  clean variant.
 - **Budget per page:** every converted page with lens tiles runs the trial's frame-rate check
   (390x844, 4x CPU throttle, a 5-second touch scroll, at most 3 frames over 50 ms). A page that
   fails keeps its top tile and as many stat tiles as pass; the rest fall back to the Crystal look.
