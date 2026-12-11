@@ -129,7 +129,8 @@ export const TrendsView: React.FC<TrendsViewProps> = ({
         </div>
 
         {picked.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-1">
+          <Tile padding="sm">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-1 px-1">
             {rows.map((row, i) => (
               <div key={row.id} className="flex items-center gap-3 py-2">
                 <span className={`w-8 text-right text-xs font-black ${NUMERIC} ${i < 3 ? 'text-pure-white' : 'text-highlight-silver/70'}`}>
@@ -152,6 +153,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({
               </div>
             ))}
           </div>
+          </Tile>
         ) : (
           <Tile padding="none">
             <EmptyState icon={TrendingUpIcon} title="No picks to analyse"

@@ -7,6 +7,7 @@ import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { PageHeader } from './ui/PageHeader.tsx';
+import { CATEGORY_THEME, TONE_THEME } from './ui/index.ts';
 import { Page } from '../App.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
 
@@ -23,7 +24,8 @@ interface PointsTransparencyProps {
 }
 
 const PointTile: React.FC<{ rank: number; points: number; isTop?: boolean }> = ({ rank, points, isTop }) => (
-    <div className={`relative flex flex-col items-center justify-center p-2 md:p-3 rounded-xl border transition-all duration-300 hover:scale-105 select-none ${isTop ? 'bg-gradient-to-b from-primary-red/10 to-transparent border-primary-red/30 shadow-[0_0_15px_rgba(218,41,28,0.1)]' : 'bg-pure-white/5 border-pure-white/5 hover:bg-pure-white/10'}`}>
+    <div style={isTop ? { borderColor: 'rgba(218, 41, 28, 0.3)' } : undefined}
+        className={`relative flex flex-col items-center justify-center p-2 md:p-3 rounded-xl transition-transform duration-300 hover:scale-105 select-none ${isTop ? 'glass-dense' : 'glass g-surface'}`}>
         <span className={`text-[10px] md:text-sm font-black uppercase tracking-widest mb-1 ${isTop ? 'text-primary-red' : 'text-highlight-silver'}`}>
             {rank === 1 ? 'Winner' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `P${rank}`}
         </span>
@@ -49,10 +51,10 @@ const PointsCard: React.FC<{
     headerColor?: string;
     children: React.ReactNode;
 }> = ({ title, icon: Icon, subtitle, className, headerColor, children }) => (
-    <div className={`glass rounded-3xl flex flex-col overflow-hidden select-none ${className}`}>
+    <div className={`glass g-surface rounded-2xl flex flex-col overflow-hidden select-none ${className}`}>
         {/* Header */}
-        <div className={`px-4 py-3.5 flex items-center gap-3 border-b border-pure-white/5 bg-pure-white/5 shrink-0`}>
-            <div className={`p-2 rounded-lg ${headerColor || 'bg-pure-white/5 text-pure-white'}`}>
+        <div className={`px-4 py-3.5 flex items-center gap-3 border-b border-pure-white/5 shrink-0`}>
+            <div className={`p-2 rounded-lg ${headerColor || `${TONE_THEME.neutral.bg} text-pure-white`}`}>
                 <Icon className="w-5 h-5" />
             </div>
             <div>
@@ -120,7 +122,7 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                             title="Sprint Race" 
                             subtitle="Saturday Sprint (Top 8)" 
                             icon={SprintIcon} 
-                            headerColor="bg-pure-white/10 text-pure-white"
+                            headerColor={`${TONE_THEME.neutral.bg} text-pure-white`}
                         >
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 {pointsSystem.sprintFinish.map((p, i) => (
@@ -159,14 +161,14 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                             <div className="flex items-center justify-between py-2">
                                 <span className="text-xs text-highlight-silver uppercase tracking-widest font-bold">Award Bonus</span>
                                 <div className="flex items-baseline gap-1">
-                                    <span className="text-4xl font-black text-purple-500">{pointsSystem.fastestLap}</span>
-                                    <span className="text-xs text-purple-300 font-bold uppercase">pts</span>
+                                    <span className={`text-4xl font-black ${CATEGORY_THEME.fl.text}`}>{pointsSystem.fastestLap}</span>
+                                    <span className={`text-xs font-bold uppercase ${CATEGORY_THEME.fl.text}`}>pts</span>
                                 </div>
                             </div>
                         </PointsCard>
 
                         {/* Logic Breakdown / Rules Info - flex-1 to fill the vertical gap and align bottom */}
-                        <div className="glass rounded-3xl p-5 flex flex-col justify-between flex-1 min-h-[160px]">
+                        <div className="glass g-surface rounded-2xl p-5 flex flex-col justify-between flex-1 min-h-[160px]">
                             <div>
                                 <h4 className="text-xs font-black text-highlight-silver uppercase tracking-[0.2em] mb-4">Scoring Mechanics</h4>
                                 <div className="space-y-4">

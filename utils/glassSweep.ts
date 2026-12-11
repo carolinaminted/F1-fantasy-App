@@ -38,6 +38,9 @@ export const PERMANENT_LINES: readonly (readonly [file: string, substring: strin
   ['components/ui/Meter.tsx', 'w-full rounded-full bg-pure-white/10 overflow-hidden'],
   // A badge on the solid red CTA, not on glass.
   ['components/ExecutiveDashboardView.tsx', 'rounded bg-black/40 px-1.5 py-0.5'],
+  // Meter tracks, as Meter.tsx's own.
+  ['components/showcase/CategoryBreakdown.tsx', 'w-full flex rounded-full overflow-hidden bg-pure-white/10'],
+  ['components/standings/EntityPointsView.tsx', 'flex h-1.5 w-full rounded-full overflow-hidden bg-pure-white/10'],
 ];
 
 export const wideHits = (root: string): [file: string, line: string][] =>

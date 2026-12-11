@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Tile, StatTile, SectionHeader, EmptyState, Chip, NUMERIC } from '../ui/index.ts';
+import { Tile, StatTile, SectionHeader, EmptyState, Chip, RankedTile, NUMERIC } from '../ui/index.ts';
 import { TrashIcon } from '../icons/TrashIcon.tsx';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
 import { ProfileIcon } from '../icons/ProfileIcon.tsx';
@@ -66,11 +66,8 @@ export const P22View: React.FC<P22ViewProps> = ({ users, currentUser }) => {
           {ranked.map((user, idx) => {
             const isYou = user.id === currentUser?.id;
             return (
-              <Tile
-                key={user.id}
-                padding="md"
-                className={isYou ? 'ring-1 ring-inset ring-pure-white/25 bg-pure-white/[0.07]' : ''}
-              >
+              // Place 0: the wall is no podium, so only your card lifts.
+              <RankedTile key={user.id} place={0} isYou={isYou} padding="md">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className={`w-7 text-center text-xl font-black ${NUMERIC} ${idx === 0 ? 'text-primary-red' : 'text-highlight-silver'}`}>
@@ -97,7 +94,7 @@ export const P22View: React.FC<P22ViewProps> = ({ users, currentUser }) => {
                     </span>
                   </div>
                 </div>
-              </Tile>
+              </RankedTile>
             );
           })}
         </div>
