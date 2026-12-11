@@ -137,7 +137,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                         <button
                             onClick={() => setShowImportConfirm(true)}
                             disabled={isSyncing || !importData.trim()}
-                            className="flex items-center gap-2 rounded-lg bg-primary-red px-4 py-2 text-xs font-black uppercase tracking-wider text-on-primary transition-colors hover:bg-red-600 disabled:opacity-40"
+                            className="flex items-center gap-2 rounded-lg bg-primary-red px-4 py-2 text-xs font-black uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90 disabled:opacity-40"
                         >
                             {isSyncing ? <SyncIcon className="w-4 h-4 animate-spin" /> : <SaveIcon className="w-4 h-4" />}
                             Review and replace
@@ -355,7 +355,7 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
 
                 <div className="p-5 border-t border-pure-white/10 flex justify-end gap-3">
                     <button type="button" onClick={onClose} className={SECONDARY_PILL}>Cancel</button>
-                    <button onClick={handleSave} disabled={isSaving} className="px-8 py-2 bg-primary-red hover:bg-red-600 text-on-primary font-bold rounded-lg shadow-lg flex items-center gap-2 disabled:opacity-50">
+                    <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50">
                         {isSaving ? 'Saving...' : <><SaveIcon className="w-4 h-4" /> Save Schedule</>}
                     </button>
                 </div>
@@ -364,14 +364,15 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
     );
 };
 
+// highlightColor mixes an ink and, for the sprint, an edge: the label takes the ink, the field the edge.
 const TimeInput: React.FC<{ label: string; value: string; onChange: (val: string) => void; highlightColor?: string }> = ({ label, value, onChange, highlightColor }) => (
     <div className="flex flex-col">
-        <label className={`text-[10px] font-bold uppercase mb-1.5 ${highlightColor ? highlightColor.split(' ')[0] : 'text-highlight-silver'}`}>{label}</label>
+        <label className={`text-[10px] font-bold uppercase mb-1.5 ${highlightColor?.split(' ').filter(c => c.startsWith('text-')).join(' ') || 'text-highlight-silver'}`}>{label}</label>
         <input 
             type="datetime-local" 
             value={value}
             onChange={(e) => onChange(e.target.value)} 
-            className={`w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white transition-all ${highlightColor?.includes('border') ? highlightColor : ''}`}
+            className={`w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white transition-all ${highlightColor?.split(' ').filter(c => c.startsWith('border-')).join(' ') ?? ''}`}
         />
     </div>
 );

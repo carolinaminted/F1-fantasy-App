@@ -361,7 +361,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
                         <button
                             type="submit"
                             disabled={isSavingDues}
-                            className="rounded-lg bg-primary-red px-4 py-2 text-xs font-black uppercase tracking-wider text-on-primary transition-colors hover:bg-red-600 disabled:opacity-40"
+                            className="rounded-lg bg-primary-red px-4 py-2 text-xs font-black uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90 disabled:opacity-40"
                         >
                             {isSavingDues ? 'Saving…' : 'Save amount'}
                         </button>

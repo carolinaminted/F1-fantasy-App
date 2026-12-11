@@ -42,7 +42,6 @@ const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Awar
 
   return (
     <Tile glow lens padding="lg" className="relative overflow-hidden">
-      <div className="absolute inset-0 g-wash bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
       <div className="relative flex flex-col items-center text-center">
         <span className="text-[10px] font-bold uppercase tracking-wider text-highlight-silver">{label} · Final</span>
         <TrophyIcon className="mt-3 h-10 w-10 text-medal-gold" aria-hidden="true" />
