@@ -350,3 +350,56 @@ for (const [tone, hue] of Object.entries(BANNER_TINT)) {
     }
   }
 }
+
+// ── Open (spec: docs/superpowers/specs/2026-12-10-open-glass-mode-design.md) ──
+// The glass that remains in Open takes the Clear values: every Clear-scoped selector lists its Open
+// twin directly before it, so no colour is duplicated and the Clear selector reads as it always did.
+test('every Clear-scoped selector has its Open twin in the same list', () => {
+  // Up to the block's brace: the nested-glass selector has commas of its own inside :is().
+  const clear = [...css.matchAll(/:root\[data-theme="(dark|light)"\]\[data-glass="clear"\][^{]*?(?=\s*\{)/g)].map(m => m[0]);
+  assert.ok(clear.length >= 7, `found ${clear.length} Clear selectors`);
+  for (const sel of clear) {
+    const twin = sel.replace('[data-glass="clear"]', '[data-glass="open"]');
+    assert.ok(css.includes(`${twin},\n${sel}`) || css.includes(`${twin}, ${sel}`), `missing Open twin before ${sel}`);
+  }
+});
+
+// Inks read directly on the field in Open, so the field itself is held to 4.5:1 at every orb's peak.
+// Dark tone and medal inks are oklch in theme.css; these are the exact Tailwind steps they name.
+const OPEN_DARK_EXTRA: [string, Rgb][] = [
+  ['tone-success (green-400)', hexRgb('#4ADE80')], ['tone-warning (amber-400)', hexRgb('#FBBF24')],
+  ['tone-info (indigo-300)', hexRgb('#A5B4FC')], ['medal-gold (yellow-400)', hexRgb('#FACC15')],
+  ['medal-silver (gray-300)', hexRgb('#D1D5DB')], ['medal-bronze (orange-400)', hexRgb('#FB923C')],
+];
+const openBackdrops = (theme: Theme): [string, Rgb][] => {
+  const field = block(`:root[data-theme="${theme}"][data-glass="open"] {`);
+  const canvas = THEMES[theme].canvas;
+  return [['canvas', canvas], ...Object.entries(ORB_RGB[theme]).map(
+    ([name, rgb]): [string, Rgb] => [`${name} orb`, over([...rgb, Number(prop(field, `--lf-orb-${name}`))], canvas)])];
+};
+const openInks = (theme: Theme): [string, Rgb][] => theme === 'dark'
+  ? [['body', THEMES.dark.inks.body], ['muted', THEMES.dark.inks.muted],
+     ...['gp', 'quali', 'sprint', 'fl'].map((c): [string, Rgb] => [`${c} ink`, hexRgb(prop(themeBlock(INK_BLOCKS.dark), `--color-category-${c}-ink`))]),
+     ['tone-danger', hexRgb(prop(v2Block('dark', 'clear'), '--color-tone-danger'))], ...OPEN_DARK_EXTRA]
+  : [['body', THEMES.light.inks.body], ...LIGHT_V2_INKS.map((t): [string, Rgb] => [t, hexRgb(prop(v2Block('light', 'clear'), t))])];
+for (const theme of ['dark', 'light'] as const) {
+  test(`open ${theme}: every ink reaches 4.5:1 directly on the softened field`, () => {
+    for (const [where, field] of openBackdrops(theme)) {
+      for (const [name, ink] of openInks(theme)) {
+        const ratio = contrast(ink, field);
+        assert.ok(ratio >= 4.5, `${name} on the ${where} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+  });
+  test(`open ${theme}: the remaining glass (Clear values) holds every ink over the softened field`, () => {
+    for (const [where, field] of openBackdrops(theme)) {
+      const tinted = over(parseRgba(v2(theme, 'clear', '--g-tint-dense')), applyFilter(field, v2(theme, 'clear', '--g-blur')));
+      for (const surface of [tinted, over(parseRgba(v2(theme, 'clear', '--g-hi')), tinted)]) {
+        for (const [name, ink] of openInks(theme)) {
+          const ratio = contrast(ink, surface);
+          assert.ok(ratio >= 4.5, `${name} on a lifted row over the ${where} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+  });
+}

@@ -22,13 +22,21 @@
 :root[data-theme="light"]:has([data-glass-v2]) {
   --lf-orb-red: 0.50; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.28; --lf-dot: 0.50;
 }
+/* Open: text sits on the field itself, so the field is softened until every ink holds 4.5:1 at
+   each orb's peak (glassContrast.test.ts). Later than the v2 light field, which it outranks. */
+:root[data-theme="dark"][data-glass="open"] {
+  --lf-orb-red: 0.45; --lf-orb-blue: 0.36; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.12; --lf-dot: 0.45;
+}
+:root[data-theme="light"][data-glass="open"] {
+  --lf-orb-red: 0.34; --lf-orb-blue: 0.34; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.24; --lf-dot: 0.34;
+}
 /* Scoped so a theme toggle on any other page changes the field at once, exactly as in v1. */
 :root:has([data-glass-v2]) :is(.light-orb, .light-dot) { transition: opacity 600ms ease; }
 /* The app shell is all position: fixed, so body and #root are 0px tall and the lens engine's page
    picture (drawn from document.body, and it skips an empty box such as #root) comes out blank: black tiles. */
 body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh; }
 
-:root, :root[data-theme="dark"][data-glass="clear"] {
+:root, :root[data-theme="dark"][data-glass="open"], :root[data-theme="dark"][data-glass="clear"] {
   --g-blur: blur(5px) saturate(220%) brightness(1.1);
   --g-tint: rgba(12, 12, 14, 0.38);
   --g-tint-dense: rgba(12, 12, 14, 0.58);
@@ -66,6 +74,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
   --lens-bg: rgba(255, 255, 255, 0.12);
   --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
+:root[data-theme="light"][data-glass="open"],
 :root[data-theme="light"][data-glass="clear"] {
   --g-blur: blur(6px) saturate(200%) brightness(1.06);
   --g-tint: rgba(255, 255, 255, 0.46);
@@ -110,6 +119,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
    under :root[data-theme="light"], so the blocks above would give it white glass under white ink.
    These repeat the dark values for it. Toast keeps its own fills and its reviewed light-theme rim.
    glassContrast.test.ts holds each one equal to its dark block. */
+:root[data-theme="light"][data-glass="open"] [data-theme="dark"]:not([data-toast]),
 :root[data-theme="light"][data-glass="clear"] [data-theme="dark"]:not([data-toast]) {
   --g-blur: blur(5px) saturate(220%) brightness(1.1);
   --g-tint: rgba(12, 12, 14, 0.38);
@@ -154,6 +164,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
    translucent fill, for inset shadows on the edge; the tint and the white wash drop.
    glassContrast.test.ts holds these blocks to 4.5:1 with saturate() modelled. Keep them after
    every v1 block: the test takes the first match of a selector. */
+:root[data-theme="dark"][data-glass="open"] [data-glass-v2],
 :root[data-theme="dark"][data-glass="clear"] [data-glass-v2] {
   --g-blur: blur(5px) saturate(150%);
   --g-tint: rgba(12, 12, 14, 0.14);
@@ -190,6 +201,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
 [data-glass-v2] {
   --g-glow: 0 0 0 1px rgba(218, 41, 28, 0.4), 0 0 44px -6px rgba(218, 41, 28, 0.6);
 }
+:root[data-theme="light"][data-glass="open"] [data-glass-v2],
 :root[data-theme="light"][data-glass="clear"] [data-glass-v2] {
   --g-tint: rgba(255, 255, 255, 0.18);
   --g-hi: rgba(255, 255, 255, 0.06);
@@ -253,6 +265,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
 /* The Easter egg stage inside Home is pinned dark. Under the light theme it would inherit the
    light v2 values from the scope; these repeat the dark v2 blocks for it. The test holds each
    one equal to its dark block. */
+:root[data-theme="light"][data-glass="open"] [data-glass-v2] [data-theme="dark"]:not([data-toast]),
 :root[data-theme="light"][data-glass="clear"] [data-glass-v2] [data-theme="dark"]:not([data-toast]) {
   --g-blur: blur(5px) saturate(150%);
   --g-tint: rgba(12, 12, 14, 0.14);
@@ -287,6 +300,7 @@ body:has([data-glass-v2]), body:has([data-glass-v2]) #root { min-height: 100dvh;
 /* A material inside a material samples its parent's surface, which the parent's saturate() has
    already pushed once. A second 150% puts muted text on a sub-panel over the red orb at 3.8:1.
    Only dark Clear needs it; glassContrast.test.ts models every combination. */
+:root[data-theme="dark"][data-glass="open"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense),
 :root[data-theme="dark"][data-glass="clear"] [data-glass-v2] :is(.glass, .glass-dense, .glass-raised) :is(.glass, .glass-dense) {
   --g-blur: blur(5px) saturate(100%);
 }
