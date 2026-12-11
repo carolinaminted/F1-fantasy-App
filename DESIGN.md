@@ -144,7 +144,7 @@ names (`--color-ink`, `--color-canvas`) would have meant rewriting ~1,800 usages
 | `--color-accent-gray` | borders and a few text accents; never a surface (see Material) | `#2C2C2C` | `#D9D9D4` |
 | `--color-pure-white` | ink, and hairlines at low opacity | `#FFFFFF` | `#0A0A0A` |
 | `--color-ghost-white` | body copy | `#F5F5F5` | `#1C1C1C` |
-| `--color-highlight-silver` | muted / micro-labels | `#C0C0C0` | `#56565A` |
+| `--color-highlight-silver` | muted / micro-labels | `#C0C0C0` | `#424247` |
 | `--color-primary-red` | brand, CTAs, danger | `#DA291C` | `#C41E12` |
 
 So in light mode `text-pure-white` renders near-black. That reads wrong and is worth knowing
@@ -216,12 +216,13 @@ reaches 4.5:1 over the canvas and every orb in all six combinations.
 
 | Category | Ink, dark | Ink, light |
 |---|---|---|
-| Grand Prix | `#F4BFBB` | `#C41E12` |
-| Qualifying | `#ACCAFB` | `#2159D4` |
-| Sprint | `#EFC440` | `#8D5606` |
-| Fastest Lap | `#DCBBFC` | `#882FD8` |
+| Grand Prix | `#F4BFBB` | `#8B150D` |
+| Qualifying | `#ACCAFB` | `#184099` |
+| Sprint | `#EFC440` | `#643D04` |
+| Fastest Lap | `#DCBBFC` | `#62229C` |
 
-On dark, red, blue and purple come out as pale tints. No saturated red is bright enough to read
+On dark, red, blue and purple come out as pale tints. On light they come out deep: Clear glass is
+see-through over a strong field, so each is the lightest shade of its hue that still holds there. No saturated red is bright enough to read
 against a red-lit backdrop. Edges, fills, bars and charts keep the exact colours. `CATEGORY_THEME[x].text`
 *is* the ink, so call sites need no change; `utils/glassContrast.test.ts` enforces it.
 
@@ -242,15 +243,17 @@ Consumed through `TONE_THEME` in `tokens.ts`. Each tone is a matched triple of t
 | Tone | Text (dark) | Text (light) | Meaning in this app |
 |---|---|---|---|
 | `neutral` | `highlight-silver` | flips with the token | Default chip, inert metadata |
-| `success` | `green-400` | `green-700` | Dues paid, picks submitted, session complete |
-| `warning` | `amber-400` | `amber-700` | Sprint weekend, deadline approaching |
-| `danger` | `primary-red` | flips with the token | Locked, error, penalty applied |
-| `info` | `indigo-300` | `indigo-600` | Advisory notices |
+| `success` | `green-400` | `#0D5126` | Dues paid, picks submitted, session complete |
+| `warning` | `amber-400` | `#733506` | Sprint weekend, deadline approaching |
+| `danger` | `#F4BFBB` | `#8B150D` | Locked, error, penalty applied |
+| `info` | `indigo-300` | `#3A34A9` | Advisory notices |
 
-The text colors go through `--color-tone-*` so they can drop steps on light: `green-400` and
-`amber-400` were picked against near-black and reach about 1.5:1 on the light canvas. The `/40`
-borders and `/10` fills stay as Tailwind steps — at those opacities they are tints and read on
-either canvas.
+The text colors go through `--color-tone-*` so they can differ by theme: `green-400` and
+`amber-400` were picked against near-black and reach about 1.5:1 on the light canvas, and each light
+value is the lightest shade of its hue that holds 4.5:1 on Clear glass (`glassContrast.test.ts`).
+Red read text is `text-tone-danger`, never `text-primary-red`: the brand red is for fills, edges and
+icons, and as text it falls under 4.5:1 on dark glass over the red orb. The `/40` borders and `/10`
+fills stay as Tailwind steps — at those opacities they are tints and read on either canvas.
 
 ### Medals
 
@@ -260,12 +263,12 @@ Hall of Fame. Consume it through `MEDAL_TEXT` in `tokens.ts` (`MEDAL_TEXT[place]
 
 | Place | Token | Dark | Light |
 |---|---|---|---|
-| P1 | `--color-medal-gold` | `yellow-400` | `yellow-700` `#A16207` |
-| P2 | `--color-medal-silver` | `gray-300` | `gray-600` `#4B5563` |
-| P3 | `--color-medal-bronze` | `orange-400` | `orange-700` `#C2410C` |
+| P1 | `--color-medal-gold` | `yellow-400` | `#653E04` |
+| P2 | `--color-medal-silver` | `gray-300` | `#3E4752` |
+| P3 | `--color-medal-bronze` | `orange-400` | `#7E2A08` |
 
-The light values are the lightest step of each hue that clears AA on the light canvas; `gray-500`
-reaches only 4.51:1, too close to the line for text. Gold sits next to the Sprint yellow in both
+The light values are the lightest shade of each hue that holds 4.5:1 on Clear glass over the light
+field (`glassContrast.test.ts`). Gold sits next to the Sprint yellow in both
 themes, so never use a medal colour as a scoring-category accent.
 
 ### Constructor Colors
@@ -344,7 +347,7 @@ Tailwind v4 `@utility` classes; spec: `docs/superpowers/specs/2026-12-09-liquid-
 `data-theme` (dark / light) × `data-glass` (clear / frosted / open) on `<html>` gives six combinations,
 drawn from four blocks of variables in `glass.css`: blur, tints, rim, sheen, lift. **Components never
 read the combination**; they use a utility, and the utility reads the variables. Open takes Clear's
-block, over a softened light field, and inside a v2 page it removes every `g-surface` (see **v2 rollout**).
+block, over a softened light field, and removes every `g-surface` (see **Open**).
 
 The Glass preference is per device, like Theme: `lol_glass` in localStorage, default **Clear**, set
 from Profile → Appearance (`AppearanceSettings`) or the desktop rail's Glass switch.
@@ -352,87 +355,95 @@ from Profile → Appearance (`AppearanceSettings`) or the desktop rail's Glass s
 then shows disabled on Frosted. The pre-paint
 script in `index.html` sets `data-glass` beside `data-theme`, so nothing flashes on load.
 
-### v2 trial (Home only)
+### See-through Clear
 
-Home carries `data-glass-v2`, and `glass.css` scopes a second set of values to it
-(spec: `docs/superpowers/specs/2026-12-10-liquid-glass-v2-design.md`). Inside the scope:
+Spec: `docs/superpowers/specs/2026-12-10-liquid-glass-v2-rollout-design.md` (the Home trial's values,
+spread to every page and then made the only ones).
 
-- the rim is drawn on the edge (`--g-border`, `--g-rim-inset`), not on the layer under the fill,
-  so Clear is see-through: a 14% tint in dark, 18% in light;
-- the light theme's orbs are stronger while any converted page is mounted, the sign-in screen included
-  (`:root[data-theme="light"]:has([data-glass-v2])`), and every coloured ink has a darker shade of
-  its own hue so it reads on the thinner glass;
-- red read text uses `text-tone-danger`, which follows `primary-red` everywhere else;
-- `Tile` and `StatTile` take `lens`: a WebGL layer that bends the backdrop. Home uses it on the
-  hero and the four Your Season tiles. Once the engine is ready it replaces the CSS tint with its
-  own: `LENS_TINT` is 0.36 in light and `LENS_OPTICS` pins dark at 0.18 (`components/ui/lens.ts`).
-  Its host rule, `[data-glass-host][data-glass-ready]` in `glass-layer.tsx`, also sets
-  `border-color: transparent` and `box-shadow: none` with `!important`. So on a lens tile in Clear
-  the CSS hairline, the rim (`--g-rim-inset`), the `glass-crystal` inner glow and the hero's red
-  glow show only before the engine loads and in Frosted, as does the CSS tint above; the engine
-  draws its own rim.
-- inside the scope the hero's red glow comes from `--g-glow` (the `[data-glass-v2]` block). Outside
-  it the v1 glow class has not rendered since `a8de925` (GLASS-17).
-- while Home is mounted, `body` and `#root` get `min-height: 100dvh` (`body:has([data-glass-v2])`):
-  the shell is all fixed, so without it they are 0px tall and the lens engine has no page to draw.
+- The rim is drawn on the edge (`--g-border`, `--g-rim-inset`), not on a layer under the fill, so
+  Clear is see-through: a 14% tint in dark, 18% in light. `--g-rim`, `--g-rim2`, `--g-edge`,
+  `--g-pill-edge` and `--g-spec` are still read by the utilities and some inline shadows, and are
+  transparent in every combination.
+- The light field is strong (the red orb at 0.50), and every coloured ink in light has a deep shade of
+  its own hue so it reads on the thin glass (see **Scoring Categories**, **Semantic Tones**, **Medals**).
+- `Tile glow` puts `--g-glow`, a red ring and bloom, where the lift would be: the next-race tile, the
+  champion hero and Season Control's next step.
+- `body` and `#root` take `min-height: 100dvh`: the shell is all fixed, so without it they are 0px
+  tall and the lens engine has no page to draw.
+- Dark Clear has no top sheen (`--g-sheen` is 0): at 0.03, modelled at a tile's top edge, it put muted
+  ink at 4.41:1 over the red orb.
 
-### v2 rollout
+### Lens tiles
 
-The rollout (spec: `docs/superpowers/specs/2026-12-10-liquid-glass-v2-rollout-design.md`) converts
-pages batch by batch. A converted page passes `glassV2` to `PageShell`, which sets `data-glass-v2` on
-the page root and provides the context `useGlassV2()` reads. Never write the attribute by hand. A page
-that lays itself out (Standings scrolls inside itself on desktop) passes `bare` as well, so `PageShell`
-applies only its `className`. A page that hosts a view not yet converted passes `glassV2` for its
-converted views only, until the last one converts. A page that also renders inside another passes
-`glassV2` only as itself: `ProfilePage` is v2 as your own page and inherits the scope in the Standings
-inspection modal and in the admin member view. A portal leaves its page's subtree, so its root is a
-`PageShell glassV2 bare` of its own (`ResultsForm`'s driver picker and P22 confirmation).
+`StatTile` bends by default; any other `Tile` opts in with `lens`: Home's hero and Your Season tiles,
+the Picks event header, the Race next-event card, the Standings summary, and the League and Profile
+headers. Once the engine is ready it replaces the CSS tint with its own: `LENS_TINT` is 0.36 in light
+and `LENS_OPTICS` pins dark at 0.18 (`components/ui/lens.ts`). Its host rule,
+`[data-glass-host][data-glass-ready]` in `glass-layer.tsx`, also sets `border-color: transparent` and
+`box-shadow: none` with `!important`. So on a lens tile in Clear the CSS hairline, the rim, the
+`glass-crystal` inner glow and the red glow show only before the engine loads and in Frosted, as does
+the CSS tint; the engine draws its own rim. Nothing bends in Frosted, in Open or under reduced
+transparency, and admin never loads the engine, so its stat tiles keep the Crystal look. Drawers and
+modals never bend. The frame-rate budget is per page (390x844, 4x CPU throttle, a 5-second touch
+scroll, at most 3 frames over 50 ms): a page that fails it caps its stat tiles beside the measurement.
 
-- **Bending:** `StatTile` bends by default inside a v2 page; any other `Tile` opts in with `lens`.
-  Outside a v2 page neither changes. Without `:has()` (iOS 15.0–15.3) a lens tile keeps the
-  `glass-crystal` look, and admin never loads the engine. Drawers and modals never bend: the
-  frame-rate budget is per page, and a page that fails it caps its stat tiles beside the measurement.
-- **Lists** are one glass surface: plain rows have no fill and a `border-pure-white/10` hairline;
-  lifted rows (see Standings lists), the selected and the hovered row are each their own `glass-dense` element.
-  Never put a `bg-*` or `ring-*` class on a glass element: the material's shorthands are emitted
-  later and win. Team colours go inline, as an edge or a tint beneath the material.
+### Glass inside glass
+
+A material inside a material samples its parent's surface, not the page. So in dark Clear a nested
+material (a sub-panel, a lifted row, a tooltip, a pill or a chrome control, inside `glass`,
+`glass-dense`, `glass-raised` or `glass-chrome`) drops to `saturate(100%)`, and
+`glassContrast.test.ts` models every combination two levels deep. A sub-panel that holds no controls
+is `glass`, one radius step smaller than its tile. A group of controls inside a tile or a modal (a
+form's fields, a switch and its Save) is a hairline box (`rounded-2xl border border-pure-white/10`),
+not glass, so no glass sits three deep. The exception is a floating menu (the race menu, the rule-set
+menu, the rail's account menu): it keeps its glass, and its lifted (`glass-dense`) row sits a third
+level deep; that row is checked by shots, not the model (batch 5 measured the race menu's lifted rows
+at 9.83-9.99).
+
+### Lists
+
+- A list is one glass surface: plain rows have no fill and a `border-pure-white/10` hairline; a
+  lifted row is its own `glass-dense` element, and the hairline above it is dropped. Never put a
+  `bg-*` or `ring-*` class on a glass element: the material's shorthands are emitted later and win.
+  Team colours go inline, as an edge or a tint beneath the material.
 - **Standings lists** use `standingsRow` and `listRowClass` (`components/ui/tokens.ts`): P1–P3 are
-  lifted with a gold, silver or bronze glow, your row with a red outline at any position; a hairline
-  is dropped above a lifted row. A ranked set of cards (the P22 wall, the Gap Ladder) uses
-  `RankedTile` the same way; pass place 0 where a rank is no podium. On the schedule, `eventEdge`
-  lifts the next race's card the same way; cancelled, completed and sprint cards carry their hue as
-  an edge only. In the pick sheet, `pickOption` lifts the option already in the slot. Driver result
-  lists keep team colours.
-- **Open** (Clear · Frosted · Open): inside a v2 page, every `g-surface` (each `Tile`, and each
-  sub-panel a batch converts) loses its material and content sits on a softened field. Controls,
-  lifted rows, modals and the shell keep the Clear glass. A new structural surface takes
-  `g-surface`; a control never does. A decorative wash inside a surface (an event card's status
-  tint, a locked or cancelled screen's watermark) carries `g-wash`, which Open hides with the surface.
-  An alert (a `Banner`, a callout inside a modal, the history's Score Adjustment, sign-up's Access
-  Blocked) is not a surface: Open keeps it, and it never pulses. The sign-in card is the form's own
-  panel, as a modal is, so Open keeps it too. A segmented choice selects with `glass-lens`, in the view
-  switch, the Race modal and the race menu alike. Hover never fills a row or a menu item: a menu
-  item's ink brightens, as does the race menu's place line; the history and usage rows, the League
-  link pills, the admin tables' rows and the rule-set menu's and database's rows have no hover cue yet.
+  lifted with a gold, silver or bronze glow, your row with a red outline at any position. A ranked
+  set of cards (the P22 wall, the Gap Ladder) uses `RankedTile` the same way; pass place 0 where a
+  rank is no podium. On the schedule, `eventEdge` lifts the next race's card the same way; cancelled,
+  completed and sprint cards carry their hue as an edge only. In the pick sheet, `pickOption` lifts
+  the option already in the slot. Driver result lists keep team colours.
+- **Hover never fills.** A clickable glass element takes `glass-interactive` (its highlight
+  brightens, it presses to `scale(0.99)`, and when disabled it takes no pointer at all). A clickable
+  row that is no glass element (a table row, a history or usage row, the rule-set menu's and the
+  database's rows) takes `ROW_HOVER`, a hairline outline; your own row's red outline wins over it. A
+  menu item's ink brightens. A segmented choice selects with `glass-lens`, whose text is always the
+  body ink.
+- A pill that holds a bare input (the penalty and points fields) takes `PILL_FOCUS_WITHIN`, so
+  keyboard focus outlines the whole pill.
+
+### Open
+
+Clear · Frosted · Open: in Open every `g-surface` (each `Tile`, and each sub-panel that holds no
+controls) loses its material and content sits on a softened field. Controls, lifted rows, modals,
+alerts and the shell keep the Clear glass. A new structural surface takes `g-surface`; a control
+never does. A decorative wash inside a surface (an event card's status tint, a locked or cancelled
+screen's watermark) carries `g-wash`, which Open hides with the surface. The sign-in card is the
+form's own panel, as a modal is, so Open keeps it.
+
+### Alerts, banners and placeholders
+
 - **Alerts** carry their tone as an edge and a tint beneath the material (`alertTone` in
   `components/ui/tokens.ts`). Nested in a tile, a modal or a sheet an alert is `glass` at
-  `ALERT_TINT_ALPHA` (0.12); on the page it is `glass-raised` at the Banner's 0.24.
-  `glassContrast.test.ts` holds body, muted and the tone's ink over both, and over a `Banner` nested
-  in a tile or a modal. A group of controls inside a tile or a modal (a form's fields, a switch and
-  its Save) is a hairline box, not glass, so no glass sits three deep: the model covers two levels. The exception is a floating menu (the race menu, the rule-set menu): it keeps its glass, and its lifted (`glass-dense`) row sits a third level deep; that row is checked by shots, not the model (batch 5 measured the race menu's lifted rows at 9.83-9.99).
-- **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
-  the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
-  pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
-- **Banners and placeholders:** inside a v2 page, `Banner` tones are `glass-raised` with the tone's
-  hue as a tint beneath the material and as the bottom edge, and `Skeleton` is `glass-dense`. The
-  shell's announcement banners sit outside every page and keep their solid tones until promotion.
-- `utils/glassSweep.test.ts` refuses new hand-rolled fills (`bg-black/`, `bg-white/`,
-  `bg-pure-white/`, `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist shrinks as each batch lands;
-  the solid-on-purpose screens and documented tints are permanent exceptions in `utils/glassSweep.ts`.
-
-Converted: every page, admin included. The shell (header, side menu, tab bar, toast and the three
-announcement banners) is still v1 until promotion; admin never loads the engine, so its stat tiles
-keep the Crystal look.
+  `ALERT_TINT_ALPHA` (0.12); on the page it is `glass-raised` at the Banner's 0.24. An alert never
+  pulses, and Open keeps it.
+- **`Banner`** is `glass-raised` with its tone's hue as a tint beneath the material and as the bottom
+  edge, wherever it sits: the shell's maintenance, results and announcement strips included. A
+  neutral banner is plain `glass-raised`. `glassContrast.test.ts` holds body, muted and the tone's ink
+  over every alert and banner, nested and on the page.
+- **Placeholders:** `Skeleton` is `glass-dense`; `AppSkeleton`'s bars are `glass-pill`.
+- `utils/glassSweep.test.ts` refuses hand-rolled fills (`bg-black/`, `bg-white/`, `bg-pure-white/`,
+  `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist is empty; the solid-on-purpose screens and
+  documented tints are permanent exceptions in `utils/glassSweep.ts`.
 
 ### Utilities
 
@@ -458,17 +469,20 @@ fixed behind everything, `pointer-events: none`, painting on the `carbon-black` 
 blurred orbs in Rosso, Quali blue and FL purple plus a faint Sprint yellow, small glowing dots in the
 same colours, and a large outlined italic race-number watermark. Desktop (≥ 1024px) adds three dimmer
 orbs and more dots. The dots matter: without crisp detail behind it, Clear and Frosted look the same.
-Light theme lowers the orb opacities. The field does not track scroll or route.
+Light theme's orbs sit close to dark's (the red at 0.50 against 0.55; its yellow is stronger), and Open
+softens both. The field does not track scroll or route.
 
 ### Contrast
 
-Body text on any material reaches **WCAG AA (4.5:1) in every combination, measured over the bare
-canvas and over every orb's peak**, with the rim highlight at rest and hovered.
-[`utils/glassContrast.test.ts`](utils/glassContrast.test.ts) parses `glass.css` and enforces it for
-every theme × glass × material, the Toast tones, the pinned-dark blocks, and the category text inks
-(see **Scoring Categories**). If a Clear tint fails, its minimum tint goes up; if only the hover
-fails, the hover highlight comes down (dark Clear's is `0.16` for that reason). `highlight-silver`
-stays the floor for read text.
+Read text on any material reaches **WCAG AA (4.5:1) in every combination, measured over the bare
+canvas and over every orb's peak**, with the backdrop through the material's whole filter chain
+(`saturate()` and `brightness()`), and the highlight at rest and hovered, with and without the top
+sheen. [`utils/glassContrast.test.ts`](utils/glassContrast.test.ts) parses `glass.css` and
+`theme.css` and enforces it for every theme × glass × material, one and two levels deep, every
+alert and banner tone, the Toast tones, the pinned-dark blocks and Open's softened field. A failure
+is tuned in this order: lower `saturate()`, then the ink, then the tint; a highlight that alone
+fails comes down. `highlight-silver` stays the floor for read text. Lens tiles and a floating menu's
+lifted row are outside the model and are checked by shots.
 
 ### Depth
 
@@ -483,7 +497,7 @@ steps.
 | Surface | `glass` / `glass-dense` |
 | Floating | `glass-chrome` (header, tab bar, rail) |
 | Overlay | `glass-raised` over `glass-scrim` |
-| Glow | `shadow-[0_0_30px_rgba(218,41,28,0.18)]`: rare, a single hero or winner tile |
+| Glow | `Tile glow` (`--g-glow`): a red ring and bloom, rare: the next-race tile, the champion hero, Season Control's next step |
 
 A few surfaces stay solid on purpose and say so with a `glass:solid` note on the line: the canvas
 itself, the `RedFlagScreen` and `EasterEgg` stages, and Venmo's own blue on the two pay buttons.
@@ -520,7 +534,7 @@ directory before building anything new** — 23 primitives already exist.
 
 ### `Tile`
 The universal surface: `TILE_BASE`, which is `rounded-3xl glass g-surface`. Props: `padding`, `accent` (a `Category` key *or* a hex team color), `accentEdge`
-(renders `border-l-4`), `glow`, `onClick` (adds `TILE_INTERACTIVE`).
+(renders `border-l-4`), `glow`, `onClick` (adds `TILE_INTERACTIVE`), `lens` (see **Lens tiles**).
 
 ### `StatTile`
 A `Tile` plus the standard metric layout: micro-label + optional icon on top, then value in
@@ -533,8 +547,8 @@ The standings/timing workhorse. A `glass-dense` body under a sticky `glass-chrom
 scroll beneath; header cells
 `px-3 py-2.5` in the micro-label recipe with a `border-b border-pure-white/10`; body cells
 `px-3 py-2.5 text-sm text-ghost-white`. Pair with `PageShell locked` so the table scrolls, not the page.
-A `<tr>` is no glass element, so a row is never lifted: a clickable row has no hover fill, and
-`isHighlighted` outlines the reader's row in red.
+A `<tr>` is no glass element, so a row is never lifted: a clickable row takes `ROW_HOVER`, a
+hairline outline, never a fill, and `isHighlighted` outlines the reader's row in red.
 
 ### `Chip`
 Small uppercase status pill, `rounded-full`. Two sizes: `sm` (`text-[10px] px-2 py-1`) and `xs`
@@ -602,10 +616,11 @@ labeled. Switch Theme and Glass to review it in all six combinations.
 
 ### Note on buttons
 There is **no general `Button` primitive**. The primary CTA is `GlassButton`. A secondary button is
-`glass-pill glass-interactive rounded-full px-4 py-2` in `text-highlight-silver hover:text-pure-white`,
-with `disabled:opacity-40`. Older inline red buttons (`bg-primary-red text-on-primary rounded-lg`)
-remain for in-page actions that are not the screen's main CTA. Follow one of these or extract a real
-primitive — do not invent another variant.
+`SECONDARY_PILL` (`components/ui/tokens.ts`): a glass pill in the muted ink that brightens on hover.
+An in-page solid action beside it is `rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase
+tracking-wider text-on-primary transition-opacity hover:opacity-90`, the same shape. Older inline red
+buttons in other shapes remain. Follow one of these or extract a real primitive — do not invent
+another variant.
 
 ## Branding
 
