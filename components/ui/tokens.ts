@@ -147,6 +147,39 @@ export const teamColor = (
 export const alphaOf = (color: string, alpha: number): string =>
   `color-mix(in oklab, ${color} ${Math.round(alpha * 100)}%, transparent)`;
 
+/** Where an event stands, in the order the schedule has always ranked it. */
+export type EventState = 'cancelled' | 'completed' | 'next' | 'sprint' | 'plain';
+
+export const eventState = (e: {
+  isCancelled?: boolean; isCompleted?: boolean; isNext?: boolean; hasSprint?: boolean;
+}): EventState =>
+  e.isCancelled ? 'cancelled' : e.isCompleted ? 'completed' : e.isNext ? 'next' : e.hasSprint ? 'sprint' : 'plain';
+
+export const EVENT_HUE: Readonly<Record<EventState, string>> = {
+  cancelled: 'var(--color-status-live)',
+  completed: 'var(--color-status-done)',
+  next: 'var(--color-primary-red)',
+  sprint: 'var(--color-category-sprint)',
+  plain: 'var(--color-highlight-silver)',
+};
+
+/**
+ * The edge of an event card. The next race is lifted, as your row is in a standings list: its own glass-dense
+ * (never a g-surface, so Open keeps it) with a red outline and glow over the restated material layers. Other
+ * states carry their hue as an inline edge, because a border class loses to the material's shorthand.
+ */
+export const eventEdge = (state: EventState): { lit: boolean; style?: CSSProperties } => {
+  const hue = EVENT_HUE[state];
+  if (state === 'next') {
+    return { lit: true, style: {
+      borderColor: alphaOf(hue, 0.6),
+      boxShadow: `var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 20px ${alphaOf(hue, 0.25)}`,
+    } };
+  }
+  if (state === 'plain') return { lit: false };
+  return { lit: false, style: { borderColor: alphaOf(hue, 0.4) } };
+};
+
 /** Hex -> rgba, for tinted backgrounds built from a team color. Hex only — see `alphaOf`. */
 export const withAlpha = (hex: string, alpha: number): string => {
   const r = parseInt(hex.slice(1, 3), 16);
