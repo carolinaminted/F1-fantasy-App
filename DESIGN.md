@@ -399,7 +399,9 @@ form's fields, a switch and its Save) is a hairline box (`rounded-2xl border bor
 not glass, so no glass sits three deep. The exception is a floating menu (the race menu, the rule-set
 menu, the rail's account menu): it keeps its glass, and its lifted (`glass-dense`) row sits a third
 level deep; that row is checked by shots, not the model (batch 5 measured the race menu's lifted rows
-at 9.83-9.99).
+at 9.83-9.99). A floating menu never opens inside a glass (backdrop-filtered) ancestor: a nested
+backdrop-filter cannot blur its ancestor's content, so what lies beneath shows through sharp. It is
+portalled to the app root instead (`useFloatingMenu`, `components/ui/`).
 
 ### Lists
 

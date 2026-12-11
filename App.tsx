@@ -48,6 +48,7 @@ import { SECONDARY_PILL } from './components/ui/tokens.ts';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
 import { TabBar, type TabItem } from './components/ui/TabBar.tsx';
+import { useFloatingMenu } from './components/ui/useFloatingMenu.ts';
 import { GlassEngineProvider, GlassLensSlot } from './components/liquid-glass/lazy.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
@@ -130,29 +131,16 @@ const getUserRealName = (user: User | null) => {
 
 // New SideNav component for desktop view
 const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (page: Page) => void; handleLogout: () => void; livePoints: number }> = ({ user, activePage, navigateToPage, handleLogout, livePoints }) => {
-    const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
-    const isDropdownOpen = menuAnchor !== null;
-    const dropdownRef = useRef<HTMLDivElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    // Close dropdown on click outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Node;
-            if (dropdownRef.current && !dropdownRef.current.contains(target) && !menuRef.current?.contains(target)) {
-                setMenuAnchor(null);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    const { placement, isOpen: isDropdownOpen, toggle, close, triggerRef, menuRef } = useFloatingMenu<HTMLButtonElement>();
 
     return (
-        <aside onScroll={() => setMenuAnchor(null)} className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
+        <aside className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
             {/* Header / User Dropdown */}
-            <div className="relative mb-4" ref={dropdownRef}>
+            <div className="relative mb-4">
                 <button 
-                    onClick={(e) => setMenuAnchor(isDropdownOpen ? null : e.currentTarget.getBoundingClientRect())}
+                    ref={triggerRef}
+                    onClick={toggle}
+                    aria-expanded={isDropdownOpen}
                     className={`group flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
                         isDropdownOpen
                         ? 'glass-pill'
@@ -171,24 +159,22 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                    <ChevronDownIcon className={`w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
-                {/* Portalled out of the rail: inside the chrome's backdrop-filter, Chrome gives the menu's own
-                    backdrop-filter none of the rail's content, so the nav beneath showed through sharp. */}
-                {menuAnchor && createPortal(
+                {placement && createPortal(
                     <div
                         ref={menuRef}
-                        style={{ top: menuAnchor.bottom + 8, left: menuAnchor.left, width: menuAnchor.width }}
-                        className="fixed glass-raised rounded-2xl z-50 overflow-hidden animate-fade-in-down origin-top"
+                        style={{ top: placement.anchor.bottom + 8, left: placement.anchor.left, width: placement.anchor.width, zIndex: placement.zIndex }}
+                        className="fixed glass-raised rounded-2xl overflow-hidden animate-fade-in-down origin-top"
                     >
                         <div className="p-1">
                             <button 
-                                onClick={() => { navigateToPage('profile'); setMenuAnchor(null); }}
+                                onClick={() => { navigateToPage('profile'); close(); }}
                                 className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
                                 <ProfileIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 Profile
                             </button>
                             <button 
-                                onClick={() => { navigateToPage('league-hub'); setMenuAnchor(null); }}
+                                onClick={() => { navigateToPage('league-hub'); close(); }}
                                 className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
                                 <LeagueIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
@@ -198,7 +184,7 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                             <div className="border-t border-pure-white/10 my-1 mx-2"></div>
                             
                             <button 
-                                onClick={() => { handleLogout(); setMenuAnchor(null); }}
+                                onClick={() => { handleLogout(); close(); }}
                                 className="w-full text-left px-4 py-3 text-sm font-bold text-tone-danger hover:opacity-80 rounded-lg flex items-center gap-3 transition-opacity"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
@@ -206,7 +192,7 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                             </button>
                         </div>
                     </div>,
-                    document.body
+                    placement.host
                 )}
             </div>
 
@@ -969,7 +955,7 @@ const App: React.FC = () => {
   // Wraps the rail as well as the column: the rail's ThemeSwitch carries a lens, and admin never loads the engine.
   const appContent = (
     <GlassEngineProvider value={activePage !== 'admin'}>
-    <div className="fixed inset-0 text-ghost-white flex flex-col md:flex-row overflow-hidden">
+    <div data-menu-host className="fixed inset-0 text-ghost-white flex flex-col md:flex-row overflow-hidden">
       <SideNav user={user} activePage={activePage} navigateToPage={navigateToPage} handleLogout={handleLogout} livePoints={currentTotalPoints} />
       
       <div className="flex-1 flex flex-col h-full relative overflow-hidden">
