@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MEDAL_GLOW, YOU_OUTLINE, standingsRow, withAlpha } from '../components/ui/tokens.ts';
+import { MEDAL_GLOW, YOU_OUTLINE, standingsRow, listRowClass, withAlpha } from '../components/ui/tokens.ts';
 
 const MATERIAL = 'var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec)';
 
@@ -45,4 +45,13 @@ test('your row on the podium keeps its medal glow and gains the outline', () => 
 
 test('the outline is Rosso Corsa', () => {
   assert.equal(YOU_OUTLINE, '#DA291C');
+});
+
+test('listRowClass: a lifted row is glass, a plain row keeps a hairline only above another plain row', () => {
+  const rows = [{ lit: true }, { lit: false }, { lit: false }, { lit: true }, { lit: false }];
+  assert.equal(listRowClass(rows, 0), 'rounded-xl glass-dense');
+  assert.equal(listRowClass(rows, 1), 'border border-transparent border-b-pure-white/10');
+  assert.equal(listRowClass(rows, 2), 'border border-transparent');
+  assert.equal(listRowClass(rows, 3), 'rounded-xl glass-dense');
+  assert.equal(listRowClass(rows, 4), 'border border-transparent');
 });

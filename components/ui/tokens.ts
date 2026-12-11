@@ -108,6 +108,16 @@ export const standingsRow = (place: number, isYou: boolean): { lit: boolean; sty
   return { lit: true, style };
 };
 
+/**
+ * The box of row i in a glass list. A lifted row is its own glass-dense element; a plain row is clear,
+ * with a hairline only above another plain row, since a lifted row's rim is its own divider. Every row
+ * has a 1px border, so the figures column lines up.
+ */
+export const listRowClass = (rows: readonly { lit: boolean }[], i: number): string =>
+  rows[i].lit ? 'rounded-xl glass-dense'
+    : rows[i + 1] !== undefined && !rows[i + 1].lit ? 'border border-transparent border-b-pure-white/10'
+    : 'border border-transparent';
+
 /** Resolve a constructor's brand color, falling back to the static grid if the DB row is stale. */
 export const teamColor = (
   constructorId: string | undefined,

@@ -6,7 +6,7 @@ import {
 } from '../types.ts';
 import {
   Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell, GlassButton,
-  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT, standingsRow,
+  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT, standingsRow, listRowClass,
 } from './ui/index.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
@@ -270,14 +270,9 @@ const Dashboard: React.FC<DashboardProps> = ({
             <Tile padding="sm">
               <div className="flex flex-col gap-1">
                 {topSix.map((u, i) => {
-                  const { lit, style } = topSixRows[i];
-                  const hairline = !lit && topSixRows[i + 1] !== undefined && !topSixRows[i + 1].lit;
                   return (
-                    <div key={u.id} style={style}
-                      className={`flex items-center gap-3 px-2 py-2.5 ${
-                        lit ? 'rounded-xl glass-dense'
-                          : hairline ? 'border border-transparent border-b-pure-white/10' : 'border border-transparent'
-                      }`}>
+                    <div key={u.id} style={topSixRows[i].style}
+                      className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(topSixRows, i)}`}>
                       <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[i + 1] ?? 'text-highlight-silver'}`}>
                         {i + 1}
                       </span>

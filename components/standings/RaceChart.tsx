@@ -1,5 +1,5 @@
 import React from 'react';
-import { MEDAL_TEXT } from '../ui/index.ts';
+import { MEDAL_TEXT, standingsRow, listRowClass } from '../ui/index.ts';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { F1CarIcon } from '../icons/F1CarIcon.tsx';
 import type { User } from '../../types.ts';
@@ -10,6 +10,9 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
     if (!users || users.length === 0) return null;
 
     const maxPoints = Math.max(...users.map(u => u.totalPoints || 0), 1);
+    const isYou = (user: User) => user.id === currentUser?.id
+        || (!!currentUser?.displayName && user.displayName?.toLowerCase() === currentUser.displayName.toLowerCase());
+    const rows = users.map((user, idx) => standingsRow(user.rank || idx + 1, isYou(user)));
     
     return (
         <div className="w-full py-2 px-1 md:px-2 md:py-4 lg:py-6 pt-12 md:pt-16">
@@ -45,10 +48,10 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                         const displayName = user.displayName || "Unknown Team";
                         const shortName = displayName.length > 12 ? `${displayName.substring(0, 12)}...` : displayName;
 
-                        const isCurrentUser = user.id === currentUser?.id || (currentUser?.displayName && user.displayName?.toLowerCase() === currentUser.displayName.toLowerCase());
+                        const isCurrentUser = isYou(user);
 
                         return (
-                            <div key={user.id} className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 h-10 md:h-12 lg:h-14 group md:hover:bg-pure-white/5 rounded-lg px-1 md:px-2 transition-colors ${isCurrentUser ? 'bg-pure-white/[0.07] border border-pure-white/25 shadow-md ring-1 ring-pure-white/20' : ''}`}>
+                            <div key={user.id} style={rows[idx].style} className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 h-10 md:h-12 lg:h-14 group px-1 md:px-2 ${listRowClass(rows, idx)}`}>
                                 <div className={`w-5 sm:w-6 md:w-8 text-center font-black text-xs sm:text-sm md:text-lg lg:text-xl ${rankColor} shrink-0`}>
                                     {rank}
                                 </div>
@@ -60,13 +63,13 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                                         {displayName}
                                     </span>
                                     {isCurrentUser && (
-                                        <span className="text-[8px] font-mono font-bold bg-pure-white/15 text-pure-white px-1.5 py-0.2 rounded border border-pure-white/30 shrink-0">
+                                        <span className="text-[8px] font-mono font-bold text-pure-white px-1.5 py-0.2 rounded border border-pure-white/30 shrink-0">
                                             YOU
                                         </span>
                                     )}
                                 </div>
                                 <div className="flex-1 relative h-full flex items-center ml-2 sm:ml-4 md:ml-6 mr-1 md:mr-2">
-                                    <div className="absolute left-0 right-0 h-px bg-pure-white/10 w-full rounded-full"></div>
+                                    <div className="absolute left-0 right-0 border-t border-pure-white/10 w-full"></div>
                                     <div 
                                         className="relative h-full flex items-center justify-end transition-all duration-1000 ease-out pr-5 sm:pr-6 md:pr-14 lg:pr-16 cursor-pointer"
                                         style={{ width: `${percent}%` }}
@@ -74,7 +77,7 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                                     >
                                         <div className="relative group/car">
                                             <F1CarIcon className={`w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 transform -rotate-90 ${carColor} transition-transform group-hover/car:scale-125`} />
-                                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-black/80 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover/car:opacity-10 whitespace-nowrap pointer-events-none transition-opacity font-bold uppercase tracking-wider shadow-lg border border-pure-white/10 z-20">
+                                            <div className="absolute -top-7 left-1/2 -translate-x-1/2 glass-raised rounded-md text-pure-white text-[10px] px-2 py-1 opacity-0 group-hover/car:opacity-100 whitespace-nowrap pointer-events-none transition-opacity font-bold uppercase tracking-wider z-20">
                                                 Inspect
                                             </div>
                                         </div>

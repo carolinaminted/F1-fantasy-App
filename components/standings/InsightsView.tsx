@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Tile, StatTile, SectionHeader, SegmentedControl, SegmentSelect, Chip, EmptyState,
-  CATEGORY_THEME, NUMERIC, type Category, type Segment,
+  CATEGORY_THEME, NUMERIC, standingsRow, listRowClass, type Category, type Segment,
 } from '../ui/index.ts';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from '../icons/PolePositionIcon.tsx';
@@ -77,6 +77,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
   const theme = CATEGORY_THEME[active];
   const categoryLeader = ranked[0];
 
+  const rows = ranked.map((user, i) => standingsRow(i + 1, user.id === currentUser?.id));
+
   return (
     <div className="flex flex-col md:h-full gap-6 animate-fade-in pb-24 md:pb-safe pt-1 md:overflow-y-auto custom-scrollbar pr-1">
       <div>
@@ -130,6 +132,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
 
         {ranked.length > 0 ? (
           <Tile padding="sm">
+            <div className="flex flex-col gap-1">
             {ranked.map((user, i) => {
               const score = scoreOf(user, active);
               const gap = categoryLeader ? score - scoreOf(categoryLeader, active) : 0;
@@ -137,9 +140,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
               return (
                 <div
                   key={user.id}
-                  className={`flex items-center gap-3 px-2 py-2.5 rounded-lg ${i > 0 ? 'mt-0.5' : ''} ${
-                    isYou ? 'bg-pure-white/[0.07] ring-1 ring-inset ring-pure-white/25' : ''
-                  }`}
+                  style={rows[i].style}
+                  className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(rows, i)}`}
                 >
                   <span className={`w-7 text-center font-black ${NUMERIC} ${i === 0 ? theme.text : 'text-highlight-silver'}`}>
                     {i + 1}
@@ -165,6 +167,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
                 </div>
               );
             })}
+            </div>
           </Tile>
         ) : (
           <Tile padding="none">

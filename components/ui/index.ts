@@ -21,6 +21,6 @@ export { GlassButton } from './GlassButton.tsx';
 export { LightField } from './LightField.tsx';
 export {
   CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_DENSE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,
-  MEDAL_GLOW, YOU_OUTLINE, standingsRow,
+  MEDAL_GLOW, YOU_OUTLINE, standingsRow, listRowClass,
   teamColor, withAlpha, alphaOf, type Category, type Tone,
 } from './tokens.ts';
