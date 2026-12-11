@@ -33,8 +33,9 @@ export const SlotCard: React.FC<SlotCardProps> = ({
     ? {
         borderColor: withAlpha(color, 0.65),
         backgroundColor: withAlpha(color, 0.14),
-        // The team bar, kept alongside the material's specular edge rather than replacing it.
-        boxShadow: `inset 3px 0 0 0 ${color}, inset 0 1px 0 var(--g-spec)`,
+        // The team bar. An inline shadow replaces the pill's own, so it restates the material's layers, rim first:
+        // in v2 the rim is drawn as a shadow.
+        boxShadow: `var(--g-rim-inset, 0 0 #0000), inset 3px 0 0 0 ${color}, inset 0 1px 0 var(--g-spec)`,
       }
     : filled
       ? {}
@@ -67,7 +68,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
                 {/* Same budget read-out as the option sheet, so a pick looks the same
                     before and after it lands in a slot. */}
                 <Meter value={used} max={limit} color={color} size="sm" className="mt-2" />
-                <div className={`text-[10px] mt-1 ${NUMERIC} ${limit - used <= 0 ? 'text-primary-red font-bold' : 'text-highlight-silver/70'}`}>
+                <div className={`text-[10px] mt-1 ${NUMERIC} ${limit - used <= 0 ? 'text-tone-danger font-bold' : 'text-highlight-silver/70'}`}>
                   {Math.max(0, limit - used)} left
                 </div>
               </>
@@ -87,7 +88,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
           type="button"
           onClick={onClear}
           aria-label={`Clear ${name}`}
-          className="absolute top-3 right-4 w-6 h-6 rounded-full flex items-center justify-center text-highlight-silver/70 hover:text-pure-white hover:bg-pure-white/15 transition-colors"
+          className="absolute top-3 right-4 w-6 h-6 rounded-full flex items-center justify-center text-highlight-silver/70 hover:text-pure-white transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />

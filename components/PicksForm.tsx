@@ -8,18 +8,17 @@ import { SlotCard } from './picks/SlotCard.tsx';
 import { LineupReview } from './picks/LineupReview.tsx';
 import { TeamIcon } from './icons/TeamIcon.tsx';
 import { DriverIcon } from './icons/DriverIcon.tsx';
-import { teamColor } from './ui/tokens.ts';
+import { CATEGORY_THEME, teamColor } from './ui/tokens.ts';
 import { SubmitIcon } from './icons/SubmitIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { LockIcon } from './icons/LockIcon.tsx';
 import { F1CarIcon } from './icons/F1CarIcon.tsx';
-import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { CONSTRUCTORS } from '../constants.ts';
 import { validateLineup } from '../services/pickValidation.ts';
 import { submitPicksErrorMessage, isLockedRefusal, OFFLINE_MESSAGE } from '../services/submitPicksErrors.ts';
-import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
+import { useScoredEventIds } from '../contexts/SeasonContext.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
-import { Countdown, GlassButton } from './ui/index.ts';
+import { Banner, Countdown, GlassButton, Tile } from './ui/index.ts';
 import { parseLeagueDate, LEAGUE_TIMEZONE, pickSubmittedAt, formatLeagueDateTime } from '../utils/dateUtils.ts';
 
 export type SubmitState = 'idle' | 'saving' | 'slow' | 'error';
@@ -82,7 +81,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
   cancelledEventIds
 }) => {
   const scoredEventIds = useScoredEventIds();
-  const { seasonId } = useSeason();
   const [picks, setPicks] = useState<PickSelection>(initialPicksForEvent || getInitialPicks());
   const [isEditing, setIsEditing] = useState<boolean>(!initialPicksForEvent);
   const [modalContent, setModalContent] = useState<React.ReactNode | null>(null);
@@ -447,98 +445,58 @@ const PicksForm: React.FC<PicksFormProps> = ({
   return (
     <>
       <form onSubmit={handleSubmit} className="max-w-6xl mx-auto space-y-4">
-        <div className="glass rounded-3xl p-4 flex flex-col md:flex-row justify-between md:items-center gap-4 flex-none relative overflow-hidden">
-          {/* CANCELLED WATERMARK */}
-          {isEventCancelled && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none overflow-hidden z-0">
-                  <span className="text-[15vw] font-black uppercase tracking-tighter -rotate-12 whitespace-nowrap">CANCELLED</span>
-              </div>
-          )}
-          
-          <div className="grow text-center md:text-left z-10">
-            <div className="flex items-center justify-center md:justify-start gap-3">
-                <h2 className="text-2xl md:text-3xl font-bold text-pure-white leading-tight">{event.name}</h2>
-                {isEventCancelled && (
-                    <span className="bg-red-500 text-on-primary px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest animate-pulse">
-                        Cancelled
-                    </span>
-                )}
+        {/* The page's top tile, built as the Race hero and Home's next-race tile are: it bends, and its glow marks
+            the live countdown. */}
+        <Tile lens glow padding="none" className="relative overflow-hidden">
+          <div className="p-4 flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <div className="grow text-center md:text-left">
+              <h2 className="text-2xl md:text-3xl font-bold text-pure-white leading-tight">{event.name}</h2>
+              <p className="text-highlight-silver text-sm md:text-base mt-1">Round {event.round} - {event.country} ({event.location})</p>
+              <p className="text-pure-white/80 font-semibold text-sm md:text-base mt-1 flex items-center justify-center md:justify-start gap-2">
+                  <span>{(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: LEAGUE_TIMEZONE })}</span>
+                  <span className="text-highlight-silver">•</span>
+                  <span className="font-mono text-tone-danger">
+                      {(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: LEAGUE_TIMEZONE })} ET
+                  </span>
+              </p>
             </div>
-            <p className="text-highlight-silver text-sm md:text-base mt-1">Round {event.round} - {event.country} ({event.location})</p>
-            <p className="text-pure-white/80 font-semibold text-sm md:text-base mt-1 flex items-center justify-center md:justify-start gap-2">
-                <span>{(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: LEAGUE_TIMEZONE })}</span>
-                <span className="text-highlight-silver">•</span>
-                <span className="font-mono text-primary-red">
-                    {(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: LEAGUE_TIMEZONE })} ET
-                </span>
-            </p>
-          </div>
-          <div className="flex flex-col items-center justify-center py-2 md:py-0 md:px-6 z-10 border-y md:border-y-0 md:border-x border-pure-white/5 bg-black/10 md:bg-transparent rounded-lg md:rounded-none">
-              <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1 opacity-80">Time Remaining</p>
-              {isEventCancelled ? (
-                  <span className="text-red-500 font-black text-xl md:text-2xl italic tracking-tighter">N/A</span>
-              ) : (
-                  <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
-              )}
-          </div>
-          <div className="text-center bg-pure-white/5 p-2 rounded-lg md:bg-transparent md:p-0 flex flex-col items-center justify-center gap-2 min-w-[120px] z-10">
-              <div>
-                  <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
-                      {isEventCancelled ? "Event Status" : isEffectiveLocked ? "Picks Locked" : "Picks Open"}
-                  </p>
-                  <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEventCancelled || isEffectiveLocked ? "text-primary-red" : "text-pure-white"}`}>
-                      {isEventCancelled ? "CANCELLED" : isEffectiveLocked ? "LOCKED" : "OPEN"}
-                  </p>
-              </div>
-              <div>
-                {isSubmitted ? (
-                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-green-600/80 text-on-primary px-3 py-1 rounded-full shadow-lg shadow-green-900/20">Submitted</span>
-                ) : (
-                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider glass-pill text-ghost-white px-3 py-1 rounded-full">Unsubmitted</span>
-                )}
-              </div>
-          </div>
-        </div>
-
-        {/* CANCELLED STAMP PANEL */}
-        {isEventCancelled && (
-            <div className="bg-red-950/10 border border-red-500/30 rounded-xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 animate-fade-in">
-                <div className="w-16 h-16 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
-                    <XCircleIcon className="w-8 h-8 text-red-500" />
-                </div>
-                <div className="flex-1 text-center md:text-left">
-                    <h3 className="text-xl md:text-2xl font-black text-pure-white uppercase tracking-tighter italic mb-1">Session Officially Cancelled</h3>
-                    <p className="text-highlight-silver text-sm leading-relaxed max-w-2xl">
-                        This Grand Prix has been removed from the {seasonId} championship calendar. 
-                        Picks for this event will <span className="text-red-500 font-bold">not count</span> towards usage limits or seasonal scoring.
+            <div className="glass g-surface rounded-2xl flex flex-col items-center justify-center py-2 px-4 md:px-6">
+                <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1 opacity-80">Time Remaining</p>
+                <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
+            </div>
+            <div className="glass g-surface rounded-2xl text-center p-2 md:px-4 flex flex-col items-center justify-center gap-2 min-w-[120px]">
+                <div>
+                    <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
+                        {isEffectiveLocked ? "Picks Locked" : "Picks Open"}
+                    </p>
+                    <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEffectiveLocked ? "text-primary-red" : "text-pure-white"}`}>
+                        {isEffectiveLocked ? "LOCKED" : "OPEN"}
                     </p>
                 </div>
-                <div className="flex flex-col gap-2 min-w-[140px]">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver glass-pill px-3 py-1.5 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Scoring: Disabled
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver glass-pill px-3 py-1.5 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Usage: Exempt
-                    </div>
+                <div>
+                  {isSubmitted ? (
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-green-600/80 text-on-primary px-3 py-1 rounded-full shadow-lg shadow-green-900/20">Submitted</span>
+                  ) : (
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider glass-pill text-ghost-white px-3 py-1 rounded-full">Unsubmitted</span>
+                  )}
                 </div>
             </div>
-        )}
+          </div>
+        </Tile>
 
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${isEventCancelled ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {hasExhaustedCategory && (
-              <div className="lg:col-span-2 bg-amber-900/30 border border-amber-500/50 rounded-lg p-4 flex items-start gap-3 animate-fade-in-up">
-                 <span className="text-amber-400 text-xl shrink-0 mt-0.5">⚠️</span>
-                 <div>
-                     <p className="text-amber-200 font-bold text-sm">Usage Limits Reached</p>
-                     <p className="text-amber-300/80 text-xs mt-1">
-                         You've used all available picks for: {Object.entries(exhaustionReport).filter(([_, r]: [string, any]) => r.isExhausted).map(([key]) => {
-                            const labels: Record<string, string> = { aTeams: 'Class A Teams', bTeam: 'Class B Team', aDrivers: 'Class A Drivers', bDrivers: 'Class B Drivers' };
-                            return labels[key];
-                         }).join(', ')}.
-                         Empty slots are allowed and will score 0 points.
-                     </p>
-                 </div>
-              </div>
+              <Banner
+                tone="warning"
+                title="Usage Limits Reached"
+                className="lg:col-span-2 rounded-2xl"
+                message={<>
+                  You've used all available picks for: {Object.entries(exhaustionReport).filter(([_, r]: [string, any]) => r.isExhausted).map(([key]) => {
+                     const labels: Record<string, string> = { aTeams: 'Class A Teams', bTeam: 'Class B Team', aDrivers: 'Class A Drivers', bDrivers: 'Class B Drivers' };
+                     return labels[key];
+                  }).join(', ')}. Empty slots are allowed and will score 0 points.
+                </>}
+              />
             )}
             <SlotGroup
                 title="Class A Teams" icon={TeamIcon} slots={2} options={aTeams} selected={picks.aTeams}
@@ -574,10 +532,11 @@ const PicksForm: React.FC<PicksFormProps> = ({
             />
         </div>
 
-        <div className="glass rounded-3xl p-4 md:p-6 flex flex-col md:flex-row items-end gap-4 md:gap-8">
+        <div className="glass g-surface rounded-3xl p-4 md:p-6 flex flex-col md:flex-row items-end gap-4 md:gap-8">
              <div className="w-full md:flex-1 space-y-2">
                 <div className="flex items-center gap-2">
-                    <FastestLapIcon className="w-5 h-5 text-primary-red" />
+                    {/* Fastest Lap is the purple category everywhere (DESIGN.md, Scoring Categories). */}
+                    <FastestLapIcon className={`w-5 h-5 ${CATEGORY_THEME.fl.text}`} />
                     <h3 className="text-lg font-bold text-pure-white">Fastest Lap</h3>
                 </div>
                 <SlotCard

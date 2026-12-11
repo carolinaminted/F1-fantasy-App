@@ -40,7 +40,7 @@ export const SlotGroup: React.FC<SlotGroupProps> = ({
     (entityType === 'teams' ? allConstructors : allDrivers).find(e => e.id === id) as Entity | undefined;
 
   return (
-    <div className="glass rounded-3xl p-3 md:p-4">
+    <div className="glass g-surface rounded-3xl p-3 md:p-4">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className="w-4 h-4 text-primary-red shrink-0" />}
@@ -83,7 +83,7 @@ export const SlotGroup: React.FC<SlotGroupProps> = ({
       </div>
 
       {isExhausted && filledCount < slots && (
-        <p className="text-[11px] text-amber-400/80 mt-2.5 leading-snug">
+        <p className="text-[11px] text-tone-warning mt-2.5 leading-snug">
           No options left for this group. Empty slots are allowed and score 0 points for this race.
         </p>
       )}
