@@ -180,9 +180,9 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                                         </div>
                                     </div>
                                     <div className="flex gap-4">
-                                        <div className="w-1.5 h-auto rounded-full bg-blue-400 shrink-0"></div>
+                                        <div className="w-1.5 h-auto rounded-full bg-tone-info shrink-0"></div>
                                         <div className="flex-1">
-                                            <span className="block text-blue-400 font-black text-[10px] uppercase tracking-wider mb-1">Driver Score</span>
+                                            <span className="block text-tone-info font-black text-[10px] uppercase tracking-wider mb-1">Driver Score</span>
                                             <p className="text-xs leading-relaxed text-ghost-white opacity-80 italic">Points earned individually by your <strong className="text-pure-white not-italic">selected</strong> drivers.</p>
                                         </div>
                                     </div>
