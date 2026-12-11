@@ -8,7 +8,7 @@ import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { EventSelector } from './ui/EventSelector.tsx';
-import { alphaOf, eventEdge, eventState } from './ui/tokens.ts';
+import { alphaOf, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
 import { Tile } from './ui/Tile.tsx';
 import { Page } from '../App.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
@@ -355,7 +355,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                         className="md:flex-1 md:overflow-y-auto custom-scrollbar animate-fade-in px-4 md:px-4 pb-24 md:pb-8 pt-2"
                         style={{ overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}
                     >
-                        <div className="glass-dense rounded-3xl p-3 md:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="glass-dense g-surface rounded-3xl p-3 md:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {events.map(event => {
                                 const isCancelled = cancelledEventIds.has(event.id);
                                 const isCompletedResult = hasResults(event.id);
@@ -1147,35 +1147,22 @@ const EventGridCard: React.FC<{
     hasResults?: boolean;
     onViewResults?: (e: React.MouseEvent) => void;
 }> = ({ event, schedule, isNext, onClick, isCompleted, isCancelled, hasResults, onViewResults }) => {
-    const accentColor = isCancelled 
-        ? 'var(--color-status-live)' 
-        : isCompleted 
-            ? 'var(--color-status-done)' 
-            : isNext 
-                ? 'var(--color-primary-red)' 
-                : (event.hasSprint ? 'var(--color-category-sprint)' : 'var(--color-highlight-silver)');
+    const state = eventState({ isCancelled, isCompleted, isNext, hasSprint: event.hasSprint });
+    const accentColor = EVENT_HUE[state];
+    const { lit, style } = eventEdge(state);
 
     const qualiTime = event.hasSprint ? (schedule?.sprintQualifying || schedule?.qualifying) : schedule?.qualifying;
     const qualiLabel = event.hasSprint ? "Sprint Quali" : "Qualifying";
 
     return (
-        <button 
+        <button
             onClick={onClick}
-            className={`w-full text-left relative overflow-hidden rounded-xl border transition-all hover:scale-[1.02] flex flex-col h-full min-h-[180px] ${
-                isCancelled 
-                    ? 'bg-pure-white/5 border-red-500/40 opacity-85' 
-                    : isCompleted 
-                        ? 'bg-pure-white/5 border-emerald-500/30' 
-                        : isNext
-                            ? 'bg-pure-white/5 border-primary-red/60 shadow-[0_0_20px_rgba(218,41,28,0.2)]'
-                            : 'bg-pure-white/5'
-            }`}
-            style={{ 
-                borderColor: !isCancelled && !isCompleted && !isNext ? alphaOf(accentColor, 0.38) : undefined, 
-                boxShadow: isNext && !isCancelled && !isCompleted ? `0 0 20px ${alphaOf(accentColor, 0.25)}` : undefined
-            }} 
+            className={`w-full text-left relative overflow-hidden rounded-2xl transition-all hover:scale-[1.02] flex flex-col h-full min-h-[180px] ${
+                lit ? 'glass-dense' : 'glass g-surface'
+            } ${isCancelled ? 'opacity-85' : ''}`}
+            style={style}
         >
-            <div className="absolute inset-0 z-0 opacity-10" style={{ background: `linear-gradient(135deg, ${accentColor} 0%, transparent 75%)` }} />
+            <div className="g-wash absolute inset-0 z-0 opacity-10" style={{ background: `linear-gradient(135deg, ${accentColor} 0%, transparent 75%)` }} />
             
             <div className="relative z-10 p-4 sm:p-5 flex flex-col h-full w-full">
                 {/* Top metadata & status bar */}

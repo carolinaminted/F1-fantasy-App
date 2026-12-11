@@ -52,6 +52,9 @@
 :root[data-glass="open"] [data-glass-v2] .g-surface:not(.border-l-4) {
   border-left-color: transparent !important;
 }
+/* A decorative wash painted inside a surface (an event card's status tint) goes with it: in Open nothing is
+   drawn where a tile was. */
+:root[data-glass="open"] [data-glass-v2] .g-surface .g-wash { display: none; }
 /* Scoped so a theme toggle on any other page changes the field at once, exactly as in v1. */
 :root:has([data-glass-v2]) :is(.light-orb, .light-dot) { transition: opacity 600ms ease; }
 /* The app shell is all position: fixed, so body and #root are 0px tall and the lens engine's page
