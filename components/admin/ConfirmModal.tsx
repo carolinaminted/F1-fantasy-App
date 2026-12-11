@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, NUMERIC } from '../ui/index.ts';
+import { SECONDARY_PILL } from '../ui/tokens.ts';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -28,9 +29,10 @@ interface ConfirmModalProps {
 }
 
 const TONE = {
-  danger:  { button: 'bg-primary-red hover:bg-red-600 text-on-primary', accent: 'text-primary-red' },
-  warning: { button: 'bg-amber-500 hover:bg-amber-400 text-carbon-black', accent: 'text-amber-400' },
-  info:    { button: 'bg-pure-white/15 hover:bg-pure-white/25 text-pure-white', accent: 'text-highlight-silver' },
+  danger:  { button: 'bg-primary-red hover:bg-red-600 text-on-primary', accent: 'text-tone-danger' },
+  // carbon-black is the canvas token, near-white in light; the button pins itself dark (below) to keep its dark ink.
+  warning: { button: 'bg-amber-500 hover:bg-amber-400 text-carbon-black', accent: 'text-tone-warning' },
+  info:    { button: 'glass-pill glass-interactive text-pure-white', accent: 'text-highlight-silver' },
 } as const;
 
 /**
@@ -66,13 +68,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <button
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg border border-pure-white/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:text-pure-white disabled:opacity-40"
+            className={`${SECONDARY_PILL} disabled:opacity-40`}
           >
             {cancelLabel}
           </button>
           <button
             onClick={() => { if (canConfirm) onConfirm(); }}
             disabled={!canConfirm}
+            data-theme={tone === 'warning' ? 'dark' : undefined}
             className={`rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tokens.button}`}
           >
             {busy ? (busyLabel ?? 'Working…') : confirmLabel}
@@ -94,7 +97,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             value={typed}
             onChange={e => setTyped(e.target.value)}
             autoComplete="off"
-            className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+            className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white"
           />
         </div>
       )}

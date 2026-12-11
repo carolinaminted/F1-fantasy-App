@@ -3,6 +3,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Event, RaceResults } from '../../types.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { Chip } from './Chip.tsx';
+import { listRowClass } from './tokens.ts';
 import { EVENT_FILTERS, classifyEvent, matchesEventFilter, orderEventsUpcomingFirst } from '../../utils/eventStatus.ts';
 
 interface EventSelectorProps {
@@ -98,6 +99,8 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
     };
 
     const selectedEvent = events.find(e => e.id === selectedEventId);
+    // One glass list (DESIGN.md, v2 rollout): the chosen race is lifted, the rest are plain rows with hairlines.
+    const rows = filteredEvents.map(e => ({ lit: e.id === selectedEventId }));
 
     // While open, the selector lifts itself above its siblings. It can still be trapped by an
     // ancestor that creates a stacking context, such as a glass container, so a
@@ -114,7 +117,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 className={`w-full glass-pill rounded-xl py-1.5 pl-3 pr-8 text-pure-white font-semibold transition-all text-sm h-9 text-left relative flex items-center ${
                     disabled 
                     ? 'opacity-50 cursor-not-allowed' 
-                    : 'focus:outline-none focus:ring-1 focus:ring-primary-red focus:border-transparent'
+                    : ''
                 }`}
             >
                 <span className="block truncate w-full">
@@ -134,7 +137,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setActiveFilter(filter.value); }}
                                 className={`flex-1 min-w-fit px-2 py-1 text-[10px] font-bold rounded-full transition-colors border whitespace-nowrap ${
                                     activeFilter === filter.value
-                                    ? 'bg-primary-red text-on-primary border-primary-red'
+                                    ? 'glass-lens border-transparent text-pure-white'
                                     : 'glass-pill text-highlight-silver hover:text-pure-white'
                                 }`}
                             >
@@ -142,17 +145,17 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                             </button>
                         ))}
                     </div>
-                    <div className="overflow-y-auto custom-scrollbar">
+                    <div className="overflow-y-auto custom-scrollbar p-1">
                         {filteredEvents.length > 0 ? (
-                            filteredEvents.map(event => (
+                            filteredEvents.map((event, i) => (
                                 <button
                                     key={event.id}
                                     onClick={() => handleSelect(event)}
-                                    className={`w-full text-left px-3 py-2 border-b border-pure-white/5 last:border-0 hover:bg-pure-white/5 transition-colors flex items-center justify-between gap-2 group ${selectedEventId === event.id ? 'bg-pure-white/10' : ''}`}
+                                    className={`w-full text-left px-3 py-2 ${listRowClass(rows, i)} flex items-center justify-between gap-2 group`}
                                 >
                                     <div className="min-w-0">
                                         <div className="font-bold text-pure-white text-xs truncate">R{event.round}: {event.name}</div>
-                                        <div className="text-[10px] text-highlight-silver truncate">{event.location}</div>
+                                        <div className="text-[10px] text-highlight-silver group-hover:text-pure-white truncate">{event.location}</div>
                                     </div>
                                     <div className="shrink-0">
                                         {renderStatus ? renderStatus(event) : defaultStatus(event)}

@@ -34,7 +34,7 @@ export const Toggle: React.FC<ToggleProps> = ({
           </span>
         )}
         {disabled && disabledReason && (
-          <span className="mt-1 block text-xs italic text-amber-400">{disabledReason}</span>
+          <span className="mt-1 block text-xs italic text-tone-warning">{disabledReason}</span>
         )}
       </div>
 
