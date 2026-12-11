@@ -104,8 +104,6 @@ const ALLOWLIST: [file: string, substring: string][] = [
   ["components/league/LeagueLinks.tsx","className={`${ACTION_CLASS} bg-[#008CFF] text-pure-white hover:opacity-90`}"],
   ["components/league/LeagueLinks.tsx","className={`${ACTION_CLASS} bg-pure-white/5 border border-pure-white/10 text-pure-white hover:bg-pur"],
   ["components/league/SeasonPodium.tsx","<div className=\"h-px w-full max-w-lg bg-pure-white/15\" aria-hidden=\"true\" />"],
-  ["components/picks/OptionSheet.tsx","? 'border-pure-white/10 bg-pure-white/5 opacity-45 cursor-not-allowed'"],
-  ["components/picks/OptionSheet.tsx",": 'hover:bg-pure-white/5 hover:scale-[1.02] cursor-pointer',"],
   ["components/profile/AccountMenu.tsx","className=\"flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-pure-white "],
   ["components/profile/AccountMenu.tsx","<div className=\"my-1 h-px bg-pure-white/10\" />"],
   ["components/profile/AccountMenu.tsx","className=\"flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-highlight-s"],
