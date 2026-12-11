@@ -8,7 +8,7 @@ import { SlotCard } from './picks/SlotCard.tsx';
 import { LineupReview } from './picks/LineupReview.tsx';
 import { TeamIcon } from './icons/TeamIcon.tsx';
 import { DriverIcon } from './icons/DriverIcon.tsx';
-import { CATEGORY_THEME, teamColor } from './ui/tokens.ts';
+import { CATEGORY_THEME, pickOption, teamColor } from './ui/tokens.ts';
 import { SubmitIcon } from './icons/SubmitIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { LockIcon } from './icons/LockIcon.tsx';
@@ -637,20 +637,10 @@ interface SelectorCardProps {
 
 export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, onClick, isDropdown, options, onSelect, placeholder, usage, disabled, color, forceColor, subtitle }) => {
     
-    const hexToRgba = (hex: string, alpha: number) => {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    };
-
     const showColor = (isSelected || forceColor) && color;
-
-    const cardStyle: React.CSSProperties = showColor && !disabled ? {
-        borderColor: color,
-        backgroundColor: hexToRgba(color, isSelected ? 0.25 : 0.1),
-        boxShadow: isSelected ? `0 10px 15px -3px ${hexToRgba(color, 0.2)}` : undefined
-    } : {};
+    // As the pick sheet's option cards: the team colour is a tint beneath the material and its edge, and the chosen
+    // driver is lifted. Inline, because a class loses to the material's shorthands.
+    const { lit, style: cardStyle } = pickOption(showColor && !disabled ? color : undefined, isSelected && !disabled);
     
     if (isDropdown && options && onSelect) { // This path is not currently used but kept for potential future UI variants
         return (
@@ -681,11 +671,9 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
             onClick={disabled ? undefined : onClick}
             style={cardStyle}
             className={`
-                p-1.5 rounded-lg border-2 flex flex-col justify-center items-center h-full text-center
-                transition-all duration-200 min-h-[3.5rem]
-                ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'cursor-pointer'}
-                ${isSelected && !color && !disabled ? 'bg-primary-red/20 border-primary-red shadow-lg shadow-primary-red/20' : ''}
-                ${!showColor && !isSelected && !disabled ? 'border-pure-white/10 bg-pure-white/5 hover:border-highlight-silver' : ''}
+                p-1.5 rounded-xl ${lit ? 'glass-dense' : 'glass-pill'} flex flex-col justify-center items-center h-full text-center
+                min-h-[3.5rem]
+                ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'glass-interactive'}
             `}
         >
             <p className={`font-bold text-sm md:text-base leading-tight ${isSelected || forceColor ? 'text-pure-white' : 'text-ghost-white'}`}>
@@ -696,7 +684,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                     {subtitle}
                 </p>
             )}
-            {usage && <p className={`text-[10px] md:text-xs mt-0.5 ${isSelected ? (color ? 'text-pure-white' : 'text-primary-red') : 'text-highlight-silver'}`}>{usage}</p>}
+            {usage && <p className={`text-[10px] md:text-xs mt-0.5 ${isSelected ? (color ? 'text-pure-white' : 'text-tone-danger') : 'text-highlight-silver'}`}>{usage}</p>}
         </div>
     );
 };

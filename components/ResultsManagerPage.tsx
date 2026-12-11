@@ -8,8 +8,9 @@ import { TrashIcon } from './icons/TrashIcon.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { logAdminAction, getAdminLogs, cancelEvent, uncancelEvent } from '../services/firestoreService.ts';
 import {
-    EventSelector, Tile, Modal, Chip, EmptyState, NUMERIC,
+    EventSelector, Tile, Modal, Chip, EmptyState, PageShell, NUMERIC,
 } from './ui/index.ts';
+import { alertTone } from './ui/tokens.ts';
 import { AdminToolShell, ConfirmModal } from './admin/index.ts';
 import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { RotateCcwIcon } from './icons/RotateCcwIcon.tsx';
@@ -267,7 +268,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
     };
 
     return (
-        <div className="flex flex-col w-full max-w-7xl mx-auto text-pure-white min-h-full">
+        <PageShell glassV2 bare className="flex flex-col w-full max-w-7xl mx-auto text-pure-white min-h-full">
             <AdminToolShell
                 title="RACE RESULTS"
                 icon={TrackIcon}
@@ -278,7 +279,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
 
             <div className="flex flex-col px-4 md:px-0">
                 {/* Control Bar with Event Selector */}
-                <div className="relative z-30 glass rounded-3xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0">
+                <div className="relative z-30 glass g-surface rounded-3xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0">
                     
                     <div className="w-full md:w-auto grow flex justify-end">
                         <EventSelector 
@@ -298,7 +299,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                 {/* Main Form Area - Expanded natural height, no internal desktop scroll */}
                 <div className="w-full max-w-6xl mx-auto pb-32 md:pb-12">
                     {selectedEvent ? (
-                        <div className="glass rounded-3xl p-4 md:p-6 flex flex-col mb-4">
+                        <div className="glass g-surface rounded-3xl p-4 md:p-6 flex flex-col mb-4">
                             <ResultsForm
                                 event={selectedEvent}
                                 currentResults={raceResults[selectedEvent.id]}
@@ -321,7 +322,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                               they are separated and toned apart.
                             */}
                             <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-stretch">
-                                <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-pure-white/10 bg-pure-white/5 p-4">
+                                <div className="flex flex-1 flex-col justify-between gap-3 rounded-2xl border border-pure-white/10 p-4">
                                     <div>
                                         <h4 className="text-sm font-bold text-pure-white">
                                             {isCancelled ? 'This race is cancelled' : 'Cancel this race'}
@@ -345,16 +346,16 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                                             type="button"
                                             onClick={handleCancelEvent}
                                             disabled={isSaving}
-                                            className="flex items-center justify-center gap-2 rounded-lg border border-pure-white/15 bg-pure-white/5 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/10 disabled:opacity-50"
+                                            className="flex items-center justify-center gap-2 rounded-lg glass-pill glass-interactive px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-pure-white disabled:opacity-50"
                                         >
                                             <XCircleIcon className="w-4 h-4" /> Cancel this race
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-primary-red/30 bg-primary-red/[0.06] p-4">
+                                <div className="flex flex-1 flex-col justify-between gap-3 glass rounded-2xl p-4" style={alertTone('danger')}>
                                     <div>
-                                        <h4 className="text-sm font-bold text-primary-red">Delete the results</h4>
+                                        <h4 className="text-sm font-bold text-tone-danger">Delete the results</h4>
                                         <p className="mt-1 text-[11px] leading-relaxed text-highlight-silver">
                                             Clears every position you've entered for this race and sets
                                             everyone's score for it back to zero. This can't be undone.
@@ -362,7 +363,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                                     </div>
                                     <button
                                         onClick={handleInitiateReset}
-                                        className="flex items-center justify-center gap-2 rounded-lg border border-primary-red/40 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-primary-red transition-colors hover:bg-primary-red hover:text-on-primary"
+                                        className="flex items-center justify-center gap-2 rounded-lg border border-primary-red/40 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-tone-danger transition-colors hover:bg-primary-red hover:text-on-primary"
                                     >
                                         <TrashIcon className="w-4 h-4" /> Delete results
                                     </button>
@@ -406,7 +407,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                                             {date.toLocaleString()}
                                         </span>
                                     </div>
-                                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-primary-red">
+                                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-tone-danger">
                                         {log.action}
                                     </div>
                                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-highlight-silver">
@@ -459,7 +460,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                     value={cancelReason}
                     onChange={e => setCancelReason(e.target.value)}
                     placeholder="e.g. Extreme weather"
-                    className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                    className="mt-1.5 w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white"
                 />
             </ConfirmModal>
 
@@ -477,7 +478,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
                 }
                 confirmLabel="Bring it back"
             />
-        </div>
+        </PageShell>
     );
 };
 
