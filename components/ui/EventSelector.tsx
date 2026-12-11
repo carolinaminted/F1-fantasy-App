@@ -1,9 +1,11 @@
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Event, RaceResults } from '../../types.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { Chip } from './Chip.tsx';
 import { listRowClass } from './tokens.ts';
+import { useFloatingMenu } from './useFloatingMenu.ts';
 import { EVENT_FILTERS, classifyEvent, matchesEventFilter, orderEventsUpcomingFirst } from '../../utils/eventStatus.ts';
 
 interface EventSelectorProps {
@@ -42,7 +44,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
     orderBy = 'schedule',
     align = 'left'
 }) => {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const { placement, isOpen: isDropdownOpen, toggle, close, triggerRef, menuRef } = useFloatingMenu<HTMLButtonElement>();
     const statusContext = useMemo(
         () => ({ raceResults, cancelledEventIds }),
         [raceResults, cancelledEventIds]
@@ -54,25 +56,11 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             ? 'upcoming'
             : 'all'
     );
-    const dropdownRef = useRef<HTMLDivElement>(null);
-
-    // Close on click outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
 
     // Force close if disabled state changes to true
     useEffect(() => {
-        if (disabled) {
-            setIsDropdownOpen(false);
-        }
-    }, [disabled]);
+        if (disabled) close();
+    }, [disabled, close]);
 
     const filteredEvents = useMemo(() => {
         const matching = events.filter(event => matchesEventFilter(event, activeFilter, statusContext));
@@ -95,25 +83,21 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
 
     const handleSelect = (event: Event) => {
         onSelect(event);
-        setIsDropdownOpen(false);
+        close();
     };
 
     const selectedEvent = events.find(e => e.id === selectedEventId);
     // One glass list (DESIGN.md, v2 rollout): the chosen race is lifted, the rest are plain rows with hairlines.
     const rows = filteredEvents.map(e => ({ lit: e.id === selectedEventId }));
 
-    // While open, the selector lifts itself above its siblings. It can still be trapped by an
-    // ancestor that creates a stacking context, such as a glass container, so a
-    // container that holds a selector above other content needs its own z-index too.
     return (
-        <div
-            className={`relative w-full md:w-64 ${isDropdownOpen ? 'z-50' : ''}`}
-            ref={dropdownRef}
-        >
+        <div className="relative w-full md:w-64">
             <button
+                ref={triggerRef}
                 type="button"
                 disabled={disabled}
-                onClick={() => !disabled && setIsDropdownOpen(!isDropdownOpen)}
+                aria-expanded={isDropdownOpen}
+                onClick={(e) => !disabled && toggle(e)}
                 className={`w-full glass-pill rounded-xl py-1.5 pl-3 pr-8 text-pure-white font-semibold transition-all text-sm h-9 text-left relative flex items-center ${
                     disabled 
                     ? 'opacity-50 cursor-not-allowed' 
@@ -128,8 +112,19 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 </div>
             </button>
 
-            {isDropdownOpen && !disabled && (
-                <div className={`absolute top-full mt-1 w-full min-w-[15rem] max-w-[calc(100vw-2rem)] ${align === 'right' ? 'right-0' : 'left-0'} glass-raised rounded-3xl max-h-80 overflow-hidden flex flex-col animate-fade-in-down z-50`}>
+            {placement && !disabled && createPortal(
+                <div
+                    ref={menuRef}
+                    style={{
+                        top: placement.anchor.bottom + 4,
+                        width: placement.anchor.width,
+                        zIndex: placement.zIndex,
+                        ...(align === 'right'
+                            ? { right: document.documentElement.clientWidth - placement.anchor.right }
+                            : { left: placement.anchor.left }),
+                    }}
+                    className="fixed min-w-[15rem] max-w-[calc(100vw-2rem)] glass-raised rounded-3xl max-h-80 overflow-hidden flex flex-col animate-fade-in-down"
+                >
                     <div className="shrink-0 p-2 glass-chrome flex flex-wrap gap-1 sticky top-0 z-50">
                         {EVENT_FILTERS.map(filter => (
                             <button
@@ -169,7 +164,8 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                             </div>
                         )}
                     </div>
-                </div>
+                </div>,
+                placement.host
             )}
         </div>
     );

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScoringSettingsDoc, ScoringProfile, PointsSystem } from '../types.ts';
 import { saveScoringSettings } from '../services/firestoreService.ts';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
@@ -7,6 +7,8 @@ import { DEFAULT_POINTS_SYSTEM } from '../constants.ts';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { Tile, EmptyState, Chip, PageShell, CATEGORY_THEME } from './ui/index.ts';
 import { ROW_HOVER, PILL_FOCUS_WITHIN } from './ui/tokens.ts';
+import { useFloatingMenu } from './ui/useFloatingMenu.ts';
+import { createPortal } from 'react-dom';
 import { AdminToolShell, ConfirmModal, useUnsavedChanges, UnsavedChangesBanner } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { useSeason } from '../contexts/SeasonContext.tsx';
@@ -423,25 +425,16 @@ const ProfileDropdown: React.FC<{
     onSelect: (id: string) => void;
     disabled?: boolean;
 }> = ({ profiles, activeProfileId, selectedProfileId, onSelect, disabled }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
+    const { placement, isOpen, toggle, close, triggerRef, menuRef } = useFloatingMenu<HTMLButtonElement>();
 
     const selectedProfile = profiles.find(p => p.id === selectedProfileId);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative">
             <button 
-                onClick={() => !disabled && setIsOpen(!isOpen)}
+                ref={triggerRef}
+                aria-expanded={isOpen}
+                onClick={(e) => !disabled && toggle(e)}
                 disabled={disabled}
                 className="w-full h-12 glass-pill glass-interactive rounded-xl px-4 flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -454,13 +447,17 @@ const ProfileDropdown: React.FC<{
                 <ChevronDownIcon className={`w-6 h-6 text-highlight-silver transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 glass-raised rounded-3xl z-[100] overflow-hidden animate-fade-in-down origin-top">
+            {placement && createPortal(
+                <div
+                    ref={menuRef}
+                    style={{ top: placement.anchor.bottom + 8, left: placement.anchor.left, width: placement.anchor.width, zIndex: placement.zIndex }}
+                    className="fixed glass-raised rounded-3xl overflow-hidden animate-fade-in-down origin-top"
+                >
                     <div className="max-h-60 overflow-y-auto custom-scrollbar p-1">
                         {profiles.map(p => (
                             <button
                                 key={p.id}
-                                onClick={() => { onSelect(p.id); setIsOpen(false); }}
+                                onClick={() => { onSelect(p.id); close(); }}
                                 className={`w-full text-left px-4 py-4 flex items-center justify-between ${selectedProfileId === p.id ? 'rounded-xl glass-dense' : `border-b border-pure-white/10 last:border-none ${ROW_HOVER}`}`}
                             >
                                 <span className="font-bold text-sm text-pure-white uppercase">{p.name}</span>
@@ -470,7 +467,8 @@ const ProfileDropdown: React.FC<{
                             </button>
                         ))}
                     </div>
-                </div>
+                </div>,
+                placement.host
             )}
         </div>
     );
