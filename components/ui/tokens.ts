@@ -109,6 +109,14 @@ export const standingsRow = (place: number, isYou: boolean): { lit: boolean; sty
 };
 
 /**
+ * The podium place of row i in a list sorted high to low: ties share the first of their places, and
+ * a score of zero has none (0). A category nobody has scored in must not glow gold, silver and bronze
+ * for whoever happens to come first.
+ */
+export const scorePlace = (scores: readonly number[], i: number): number =>
+  scores[i] > 0 ? scores.indexOf(scores[i]) + 1 : 0;
+
+/**
  * The box of row i in a glass list. A lifted row is its own glass-dense element; a plain row is clear,
  * with a hairline only above another plain row, since a lifted row's rim is its own divider. Every row
  * has a 1px border, so the figures column lines up.

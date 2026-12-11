@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Tile, StatTile, SectionHeader, SegmentedControl, SegmentSelect, Chip, EmptyState,
-  CATEGORY_THEME, NUMERIC, standingsRow, listRowClass, type Category, type Segment,
+  CATEGORY_THEME, NUMERIC, standingsRow, listRowClass, scorePlace, type Category, type Segment,
 } from '../ui/index.ts';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from '../icons/PolePositionIcon.tsx';
@@ -77,7 +77,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
   const theme = CATEGORY_THEME[active];
   const categoryLeader = ranked[0];
 
-  const rows = ranked.map((user, i) => standingsRow(i + 1, user.id === currentUser?.id));
+  const scores = ranked.map(u => scoreOf(u, active));
+  const rows = ranked.map((user, i) => standingsRow(scorePlace(scores, i), user.id === currentUser?.id));
 
   return (
     <div className="flex flex-col md:h-full gap-6 animate-fade-in pb-24 md:pb-safe pt-1 md:overflow-y-auto custom-scrollbar pr-1">
@@ -133,40 +134,40 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
         {ranked.length > 0 ? (
           <Tile padding="sm">
             <div className="flex flex-col gap-1">
-            {ranked.map((user, i) => {
-              const score = scoreOf(user, active);
-              const gap = categoryLeader ? score - scoreOf(categoryLeader, active) : 0;
-              const isYou = user.id === currentUser?.id;
-              return (
-                <div
-                  key={user.id}
-                  style={rows[i].style}
-                  className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(rows, i)}`}
-                >
-                  <span className={`w-7 text-center font-black ${NUMERIC} ${i === 0 ? theme.text : 'text-highlight-silver'}`}>
-                    {i + 1}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-pure-white truncate">{user.displayName}</span>
-                      {isYou && <Chip label="You" tone="neutral" size="xs" />}
-                    </div>
-                    <span className="text-[10px] text-highlight-silver/70">
-                      {(user.totalPoints ?? 0).toLocaleString()} total pts
+              {ranked.map((user, i) => {
+                const score = scoreOf(user, active);
+                const gap = categoryLeader ? score - scoreOf(categoryLeader, active) : 0;
+                const isYou = user.id === currentUser?.id;
+                return (
+                  <div
+                    key={user.id}
+                    style={rows[i].style}
+                    className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(rows, i)}`}
+                  >
+                    <span className={`w-7 text-center font-black ${NUMERIC} ${i === 0 ? theme.text : 'text-highlight-silver'}`}>
+                      {i + 1}
                     </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-pure-white truncate">{user.displayName}</span>
+                        {isYou && <Chip label="You" tone="neutral" size="xs" />}
+                      </div>
+                      <span className="text-[10px] text-highlight-silver/70">
+                        {(user.totalPoints ?? 0).toLocaleString()} total pts
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={`block font-bold ${NUMERIC} ${theme.text}`}>{score.toLocaleString()}</span>
+                      {i > 0 && (
+                        <span className={`text-[10px] ${NUMERIC} text-primary-red/80`}>{gap} pts</span>
+                      )}
+                      {i === 0 && (
+                        <span className="text-[10px] uppercase tracking-wider text-highlight-silver/70">Leader</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <span className={`block font-bold ${NUMERIC} ${theme.text}`}>{score.toLocaleString()}</span>
-                    {i > 0 && (
-                      <span className={`text-[10px] ${NUMERIC} text-primary-red/80`}>{gap} pts</span>
-                    )}
-                    {i === 0 && (
-                      <span className="text-[10px] uppercase tracking-wider text-highlight-silver/70">Leader</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </Tile>
         ) : (

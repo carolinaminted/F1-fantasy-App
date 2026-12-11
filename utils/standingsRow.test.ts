@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MEDAL_GLOW, YOU_OUTLINE, standingsRow, listRowClass, withAlpha } from '../components/ui/tokens.ts';
+import { MEDAL_GLOW, YOU_OUTLINE, standingsRow, listRowClass, scorePlace, withAlpha } from '../components/ui/tokens.ts';
 
 const MATERIAL = 'var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec)';
 
@@ -54,4 +54,10 @@ test('listRowClass: a lifted row is glass, a plain row keeps a hairline only abo
   assert.equal(listRowClass(rows, 2), 'border border-transparent');
   assert.equal(listRowClass(rows, 3), 'rounded-xl glass-dense');
   assert.equal(listRowClass(rows, 4), 'border border-transparent');
+});
+
+test('scorePlace: ties share the first of their places, and a zero score has none', () => {
+  assert.deepEqual([90, 80, 80, 70, 10].map((_, i, a) => scorePlace(a, i)), [1, 2, 2, 4, 5]);
+  assert.deepEqual([0, 0, 0, 0].map((_, i, a) => scorePlace(a, i)), [0, 0, 0, 0]);
+  assert.deepEqual([5, 0, 0].map((_, i, a) => scorePlace(a, i)), [1, 0, 0]);
 });
