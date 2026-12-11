@@ -8,7 +8,8 @@ import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { EventSelector } from './ui/EventSelector.tsx';
-import { alphaOf } from './ui/tokens.ts';
+import { alphaOf, eventEdge, eventState } from './ui/tokens.ts';
+import { Tile } from './ui/Tile.tsx';
 import { Page } from '../App.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
 import { parseLeagueDate, LEAGUE_TIMEZONE, leagueZoneName } from '../utils/dateUtils.ts';
@@ -310,7 +311,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                                     />
                                 </div>
                             ) : (
-                                <div className="glass rounded-3xl p-8 text-center mb-6 opacity-60">
+                                <div className="glass g-surface rounded-3xl p-8 text-center mb-6 opacity-60">
                                     <p className="text-highlight-silver italic">The {seasonLabel} has concluded.</p>
                                 </div>
                             )}
@@ -419,25 +420,23 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
     );
 };
 
-const NextRaceHero: React.FC<{ 
-    event: Event; 
-    schedule?: EventSchedule; 
+const NextRaceHero: React.FC<{
+    event: Event;
+    schedule?: EventSchedule;
     isCancelled?: boolean;
     hasResults?: boolean;
     onOpenModal: (view: 'timetable' | 'results') => void;
 }> = ({ event, schedule, isCancelled, hasResults, onOpenModal }) => {
     const raceRaw = schedule?.race || event.lockAtUtc;
+    // The page's top tile, built as Home's next-race tile is: the v2 glow ring says "next", so no wash.
     return (
-        <div className={`relative overflow-hidden glass rounded-3xl transition-all ${isCancelled ? 'opacity-80' : ''}`}
-            style={isCancelled
-                ? { borderColor: 'rgba(239, 68, 68, 0.4)', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 20px rgba(239, 68, 68, 0.2)' }
-                : { borderColor: 'rgba(218, 41, 28, 0.6)', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 25px rgba(218, 41, 28, 0.25)' }}>
+        <Tile glow={!isCancelled} lens accent={isCancelled ? '#EF4444' : undefined} padding="none"
+            className={`relative overflow-hidden ${isCancelled ? 'opacity-80' : ''}`}>
             {isCancelled && (
                 <div className="absolute top-4 right-4 bg-red-600 text-on-primary px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider z-20 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                     Cancelled
                 </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary-red/20 via-red-950/10 to-transparent pointer-events-none"></div>
             <div className="relative z-10 p-5 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8">
                 <div className="flex-1">
                     <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -474,7 +473,7 @@ const NextRaceHero: React.FC<{
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="glass p-4 rounded-3xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
+                        <div className="glass g-surface p-4 rounded-2xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
                             <p className="text-xs text-red-400 font-black uppercase tracking-widest mb-1">Lights Out</p>
                             <p className="text-xl md:text-2xl font-bold text-pure-white">
                                 {formatSessionDate(raceRaw)} <span className="text-red-400 mx-1.5">•</span> {formatSessionTime(raceRaw)}
@@ -493,7 +492,7 @@ const NextRaceHero: React.FC<{
                     </div>
                 </div>
 
-                <div className="flex-1 glass rounded-3xl p-5">
+                <div className="flex-1 glass g-surface rounded-2xl p-5">
                     <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-2 flex items-center justify-between">
                         <span className="flex items-center gap-2">
                             <CalendarIcon className="w-4 h-4 text-red-400" />
@@ -526,7 +525,7 @@ const NextRaceHero: React.FC<{
                     </div>
                 </div>
             </div>
-        </div>
+        </Tile>
     );
 };
 
@@ -1095,17 +1094,12 @@ const CompactEventCard: React.FC<{
     onClick: () => void 
 }> = ({ event, schedule, isNext, isCancelled, isCompleted, hasResults, onClick }) => {
     const raceRaw = schedule?.race || event.lockAtUtc;
+    const { lit, style } = eventEdge(eventState({ isCancelled, isCompleted, isNext, hasSprint: event.hasSprint }));
     return (
-        <button 
-            onClick={onClick} 
-            className={`w-full text-left flex flex-col p-4 glass rounded-3xl transition-all h-full justify-between group hover:scale-[1.02] ${isCancelled ? 'opacity-75' : ''}`}
-            style={isCancelled
-                ? { borderColor: 'rgba(239, 68, 68, 0.4)' }
-                : isCompleted
-                    ? { borderColor: 'rgba(16, 185, 129, 0.3)' }
-                    : isNext
-                        ? { borderColor: '#DA291C', boxShadow: 'inset 0 1px 0 var(--g-spec), var(--g-lift), 0 10px 15px -3px rgba(218, 41, 28, 0.2)' }
-                        : undefined}
+        <button
+            onClick={onClick}
+            className={`w-full text-left flex flex-col p-4 rounded-3xl ${lit ? 'glass-dense' : 'glass g-surface'} transition-all h-full justify-between group hover:scale-[1.02] ${isCancelled ? 'opacity-75' : ''}`}
+            style={style}
         >
             <div className="w-full">
                 <div className="flex justify-between items-start mb-2 gap-1">

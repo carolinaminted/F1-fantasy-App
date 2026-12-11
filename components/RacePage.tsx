@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import HomePage from './HomePage.tsx';
 import SchedulePage from './SchedulePage.tsx';
-import { SegmentedControl, type Segment } from './ui/index.ts';
+import { SegmentedControl, PageShell, type Segment } from './ui/index.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { CalendarIcon } from './icons/CalendarIcon.tsx';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
@@ -107,9 +107,11 @@ const RacePage: React.FC<RacePageProps> = ({
       <div className="flex-none flex justify-center px-4 pt-2 md:pt-4">
         <SegmentedControl segments={VIEWS} value={view} onChange={v => setView(v)} />
       </div>
-      <div className="flex-1 min-h-0 flex flex-col">
+      {/* Weekend and Results are glass v2; Picks converts with batch 3 ([GLASS-21]). The event modal renders
+          inside the body, so it follows the scope. */}
+      <PageShell glassV2={view !== 'picks'} bare className="flex-1 min-h-0 flex flex-col">
         {body}
-      </div>
+      </PageShell>
     </div>
   );
 };
