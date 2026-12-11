@@ -419,7 +419,7 @@ inspection modal and in the admin member view. A portal leaves its page's subtre
   `ALERT_TINT_ALPHA` (0.12); on the page it is `glass-raised` at the Banner's 0.24.
   `glassContrast.test.ts` holds body, muted and the tone's ink over both, and over a `Banner` nested
   in a tile or a modal. A group of controls inside a tile or a modal (a form's fields, a switch and
-  its Save) is a hairline box, not glass, so no glass sits three deep: the model covers two levels.
+  its Save) is a hairline box, not glass, so no glass sits three deep: the model covers two levels. The exception is a floating menu (the race menu, the rule-set menu): it keeps its glass, and its lifted (`glass-dense`) row sits a third level deep; that row is checked by shots, not the model (batch 5 measured the race menu's lifted rows at 9.83-9.99).
 - **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
   the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
   pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
