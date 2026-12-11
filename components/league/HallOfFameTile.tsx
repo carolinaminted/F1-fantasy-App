@@ -27,7 +27,8 @@ export const HallOfFameTile: React.FC<{ onOpen: () => void }> = ({ onOpen }) => 
   }, []);
 
   return (
-    <Tile padding="md" className="mb-6">
+    // The League page's top tile, so it bends (rollout spec, section 3).
+    <Tile lens padding="md" className="mb-6">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <TrophyIcon className="h-10 w-10 shrink-0 text-medal-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -35,7 +36,7 @@ export const HallOfFameTile: React.FC<{ onOpen: () => void }> = ({ onOpen }) => 
           <p className="mt-1.5 text-xs leading-relaxed text-highlight-silver min-h-[1.25rem]">{line ?? ''}</p>
         </div>
         <button onClick={onOpen}
-          className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver shrink-0">
+          className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white shrink-0">
           Open
         </button>
       </div>

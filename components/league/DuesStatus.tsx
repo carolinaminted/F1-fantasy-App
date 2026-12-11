@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sheet, NUMERIC } from '../ui/index.ts';
+import { Sheet, NUMERIC, TONE_THEME } from '../ui/index.ts';
 import { CopyIcon } from '../icons/CopyIcon.tsx';
 import { VenmoIcon } from '../icons/VenmoIcon.tsx';
 import { LEAGUE_DUES_AMOUNT, VENMO_PROFILE_URL } from '../../constants.ts';
@@ -84,16 +84,16 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
     <>
       {isPaid ? (
         <span
-          className={`${badgeBase} border-green-500/40 bg-green-500/10 text-green-400`}
+          className={`${badgeBase} ${TONE_THEME.success.border} ${TONE_THEME.success.bg} ${TONE_THEME.success.text}`}
           title={`Dues settled for the ${seasonId} season`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400" aria-hidden="true" />
+          <span className="w-1.5 h-1.5 rounded-full bg-tone-success" aria-hidden="true" />
           Dues Paid
         </span>
       ) : (
         <button
           onClick={onOpen}
-          className={`${badgeBase} border-primary-red/50 bg-primary-red/15 text-primary-red hover:bg-primary-red hover:text-on-primary active:scale-95`}
+          className={`${badgeBase} border-primary-red/50 bg-primary-red/15 text-tone-danger hover:bg-primary-red hover:text-on-primary active:scale-95`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-primary-red animate-pulse" aria-hidden="true" />
           Dues Due
@@ -145,6 +145,7 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
           <button
             onClick={handlePay}
             disabled={isProcessing}
+            // glass:solid: Venmo's own blue; a third party's pay button keeps its brand.
             className="flex w-full items-center justify-center gap-3 rounded-lg bg-[#008CFF] py-3 px-4 font-bold text-pure-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
           >
             <VenmoIcon className="w-6 h-6" />

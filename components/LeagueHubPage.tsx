@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeader } from './ui/index.ts';
+import { PageHeader, PageShell } from './ui/index.ts';
 import { LeagueIcon } from './icons/LeagueIcon.tsx';
 import { DuesStatus } from './league/DuesStatus.tsx';
 import { LeagueLinks } from './league/LeagueLinks.tsx';
@@ -52,14 +52,15 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
 
   const backToLeague = (
     <button onClick={() => setHall(false)} aria-label="Back to League"
-      className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver">
+      className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white">
       <BackIcon className="h-4 w-4" aria-hidden="true" />
       League
     </button>
   );
 
   return (
-    <div className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
+    // The whole page is glass v2: the Hall of Fame view, and the dues sheet, which renders inside the page.
+    <PageShell glassV2 bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
       <div className="flex-none">
         <PageHeader
           title={hallOpen ? 'HALL OF FAME' : 'LEAGUE'}
@@ -90,7 +91,7 @@ const LeagueHubPage: React.FC<LeagueHubPageProps> = ({ user }) => {
           </>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 };
 

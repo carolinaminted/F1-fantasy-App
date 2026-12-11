@@ -114,7 +114,7 @@ export const SeasonPodium: React.FC<{
         );
       })}
     </div>
-    <div className="h-px w-full max-w-lg bg-pure-white/15" aria-hidden="true" />
+    <div className="w-full max-w-lg border-t border-pure-white/15" aria-hidden="true" />
   </>
 );
 

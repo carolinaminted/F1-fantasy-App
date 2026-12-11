@@ -79,6 +79,7 @@ export const LeagueLinks: React.FC = () => {
           >
             <a
               href={DONATION_VENMO_URL} target="_blank" rel="noopener noreferrer"
+              // glass:solid: Venmo's own blue; a third party's pay button keeps its brand.
               className={`${ACTION_CLASS} bg-[#008CFF] text-pure-white hover:opacity-90`}
             >
               Donate via Venmo
@@ -100,7 +101,7 @@ export const LeagueLinks: React.FC = () => {
           >
             <a
               href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer"
-              className={`${ACTION_CLASS} bg-pure-white/5 border border-pure-white/10 text-pure-white hover:bg-pure-white/10`}
+              className={`${ACTION_CLASS} glass-pill text-pure-white`}
             >
               Open the Form
             </a>
@@ -112,7 +113,7 @@ export const LeagueLinks: React.FC = () => {
           >
             <button
               onClick={copyEmail}
-              className={`${ACTION_CLASS} bg-pure-white/5 border border-pure-white/10 text-pure-white hover:bg-pure-white/10 ${NUMERIC} break-all normal-case tracking-normal`}
+              className={`${ACTION_CLASS} glass-pill text-pure-white ${NUMERIC} break-all normal-case tracking-normal`}
             >
               {copied ? '✓ Copied' : SUPPORT_EMAIL}
             </button>

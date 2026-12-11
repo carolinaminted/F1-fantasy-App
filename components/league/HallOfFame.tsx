@@ -11,7 +11,7 @@ import { takeOncePerTab } from '../../services/championCelebration.ts';
 import type { User } from '../../types.ts';
 
 const SECONDARY_BUTTON =
-  'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider border border-pure-white/15 text-highlight-silver';
+  'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill text-highlight-silver hover:text-pure-white';
 
 const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <Tile padding="lg">
@@ -91,7 +91,7 @@ const SeasonList: React.FC<{ seasons: SeasonArchiveSummary[]; onSelectSeason: (i
           <SectionHeader title={s.label} icon={TrophyIcon}
             action={<button onClick={() => onSelectSeason(s.seasonId)} className={SECONDARY_BUTTON}>Final standings</button>} />
           <Tile padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
+            <div className="absolute inset-0 g-wash bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
             <div className="relative"><SeasonHonours season={s} celebrate={i === 0} /></div>
           </Tile>
         </li>
@@ -111,7 +111,7 @@ const SeasonDetail: React.FC<{ season: SeasonArchiveSummary; onBack: () => void 
       </button>
       <SectionHeader title={season.label} icon={TrophyIcon} />
       <Tile padding="lg" className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
+        <div className="absolute inset-0 g-wash bg-checkered-flag opacity-[0.03] pointer-events-none" aria-hidden="true" />
         <div className="relative"><SeasonHonours season={season} standings={standings} celebrate /></div>
       </Tile>
       <h3 className="mt-8 text-lg md:text-xl font-black uppercase italic tracking-wide text-pure-white">Final standings</h3>
