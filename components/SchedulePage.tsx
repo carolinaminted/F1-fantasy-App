@@ -443,19 +443,19 @@ const NextRaceHero: React.FC<{
                         <span className="glass-pill text-highlight-silver text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                             Round {event.round}
                         </span>
-                        <div className="inline-flex items-center gap-1.5 bg-primary-red/20 border border-primary-red/60 text-red-300 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_12px_rgba(218,41,28,0.3)]">
+                        <div className="inline-flex items-center gap-1.5 bg-primary-red/20 border border-primary-red/60 text-tone-danger text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_12px_rgba(218,41,28,0.3)]">
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
                             <span>Next Grand Prix</span>
                         </div>
                         {event.hasSprint && (
-                            <div className="inline-flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/40 text-yellow-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(234,179,8,0.2)]">
-                                <SprintIcon className="w-3.5 h-3.5 text-yellow-500" />
+                            <div className="inline-flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(234,179,8,0.2)]">
+                                <SprintIcon className="w-3.5 h-3.5 text-category-sprint-ink" />
                                 <span>Sprint Weekend</span>
                             </div>
                         )}
                         {hasResults && (
-                            <div className="inline-flex items-center gap-1 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                                <CheckeredFlagIcon className="w-3.5 h-3.5 text-emerald-400" />
+                            <div className="inline-flex items-center gap-1 bg-emerald-500/20 border border-emerald-500/50 text-tone-success text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(16,185,129,0.3)]">
+                                <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
                                 <span>Results In</span>
                             </div>
                         )}
@@ -474,9 +474,9 @@ const NextRaceHero: React.FC<{
 
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="glass g-surface p-4 rounded-2xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
-                            <p className="text-xs text-red-400 font-black uppercase tracking-widest mb-1">Lights Out</p>
+                            <p className="text-xs text-tone-danger font-black uppercase tracking-widest mb-1">Lights Out</p>
                             <p className="text-xl md:text-2xl font-bold text-pure-white">
-                                {formatSessionDate(raceRaw)} <span className="text-red-400 mx-1.5">•</span> {formatSessionTime(raceRaw)}
+                                {formatSessionDate(raceRaw)} <span className="text-tone-danger mx-1.5">•</span> {formatSessionTime(raceRaw)}
                             </p>
                         </div>
 
@@ -495,12 +495,12 @@ const NextRaceHero: React.FC<{
                 <div className="flex-1 glass g-surface rounded-2xl p-5">
                     <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-2 flex items-center justify-between">
                         <span className="flex items-center gap-2">
-                            <CalendarIcon className="w-4 h-4 text-red-400" />
+                            <CalendarIcon className="w-4 h-4 text-tone-danger" />
                             Session Timetable
                         </span>
                         <button
                             onClick={() => onOpenModal('timetable')}
-                            className="text-[10px] text-red-300 hover:text-pure-white font-bold uppercase tracking-wider underline"
+                            className="text-[10px] text-tone-danger hover:text-pure-white font-bold uppercase tracking-wider underline"
                         >
                             View Details
                         </button>
@@ -643,29 +643,29 @@ const EventDetailsModal: React.FC<{
                             </span>
 
                             {event.hasSprint && (
-                                <div className="px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/40 text-yellow-400 text-[10px] md:text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.2)]">
-                                    <SprintIcon className="w-3.5 h-3.5 text-yellow-500" />
+                                <div className="px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[10px] md:text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.2)]">
+                                    <SprintIcon className="w-3.5 h-3.5 text-category-sprint-ink" />
                                     <span>SPRINT WEEKEND</span>
                                 </div>
                             )}
 
                             {isCancelled ? (
-                                <div className="px-3 py-1 rounded-full bg-red-600/20 border border-red-500/60 text-red-400 text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(239,68,68,0.3)]">
+                                <div className="px-3 py-1 rounded-full bg-red-600/20 border border-red-500/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(239,68,68,0.3)]">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                                     <span>CANCELLED</span>
                                 </div>
                             ) : eventIsScored ? (
-                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-emerald-400 text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
                                     <span>RESULTS IN</span>
                                 </div>
                             ) : isCompleted ? (
-                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-emerald-400 text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
                                     <span>EVENT COMPLETE</span>
                                 </div>
                             ) : isNext ? (
-                                <div className="px-3 py-1 rounded-full bg-primary-red/20 border border-primary-red/60 text-red-300 text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
+                                <div className="px-3 py-1 rounded-full bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
                                     <span>NEXT RACE</span>
                                 </div>
@@ -704,7 +704,7 @@ const EventDetailsModal: React.FC<{
                                     : 'text-highlight-silver hover:text-pure-white opacity-70 hover:opacity-100'
                             }`}
                         >
-                            <CheckeredFlagIcon className={`w-4 h-4 ${activeModalView === 'results' ? 'text-pure-white' : 'text-emerald-400'}`} />
+                            <CheckeredFlagIcon className={`w-4 h-4 ${activeModalView === 'results' ? 'text-pure-white' : 'text-tone-success'}`} />
                             <span>Race Results</span>
                             {eventIsScored && (
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -794,7 +794,7 @@ const EventResultsView: React.FC<{
         return (
             <div className="flex flex-col items-center justify-center py-12 text-center p-6 glass g-surface rounded-2xl" style={eventEdge('cancelled').style}>
                 <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4">
-                    <span className="text-red-500 text-3xl font-black italic">!</span>
+                    <span className="text-tone-danger text-3xl font-black italic">!</span>
                 </div>
                 <h3 className="text-2xl font-black text-pure-white uppercase italic mb-2">Event Cancelled</h3>
                 <p className="text-highlight-silver text-sm max-w-md leading-relaxed">
@@ -1104,21 +1104,21 @@ const CompactEventCard: React.FC<{
                     <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-bold text-highlight-silver uppercase">R{event.round}</span>
                         {isCancelled ? (
-                            <span className="text-[9px] font-black text-red-500 uppercase tracking-widest">Cancelled</span>
+                            <span className="text-[9px] font-black text-tone-danger uppercase tracking-widest">Cancelled</span>
                         ) : hasResults ? (
-                            <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-0.5">
-                                <CheckeredFlagIcon className="w-2.5 h-2.5 text-emerald-400" />
+                            <span className="text-[9px] font-black text-tone-success uppercase tracking-widest flex items-center gap-0.5">
+                                <CheckeredFlagIcon className="w-2.5 h-2.5 text-tone-success" />
                                 <span>Results</span>
                             </span>
                         ) : isCompleted ? (
-                            <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest">Complete</span>
+                            <span className="text-[9px] font-black text-tone-success uppercase tracking-widest">Complete</span>
                         ) : isNext ? (
-                            <span className="text-[9px] font-black text-red-400 uppercase tracking-widest">Next</span>
+                            <span className="text-[9px] font-black text-tone-danger uppercase tracking-widest">Next</span>
                         ) : null}
                     </div>
                     {event.hasSprint && (
-                        <div className="px-1.5 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/40 text-yellow-400 text-[8px] font-black uppercase tracking-wider flex items-center gap-0.5 shrink-0" title="Sprint">
-                            <SprintIcon className="w-2.5 h-2.5 text-yellow-500" />
+                        <div className="px-1.5 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[8px] font-black uppercase tracking-wider flex items-center gap-0.5 shrink-0" title="Sprint">
+                            <SprintIcon className="w-2.5 h-2.5 text-category-sprint-ink" />
                             <span>SPRINT</span>
                         </div>
                     )}
@@ -1129,7 +1129,7 @@ const CompactEventCard: React.FC<{
             <div className="mt-auto pt-3 border-t border-pure-white/10 w-full">
                 <p className="text-[10px] text-highlight-silver uppercase mb-0.5">Race</p>
                 <p className="font-bold text-base text-pure-white">{formatSessionDate(raceRaw)}</p>
-                <p className={`text-sm font-mono ${isNext ? 'text-red-400 font-bold' : (isCompleted ? 'text-emerald-400 font-bold' : 'text-highlight-silver')}`}>{formatSessionTime(raceRaw)}</p>
+                <p className={`text-sm font-mono ${isNext ? 'text-tone-danger font-bold' : (isCompleted ? 'text-tone-success font-bold' : 'text-highlight-silver')}`}>{formatSessionTime(raceRaw)}</p>
             </div>
         </button>
     );
@@ -1172,32 +1172,32 @@ const EventGridCard: React.FC<{
 
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
                         {event.hasSprint && (
-                            <div className="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/40 text-yellow-400 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.15)]" title="Sprint Weekend">
-                                <SprintIcon className="w-3 h-3 text-yellow-500" />
+                            <div className="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.15)]" title="Sprint Weekend">
+                                <SprintIcon className="w-3 h-3 text-category-sprint-ink" />
                                 <span>SPRINT</span>
                             </div>
                         )}
 
                         {isCancelled ? (
-                            <div className="px-2 py-0.5 rounded bg-red-600/20 border border-red-500/60 text-red-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(239,68,68,0.2)]">
+                            <div className="px-2 py-0.5 rounded bg-red-600/20 border border-red-500/60 text-tone-danger text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(239,68,68,0.2)]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                                 <span>CANCELLED</span>
                             </div>
                         ) : hasResults ? (
                             <button 
                                 onClick={onViewResults}
-                                className="px-2 py-0.5 rounded bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-500/60 text-emerald-300 text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.3)] transition-all"
+                                className="px-2 py-0.5 rounded bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-500/60 text-tone-success text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.3)] transition-all"
                             >
-                                <CheckeredFlagIcon className="w-3 h-3 text-emerald-400" />
+                                <CheckeredFlagIcon className="w-3 h-3 text-tone-success" />
                                 <span>RESULTS IN</span>
                             </button>
                         ) : isCompleted ? (
-                            <div className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/60 text-emerald-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                                <CheckeredFlagIcon className="w-3 h-3 text-emerald-400" />
+                            <div className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
+                                <CheckeredFlagIcon className="w-3 h-3 text-tone-success" />
                                 <span>EVENT COMPLETE</span>
                             </div>
                         ) : isNext ? (
-                            <div className="px-2 py-0.5 rounded bg-primary-red/20 border border-primary-red/60 text-red-300 text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(218,41,28,0.2)]">
+                            <div className="px-2 py-0.5 rounded bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(218,41,28,0.2)]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
                                 <span>NEXT RACE</span>
                             </div>
@@ -1220,9 +1220,9 @@ const EventGridCard: React.FC<{
                         </div>
                         <div className="text-right flex flex-col items-end shrink-0">
                             {isCancelled ? (
-                                <span className="bg-red-500/20 border border-red-500/40 text-red-400 text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">CANCELLED</span>
+                                <span className="bg-red-500/20 border border-red-500/40 text-tone-danger text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">CANCELLED</span>
                             ) : isCompleted ? (
-                                <span className="bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">PICKS CLOSED</span>
+                                <span className="bg-emerald-500/20 border border-emerald-500/40 text-tone-success text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">PICKS CLOSED</span>
                             ) : (
                                 <span className="bg-primary-red text-on-primary text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">PICKS DUE</span>
                             )}
