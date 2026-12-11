@@ -59,7 +59,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 rounded-full p-2 text-highlight-silver hover:text-pure-white hover:bg-pure-white/10 transition-colors"
+            className="shrink-0 rounded-full p-2 text-highlight-silver hover:text-pure-white transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />

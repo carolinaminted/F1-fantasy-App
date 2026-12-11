@@ -38,7 +38,8 @@ export const Sheet: React.FC<SheetProps> = ({
         className="w-full md:max-w-2xl glass-raised rounded-t-3xl md:rounded-3xl flex flex-col animate-fade-in-up md:animate-none pb-safe"
       >
         <div className="shrink-0 pt-3 pb-1 flex justify-center md:hidden">
-          <div className="w-10 h-1 rounded-full bg-pure-white/20" aria-hidden="true" />
+          {/* A mark, not a surface: drawn in the muted ink, which is tuned for both themes. */}
+          <div className="w-10 h-1 rounded-full bg-highlight-silver/50" aria-hidden="true" />
         </div>
         {title && (
           <div className="shrink-0 px-5 pt-2 pb-3 flex items-center justify-between gap-3 border-b border-pure-white/10">
@@ -46,7 +47,7 @@ export const Sheet: React.FC<SheetProps> = ({
             <button
               onClick={onClose}
               aria-label="Close"
-              className="rounded-full p-1.5 text-highlight-silver hover:text-pure-white hover:bg-pure-white/10 transition-colors"
+              className="rounded-full p-1.5 text-highlight-silver hover:text-pure-white transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
