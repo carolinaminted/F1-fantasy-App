@@ -31,7 +31,7 @@ const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Awar
           description="No races remain on the calendar. See how the championship finished."
           action={
             <button onClick={onViewStandings}
-              className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-pure-white">
+              className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-on-primary">
               View Standings
             </button>
           } />
@@ -60,7 +60,7 @@ const ChampionHero: React.FC<ChampionHeroProps> = ({ label, finalPodium, p22Awar
         )}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button onClick={onViewStandings}
-            className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-pure-white">
+            className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-on-primary">
             View final standings
           </button>
           {onOpenHallOfFame && (
