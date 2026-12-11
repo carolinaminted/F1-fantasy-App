@@ -402,6 +402,17 @@ for (const theme of ['dark', 'light'] as const) {
       }
     }
   });
+  // The "01" in the LightField is a 2px stroke that text crosses once the tiles are gone.
+  test(`open ${theme}: every ink reaches 4.5:1 where text crosses the watermark stroke`, () => {
+    const stroke = parseRgba(prop(block(`:root[data-theme="${theme}"][data-glass="open"] .light-watermark {`), '-webkit-text-stroke-color'));
+    for (const [where, field] of openBackdrops(theme)) {
+      const drawn = over(stroke, field);
+      for (const [name, ink] of openInks(theme)) {
+        const ratio = contrast(ink, drawn);
+        assert.ok(ratio >= 4.5, `${name} on the watermark stroke over the ${where} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+  });
 }
 
 test('open: a structural surface is stripped inside a converted page, keeping only an accent edge', () => {
@@ -414,6 +425,8 @@ test('open: a structural surface is stripped inside a converted page, keeping on
 });
 
 test('cascade guard: the light Open field stays after the v2 light field, which it ties with on specificity', () => {
-  assert.ok(css.indexOf(':root[data-theme="light"][data-glass="open"] {') > css.indexOf(':root[data-theme="light"]:has([data-glass-v2]) {'),
-    'the light Open field block moved above the v2 light field and no longer wins');
+  const open = css.indexOf(':root[data-theme="light"][data-glass="open"] {');
+  const v2Light = css.indexOf(':root[data-theme="light"]:has([data-glass-v2]) {');
+  assert.ok(open >= 0 && v2Light >= 0, 'a field selector was renamed, so this guard checks nothing');
+  assert.ok(open > v2Light, 'the light Open field block moved above the v2 light field and no longer wins');
 });

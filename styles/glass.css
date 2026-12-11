@@ -23,14 +23,19 @@
   --lf-orb-red: 0.50; --lf-orb-blue: 0.42; --lf-orb-purple: 0.38; --lf-orb-yellow: 0.28; --lf-dot: 0.50;
 }
 /* Open: text sits on the field itself, so the field is softened until every ink holds 4.5:1 at
-   each orb's peak (glassContrast.test.ts). The light block ties the v2 light field on specificity
-   and wins on source order, so both Open blocks must stay after it. */
+   each orb's peak (glassContrast.test.ts). The light Open block ties the v2 light field on
+   specificity and wins on source order, so it must stay after it (the dark block does not tie). */
 :root[data-theme="dark"][data-glass="open"] {
   --lf-orb-red: 0.45; --lf-orb-blue: 0.36; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.12; --lf-dot: 0.45;
 }
 :root[data-theme="light"][data-glass="open"] {
   --lf-orb-red: 0.34; --lf-orb-blue: 0.34; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.24; --lf-dot: 0.34;
 }
+/* Open: no tile covers the field's "01", so text crosses its 2px stroke. At the v1 alpha of 0.45
+   the ink on it fell below 4.5:1 (glassContrast.test.ts models every ink over every orb peak).
+   Each alpha is the largest, to two decimals, that keeps the worst ink at 4.6:1 or better. */
+:root[data-theme="dark"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.17); }
+:root[data-theme="light"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.09); }
 /* Open: a structural surface (g-surface: every Tile, and sub-panels as their batch converts them)
    disappears inside a converted page. !important because Tile paints accents and the glow inline.
    An accentEdge tile keeps its left edge: the category or team it marks is information. */
