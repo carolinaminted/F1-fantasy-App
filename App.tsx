@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense, lazy } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ReactDOM from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import AuthScreen from './components/AuthScreen.tsx';
 const ProfilePage = lazy(() => import('./components/ProfilePage.tsx'));
 const DevUiGallery = lazy(() => import('./components/DevUiGallery.tsx'));
@@ -129,14 +130,17 @@ const getUserRealName = (user: User | null) => {
 
 // New SideNav component for desktop view
 const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (page: Page) => void; handleLogout: () => void; livePoints: number }> = ({ user, activePage, navigateToPage, handleLogout, livePoints }) => {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
+    const isDropdownOpen = menuAnchor !== null;
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
 
     // Close dropdown on click outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsDropdownOpen(false);
+            const target = event.target as Node;
+            if (dropdownRef.current && !dropdownRef.current.contains(target) && !menuRef.current?.contains(target)) {
+                setMenuAnchor(null);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -144,11 +148,11 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
     }, []);
 
     return (
-        <aside className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
+        <aside onScroll={() => setMenuAnchor(null)} className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
             {/* Header / User Dropdown */}
             <div className="relative mb-4" ref={dropdownRef}>
                 <button 
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    onClick={(e) => setMenuAnchor(isDropdownOpen ? null : e.currentTarget.getBoundingClientRect())}
                     className={`group flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
                         isDropdownOpen
                         ? 'glass-pill'
@@ -167,19 +171,24 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                    <ChevronDownIcon className={`w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
-                {/* Dropdown Menu */}
-                {isDropdownOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-2 glass-raised rounded-2xl z-50 overflow-hidden animate-fade-in-down origin-top">
+                {/* Portalled out of the rail: inside the chrome's backdrop-filter, Chrome gives the menu's own
+                    backdrop-filter none of the rail's content, so the nav beneath showed through sharp. */}
+                {menuAnchor && createPortal(
+                    <div
+                        ref={menuRef}
+                        style={{ top: menuAnchor.bottom + 8, left: menuAnchor.left, width: menuAnchor.width }}
+                        className="fixed glass-raised rounded-2xl z-50 overflow-hidden animate-fade-in-down origin-top"
+                    >
                         <div className="p-1">
                             <button 
-                                onClick={() => { navigateToPage('profile'); setIsDropdownOpen(false); }}
+                                onClick={() => { navigateToPage('profile'); setMenuAnchor(null); }}
                                 className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
                                 <ProfileIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 Profile
                             </button>
                             <button 
-                                onClick={() => { navigateToPage('league-hub'); setIsDropdownOpen(false); }}
+                                onClick={() => { navigateToPage('league-hub'); setMenuAnchor(null); }}
                                 className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
                                 <LeagueIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
@@ -189,14 +198,15 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                             <div className="border-t border-pure-white/10 my-1 mx-2"></div>
                             
                             <button 
-                                onClick={() => { handleLogout(); setIsDropdownOpen(false); }}
+                                onClick={() => { handleLogout(); setMenuAnchor(null); }}
                                 className="w-full text-left px-4 py-3 text-sm font-bold text-tone-danger hover:opacity-80 rounded-lg flex items-center gap-3 transition-opacity"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                                 Log Out
                             </button>
                         </div>
-                    </div>
+                    </div>,
+                    document.body
                 )}
             </div>
 
