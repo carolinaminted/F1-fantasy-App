@@ -381,7 +381,7 @@ pages batch by batch. A converted page passes `glassV2` to `PageShell`, which se
 the page root and provides the context `useGlassV2()` reads. Never write the attribute by hand. A page
 that lays itself out (Standings scrolls inside itself on desktop) passes `bare` as well, so `PageShell`
 applies only its `className`. A page that hosts a view not yet converted passes `glassV2` for its
-converted views only (`RacePage`: Weekend and Results, not Picks).
+converted views only, until the last one converts.
 
 - **Bending:** `StatTile` bends by default inside a v2 page; any other `Tile` opts in with `lens`.
   Outside a v2 page neither changes. Without `:has()` (iOS 15.0–15.3) a lens tile keeps the
@@ -396,12 +396,15 @@ converted views only (`RacePage`: Weekend and Results, not Picks).
   is dropped above a lifted row. A ranked set of cards (the P22 wall, the Gap Ladder) uses
   `RankedTile` the same way; pass place 0 where a rank is no podium. On the schedule, `eventEdge`
   lifts the next race's card the same way; cancelled, completed and sprint cards carry their hue as
-  an edge only. Driver result lists keep team colours.
+  an edge only. In the pick sheet, `pickOption` lifts the option already in the slot. Driver result
+  lists keep team colours.
 - **Open** (Clear · Frosted · Open): inside a v2 page, every `g-surface` (each `Tile`, and each
   sub-panel a batch converts) loses its material and content sits on a softened field. Controls,
   lifted rows, modals and the shell keep the Clear glass. A new structural surface takes
   `g-surface`; a control never does. A decorative wash inside a surface (an event card's status
-  tint) carries `g-wash`, which Open hides with the surface.
+  tint, a locked or cancelled screen's watermark) carries `g-wash`, which Open hides with the surface.
+  An alert (a `Banner`, a callout inside a modal) is not a surface: Open keeps it. A segmented choice
+  selects with `glass-lens`, in the view switch and the Race modal alike.
 - **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
   the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
   pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
@@ -412,7 +415,7 @@ converted views only (`RacePage`: Weekend and Results, not Picks).
   `bg-pure-white/`, `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist shrinks as each batch lands;
   the solid-on-purpose screens and documented tints are permanent exceptions in `utils/glassSweep.ts`.
 
-Converted: Home, Standings, Race (Weekend and Results). Pages without `glassV2` are still v1.
+Converted: Home, Standings, Race (Picks, Weekend and Results). Pages without `glassV2` are still v1.
 
 ### Utilities
 
