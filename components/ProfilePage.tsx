@@ -345,7 +345,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-highlight-silver">
                 As Class {otherClass}
               </p>
-              <ul className="opacity-60">
+              <ul>
                 {otherClassEvents.map(e => (
                   <li key={e.id} className="flex items-center justify-between border-b border-pure-white/10 py-3 last:border-0">
                     <span className="font-semibold text-ghost-white">R{e.round}: {e.name}</span>

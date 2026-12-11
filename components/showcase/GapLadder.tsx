@@ -47,7 +47,7 @@ const GapConnector: React.FC<{ gap: number; places: number; heat: Heat }> = ({
       <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${NUMERIC} ${chip}`}>
         {heat === 'battle' && <span className="w-1.5 h-1.5 rounded-full bg-primary-red animate-pulse" />}
         {gap === 0 ? 'Level on points' : `+${gap} pts`}
-        {places > 1 && <span className="opacity-60">· {places} places</span>}
+        {places > 1 && <span>· {places} places</span>}
         {heat === 'battle' && gap !== 0 && <span>· battle</span>}
       </span>
     </div>
@@ -121,7 +121,7 @@ const BattlePanel: React.FC<{
               <span className={`font-bold uppercase tracking-wider ${t.text}`}>{t.label}</span>
               <span className={`${NUMERIC} text-highlight-silver`}>
                 <span className="text-pure-white font-bold">{categoryOf(self, key)}</span>
-                <span className="opacity-70"> vs {categoryOf(neighbor, key)}</span>
+                <span> vs {categoryOf(neighbor, key)}</span>
               </span>
               <span className={`w-9 text-right font-black ${NUMERIC} ${deltaTone(delta)}`}>
                 {signed(delta)}

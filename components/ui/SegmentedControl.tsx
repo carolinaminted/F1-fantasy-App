@@ -116,7 +116,7 @@ export function SegmentedControl<T extends string>({
             {Icon && <Icon className="relative z-20 w-3.5 h-3.5" />}
             <span className="relative z-20">{seg.label}</span>
             {seg.count !== undefined && (
-              <span className={`relative z-20 ml-0.5 font-mono tabular-nums ${active ? 'opacity-80' : 'opacity-60'}`}>
+              <span className="relative z-20 ml-0.5 font-mono tabular-nums">
                 ({seg.count})
               </span>
             )}

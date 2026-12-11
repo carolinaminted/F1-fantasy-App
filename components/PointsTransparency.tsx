@@ -30,7 +30,7 @@ const PointTile: React.FC<{ rank: number; points: number; isTop?: boolean }> = (
             {rank === 1 ? 'Winner' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `P${rank}`}
         </span>
         <span className="text-2xl md:text-4xl font-black text-pure-white leading-none mb-1">{points}</span>
-        <span className="text-[9px] md:text-xs font-bold text-highlight-silver/60 uppercase tracking-widest">Points</span>
+        <span className="text-[9px] md:text-xs font-bold text-highlight-silver uppercase tracking-widest">Points</span>
     </div>
 );
 
@@ -190,7 +190,7 @@ const PointsTransparency: React.FC<PointsTransparencyProps> = ({ pointsSystem, s
                             </div>
                             
                             <div className="pt-4 border-t border-pure-white/5 mt-4">
-                                <p className="text-[10px] text-center font-mono text-highlight-silver opacity-40 uppercase tracking-widest">
+                                <p className="text-[10px] text-center font-mono text-highlight-silver uppercase tracking-widest">
                                     Total = Teams + Drivers + FL - Pen.
                                 </p>
                             </div>

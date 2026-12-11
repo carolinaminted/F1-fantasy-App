@@ -149,13 +149,13 @@ export const EntityPointsView: React.FC<EntityPointsViewProps> = ({
             const parts: [Category, number][] = [['gp', row.gp], ['quali', row.quali], ['sprint', row.sprint], ['fl', row.fl]];
             return (
               <div key={row.id} className={`flex items-center gap-3 ${i > 0 ? 'mt-3 pt-3 border-t border-pure-white/5' : ''}`}>
-                <span className={`w-6 text-right text-xs font-black ${NUMERIC} text-highlight-silver/70`}>{i + 1}</span>
+                <span className={`w-6 text-right text-xs font-black ${NUMERIC} text-highlight-silver`}>{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-bold text-pure-white truncate">
                       {row.name}
                       {row.teamName && (
-                        <span className="ml-2 text-[10px] uppercase tracking-wider text-highlight-silver/70">
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-highlight-silver">
                           {row.teamName}
                         </span>
                       )}

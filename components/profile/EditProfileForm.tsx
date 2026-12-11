@@ -101,7 +101,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ user, onDone }
           type="email" readOnly value={form.email}
           className="w-full cursor-not-allowed glass-pill rounded-xl p-2 text-highlight-silver outline-none"
         />
-        <p className="mt-1 text-[10px] italic text-highlight-silver/50">
+        <p className="mt-1 text-[10px] italic text-highlight-silver">
           Email cannot be changed after registration.
         </p>
       </div>

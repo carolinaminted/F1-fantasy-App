@@ -33,7 +33,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon: Icon, subti
                         </h1>
                     </div>
                     {subtitle && (
-                        <p className="text-highlight-silver text-xs md:text-sm font-medium tracking-wide uppercase opacity-80">
+                        <p className="text-highlight-silver text-xs md:text-sm font-medium tracking-wide uppercase">
                             {subtitle}
                         </p>
                     )}

@@ -94,14 +94,14 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
             >
               <div className="font-bold text-sm text-pure-white leading-tight">{option.name}</div>
               {entityType === 'drivers' && (
-                <div className="text-[10px] uppercase tracking-wider text-highlight-silver/80 mt-0.5 truncate">
+                <div className="text-[10px] uppercase tracking-wider text-highlight-silver mt-0.5 truncate">
                   {teamNameFor(option)}
                 </div>
               )}
 
               <Meter value={used} max={limit} color={color} size="sm" className="mt-2.5" />
               <div className="mt-1 flex items-center justify-between gap-1">
-                <span className="text-[10px] text-highlight-silver/80 font-mono tabular-nums">
+                <span className="text-[10px] text-highlight-silver font-mono tabular-nums">
                   {Math.max(0, limit - used)} left
                 </span>
                 {isCurrent && <Chip label="Current" tone="neutral" size="xs" />}

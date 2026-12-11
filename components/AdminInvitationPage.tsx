@@ -280,7 +280,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                         <span className="block text-[10px] text-highlight-silver">Held for them</span>
                     </div>
                 ) : (
-                    <span className="text-xs text-highlight-silver opacity-40">Nobody yet</span>
+                    <span className="text-xs text-highlight-silver">Nobody yet</span>
                 ),
         },
     ];

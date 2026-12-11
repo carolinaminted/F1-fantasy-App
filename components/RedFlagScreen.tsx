@@ -156,7 +156,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                     RED FLAG
                 </h1>
                 
-                <p className="font-mono text-xs md:text-sm text-highlight-silver tracking-[0.4em] opacity-70 mb-8 border-t border-b border-white/10 py-2 w-full">
+                <p className="font-mono text-xs md:text-sm text-highlight-silver tracking-[0.4em] mb-8 border-t border-b border-white/10 py-2 w-full">
                     SESSION SUSPENDED
                 </p>
 
@@ -164,7 +164,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                     <p className="text-lg md:text-xl font-bold text-pure-white animate-pulse">
                         Our pit crew is working on the car{dots}
                     </p>
-                    <p className="text-sm md:text-base text-highlight-silver/60 font-light">
+                    <p className="text-sm md:text-base text-highlight-silver font-light">
                         We'll be back on track shortly.
                     </p>
                 </div>
@@ -172,20 +172,20 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                 {/* Telemetry Block */}
                 <div className="w-full bg-black/40 rounded-lg p-4 border border-white/5 font-mono text-xs md:text-sm space-y-2 text-left shadow-inner">
                     <div className="flex justify-between border-l-2 border-primary-red pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">STATUS</span>
+                        <span className="text-highlight-silver">STATUS</span>
                         <span className="text-tone-danger font-bold animate-pulse">RED FLAG</span>
                     </div>
                     <div className="flex justify-between border-l-2 border-yellow-500 pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">SYSTEM</span>
+                        <span className="text-highlight-silver">SYSTEM</span>
                         <span className="text-yellow-500 font-bold">MAINTENANCE</span>
                     </div>
                     <div className="flex justify-between border-l-2 border-highlight-silver pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">ETA</span>
+                        <span className="text-highlight-silver">ETA</span>
                         <span className="text-pure-white font-bold animate-pulse">STAND BY...</span>
                     </div>
                 </div>
 
-                <div className="mt-8 font-mono text-xs text-highlight-silver/30 uppercase tracking-widest">
+                <div className="mt-8 font-mono text-xs text-highlight-silver uppercase tracking-widest">
                     LOCAL TIME: {time.toLocaleTimeString()}
                 </div>
             </div>

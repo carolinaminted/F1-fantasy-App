@@ -21,7 +21,7 @@ import { CalendarIcon } from './icons/CalendarIcon.tsx';
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="mb-8">
-    <div className="text-[10px] uppercase tracking-widest text-highlight-silver/60 font-bold mb-2">{label}</div>
+    <div className="text-[10px] uppercase tracking-widest text-highlight-silver font-bold mb-2">{label}</div>
     {children}
   </div>
 );

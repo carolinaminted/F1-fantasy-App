@@ -74,7 +74,7 @@ export const StatTile: React.FC<StatTileProps> = ({
       {(delta !== undefined || deltaLabel) && (
         <div className={`mt-1.5 text-xs font-bold ${NUMERIC} ${deltaTone}`}>
           {delta !== undefined && <>{delta > 0 ? '+' : ''}{delta}</>}
-          {deltaLabel && <span className="ml-1 font-medium opacity-80">{deltaLabel}</span>}
+          {deltaLabel && <span className="ml-1 font-medium">{deltaLabel}</span>}
         </div>
       )}
 

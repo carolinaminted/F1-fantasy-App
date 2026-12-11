@@ -111,7 +111,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
                 if (!id) {
                   return (
                     <span key={i}
-                      className="text-[11px] italic text-highlight-silver/50 border border-dashed border-pure-white/15 rounded-md px-2 py-1">
+                      className="text-[11px] italic text-highlight-silver border border-dashed border-pure-white/15 rounded-md px-2 py-1">
                       empty — scores 0
                     </span>
                   );
@@ -132,7 +132,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
                     className="inline-flex items-center gap-2 rounded-md border border-pure-white/10 px-2.5 py-1.5">
                     <span className="text-xs font-bold text-pure-white">{nameFor(id, row.type)}</span>
                     {row.countsUsage && (
-                      <span className={`text-[10px] text-highlight-silver/80 ${NUMERIC}`}>
+                      <span className={`text-[10px] text-highlight-silver ${NUMERIC}`}>
                         {used} → {used + 1} / {limit}
                       </span>
                     )}

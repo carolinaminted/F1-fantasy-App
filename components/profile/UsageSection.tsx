@@ -74,7 +74,7 @@ const UsageList: React.FC<UsageListProps> = ({
                 showRemaining
               />
               {(otherClassUsage?.[e.id] ?? 0) > 0 && (
-                <span className={`mt-1 block text-[10px] text-highlight-silver/80 ${NUMERIC}`}>
+                <span className={`mt-1 block text-[10px] text-highlight-silver ${NUMERIC}`}>
                   {otherClassUsage![e.id]} spent earlier as {otherClassLabel}
                 </span>
               )}

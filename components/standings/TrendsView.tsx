@@ -133,7 +133,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-1 px-1">
             {rows.map((row, i) => (
               <div key={row.id} className="flex items-center gap-3 py-2">
-                <span className={`w-8 text-right text-xs font-black ${NUMERIC} ${i < 3 ? 'text-pure-white' : 'text-highlight-silver/70'}`}>
+                <span className={`w-8 text-right text-xs font-black ${NUMERIC} ${i < 3 ? 'text-pure-white' : 'text-highlight-silver'}`}>
                   #{i + 1}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -141,7 +141,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({
                     <span className="text-sm font-bold text-pure-white truncate">
                       {row.name}
                       {row.teamName && (
-                        <span className="ml-2 text-[10px] uppercase tracking-wider text-highlight-silver/70">
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-highlight-silver">
                           {row.teamName}
                         </span>
                       )}

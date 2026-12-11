@@ -137,7 +137,7 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
                   : <CopyIcon className="w-4 h-4" />}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-highlight-silver/70">
+            <p className="mt-1.5 text-[11px] text-highlight-silver">
               Include this memo in your transaction note so the payment can be matched to you.
             </p>
           </div>
@@ -152,7 +152,7 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
             {isProcessing ? 'Processing…' : 'Pay with Venmo'}
           </button>
 
-          <p className="text-center text-[11px] text-highlight-silver/70">
+          <p className="text-center text-[11px] text-highlight-silver">
             Venmo opens in a new tab. This action is logged for admin review.
           </p>
         </div>

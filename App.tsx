@@ -236,8 +236,8 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
              
              <div className="mt-auto shrink-0 pt-4 pb-2">
                  {/* Copyright Section - Moved Here for Desktop Persistence */}
-                 <div className="text-center opacity-30 pb-4">
-                    <F1CarIcon className="w-8 h-8 mx-auto mb-2 text-pure-white" />
+                 <div className="text-center pb-4">
+                    <F1CarIcon className="w-8 h-8 mx-auto mb-2 text-pure-white opacity-30" />
                     <p className="text-[10px] text-highlight-silver uppercase tracking-widest">{copyright()}</p>
                  </div>
              </div>

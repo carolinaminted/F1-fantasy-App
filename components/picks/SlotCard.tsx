@@ -59,7 +59,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
           <>
             <div className="font-bold text-sm md:text-base text-pure-white leading-tight pr-5">{name}</div>
             {subtitle && (
-              <div className="text-[10px] uppercase tracking-wider text-highlight-silver/90 mt-0.5 truncate">
+              <div className="text-[10px] uppercase tracking-wider text-highlight-silver mt-0.5 truncate">
                 {subtitle}
               </div>
             )}
@@ -68,7 +68,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
                 {/* Same budget read-out as the option sheet, so a pick looks the same
                     before and after it lands in a slot. */}
                 <Meter value={used} max={limit} color={color} size="sm" className="mt-2" />
-                <div className={`text-[10px] mt-1 ${NUMERIC} ${limit - used <= 0 ? 'text-tone-danger font-bold' : 'text-highlight-silver/70'}`}>
+                <div className={`text-[10px] mt-1 ${NUMERIC} ${limit - used <= 0 ? 'text-tone-danger font-bold' : 'text-highlight-silver'}`}>
                   {Math.max(0, limit - used)} left
                 </div>
               </>
@@ -76,7 +76,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
           </>
         ) : (
           <div className="h-full min-h-[3rem] flex items-center justify-center">
-            <span className="text-sm font-bold uppercase tracking-wider text-highlight-silver/60">
+            <span className="text-sm font-bold uppercase tracking-wider text-highlight-silver">
               {placeholder}
             </span>
           </div>

@@ -20,7 +20,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           {title}
         </h2>
         {subtitle && (
-          <p className="text-[11px] text-highlight-silver uppercase tracking-wider opacity-80 truncate">
+          <p className="text-[11px] text-highlight-silver uppercase tracking-wider truncate">
             {subtitle}
           </p>
         )}

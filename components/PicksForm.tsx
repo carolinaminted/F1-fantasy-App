@@ -382,7 +382,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                     }
                 </p>
                 {isSubmitted && (
-                    <p className="text-xs text-highlight-silver/60 mt-4 relative z-10">
+                    <p className="text-xs text-highlight-silver mt-4 relative z-10">
                         Your picks were submitted before the lock. Good luck!
                     </p>
                 )}
@@ -456,7 +456,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
               </p>
             </div>
             <div className="glass g-surface rounded-2xl flex flex-col items-center justify-center py-2 px-4 md:px-6">
-                <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1 opacity-80">Time Remaining</p>
+                <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1">Time Remaining</p>
                 <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
             </div>
             <div className="glass g-surface rounded-2xl text-center p-2 md:px-4 flex flex-col items-center justify-center gap-2 min-w-[120px]">
@@ -653,7 +653,7 @@ export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, 
                 {option ? option.name : placeholder}
             </p>
             {subtitle && option && (
-                <p className="text-[10px] text-highlight-silver uppercase tracking-wider opacity-80 leading-none mt-0.5">
+                <p className="text-[10px] text-highlight-silver uppercase tracking-wider leading-none mt-0.5">
                     {subtitle}
                 </p>
             )}

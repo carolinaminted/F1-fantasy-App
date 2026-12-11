@@ -152,7 +152,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
                         <span className="font-bold text-sm text-pure-white truncate">{user.displayName}</span>
                         {isYou && <Chip label="You" tone="neutral" size="xs" />}
                       </div>
-                      <span className="text-[10px] text-highlight-silver/70">
+                      <span className="text-[10px] text-highlight-silver">
                         {(user.totalPoints ?? 0).toLocaleString()} total pts
                       </span>
                     </div>
@@ -162,7 +162,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
                         <span className={`text-[10px] ${NUMERIC} text-tone-danger`}>{gap} pts</span>
                       )}
                       {i === 0 && (
-                        <span className="text-[10px] uppercase tracking-wider text-highlight-silver/70">Leader</span>
+                        <span className="text-[10px] uppercase tracking-wider text-highlight-silver">Leader</span>
                       )}
                     </div>
                   </div>

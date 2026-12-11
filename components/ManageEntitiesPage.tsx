@@ -168,7 +168,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
             render: entity => (
                 <div className="min-w-0">
                     <span className="block truncate font-bold text-pure-white">{entity.name}</span>
-                    <span className={`block truncate text-[10px] lowercase text-highlight-silver opacity-60 ${NUMERIC}`}>
+                    <span className={`block truncate text-[10px] lowercase text-highlight-silver ${NUMERIC}`}>
                         {entity.id}
                     </span>
                 </div>

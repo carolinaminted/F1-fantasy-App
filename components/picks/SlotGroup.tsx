@@ -45,7 +45,7 @@ export const SlotGroup: React.FC<SlotGroupProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className="w-4 h-4 text-primary-red shrink-0" />}
           <h3 className="text-sm font-bold text-pure-white uppercase tracking-wide truncate">{title}</h3>
-          <span className="text-[10px] text-highlight-silver/70 font-mono tabular-nums shrink-0">
+          <span className="text-[10px] text-highlight-silver font-mono tabular-nums shrink-0">
             {filledCount}/{slots}
           </span>
         </div>

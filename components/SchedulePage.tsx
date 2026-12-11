@@ -311,7 +311,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                                     />
                                 </div>
                             ) : (
-                                <div className="glass g-surface rounded-3xl p-8 text-center mb-6 opacity-60">
+                                <div className="glass g-surface rounded-3xl p-8 text-center mb-6">
                                     <p className="text-highlight-silver italic">The {seasonLabel} has concluded.</p>
                                 </div>
                             )}
@@ -464,9 +464,9 @@ const NextRaceHero: React.FC<{
                     <div className="flex flex-col gap-1 mb-6">
                         <div className="flex items-center gap-2 text-lg md:text-xl text-highlight-silver">
                             <span className="font-bold text-pure-white">{event.country}</span>
-                            <span className="text-highlight-silver/80">, {event.location}</span>
+                            <span className="text-highlight-silver">, {event.location}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver/70 mt-1">
+                        <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver mt-1">
                             <CircuitRoute eventId={event.id} className="w-5 h-5 text-highlight-silver" />
                             {event.circuit}
                         </div>
@@ -676,7 +676,7 @@ const EventDetailsModal: React.FC<{
                         
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <p className="text-base md:text-lg text-highlight-silver"><span className="font-bold text-pure-white">{event.country}</span>, {event.location}</p>
-                            <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver/70">
+                            <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver">
                                 <CircuitRoute eventId={event.id} className="w-5 h-5 text-highlight-silver" />
                                 {event.circuit}
                             </div>
@@ -725,7 +725,7 @@ const EventDetailsModal: React.FC<{
                                         <span className="hidden sm:inline text-2xl text-highlight-silver/40 font-light">•</span>
                                         <span className="text-3xl md:text-4xl font-black text-pure-white tracking-tight">{formatSessionTime(raceRaw)}</span>
                                     </div>
-                                    <p className="text-highlight-silver/50 mt-4 text-[10px] md:text-xs uppercase font-bold tracking-widest">
+                                    <p className="text-highlight-silver mt-4 text-[10px] md:text-xs uppercase font-bold tracking-widest">
                                         {/* Derived from this race's own date: October is EDT, January EST. */}
                                         {leagueZoneName(raceRaw) ?? 'Eastern Time'}
                                     </p>
@@ -810,7 +810,7 @@ const EventResultsView: React.FC<{
             <div className="flex flex-col items-center justify-center py-16 text-center p-6 glass g-surface rounded-2xl">
                 <CheckeredFlagIcon className="w-12 h-12 text-highlight-silver/30 mb-3" />
                 <p className="text-base font-bold text-highlight-silver mb-1">Results Pending</p>
-                <p className="text-xs text-highlight-silver/50">Official session data for this Grand Prix has not been published yet.</p>
+                <p className="text-xs text-highlight-silver">Official session data for this Grand Prix has not been published yet.</p>
             </div>
         );
     }
@@ -836,7 +836,7 @@ const EventResultsView: React.FC<{
                         className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all relative whitespace-nowrap ${
                             activeTab === tab.id
                                 ? 'text-pure-white'
-                                : 'text-highlight-silver hover:text-pure-white opacity-70 hover:opacity-100'
+                                : 'text-highlight-silver hover:text-pure-white'
                         }`}
                     >
                         <tab.icon className={`w-3.5 h-3.5 ${activeTab === tab.id ? 'text-primary-red' : 'text-current'}`} />
@@ -1065,8 +1065,8 @@ const SessionRow: React.FC<{
 
     if (!time) return (
         <div className={`flex justify-between items-center ${isRace ? 'pt-3 mt-3 border-t border-pure-white/10' : ''}`}>
-            <span className={`text-sm ${isRace ? 'font-bold uppercase' : 'text-highlight-silver opacity-50'}`} style={isRace ? { color: activeColor } : undefined}>{label}</span>
-            <span className="text-xs font-bold text-highlight-silver opacity-30">TBA</span>
+            <span className={`text-sm ${isRace ? 'font-bold uppercase' : 'text-highlight-silver'}`} style={isRace ? { color: activeColor } : undefined}>{label}</span>
+            <span className="text-xs font-bold text-highlight-silver">TBA</span>
         </div>
     );
 
