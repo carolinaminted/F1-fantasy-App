@@ -491,7 +491,7 @@ All primitives live in [`components/ui/`](components/ui/) and re-export from `in
 directory before building anything new** — 23 primitives already exist.
 
 ### `Tile`
-The universal surface: `TILE_BASE`, which is `rounded-3xl glass`. Props: `padding`, `accent` (a `Category` key *or* a hex team color), `accentEdge`
+The universal surface: `TILE_BASE`, which is `rounded-3xl glass g-surface`. Props: `padding`, `accent` (a `Category` key *or* a hex team color), `accentEdge`
 (renders `border-l-4`), `glow`, `onClick` (adds `TILE_INTERACTIVE`).
 
 ### `StatTile`

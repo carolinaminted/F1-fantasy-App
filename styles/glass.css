@@ -1,13 +1,14 @@
 /*
  * Liquid glass. Spec: docs/superpowers/specs/2026-12-09-liquid-glass-design.md
  *
- * Four combinations, data-theme × data-glass, each a block of variables. Components never read
- * the combination: they use a utility. The rim is a gradient border (border-box layer under a
- * transparent border), so no material needs ::before/::after or a position. That matters: a
- * utility that set `position` would fight `absolute`/`fixed` classes on Tailwind's emit order.
+ * Six combinations (three glass styles × two themes), data-theme × data-glass, each a block of
+ * variables. Components never read the combination: they use a utility. The rim is a gradient
+ * border (border-box layer under a transparent border), so no material needs ::before/::after or
+ * a position. That matters: a utility that set `position` would fight `absolute`/`fixed` classes
+ * on Tailwind's emit order.
  *
  * utils/glassContrast.test.ts parses this file. Keep each value a literal rgba()/#hex, and keep
- * the four combination selectors exactly as written.
+ * the six combination selectors exactly as written.
  * --g-border and --g-rim-inset are unset outside the v2 trial, so a material there renders as v1.
  */
 

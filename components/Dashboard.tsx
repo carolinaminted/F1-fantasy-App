@@ -330,13 +330,17 @@ const Dashboard: React.FC<DashboardProps> = ({
               <div>
                 {topFinishers.map((d, i) => {
                   const color = teamColor(d.constructorId, allConstructors);
-                  // Inline, so it lands on the winner's glass row too: a border class loses to the material's shorthand.
-                  const edge: React.CSSProperties = color ? { borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: color } : {};
+                  // Every row has the same box (1px border, 3px left edge, transparent without a team colour) so the
+                  // P# and team columns line up. The edge is inline so it lands on the winner's glass row too: a
+                  // border class loses to the material's shorthand.
+                  const edge: React.CSSProperties = { borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: color || 'transparent' };
+                  const hairline = i > 0 && i < topFinishers.length - 1;
                   return (
                     <div key={d.id}
                       style={i === 0 && color ? { ...edge, backgroundColor: withAlpha(color, 0.1) } : edge}
                       className={`flex items-center gap-3 px-3 py-2 ${
-                        i === 0 ? 'rounded-xl glass-dense' : 'border-b border-pure-white/10 last:border-b-0'
+                        i === 0 ? 'rounded-xl glass-dense'
+                          : hairline ? 'border border-transparent border-b-pure-white/10' : 'border border-transparent'
                       }`}>
                       <span className={`w-5 text-center text-xs font-black ${NUMERIC} text-highlight-silver`}>
                         P{i + 1}
