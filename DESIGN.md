@@ -378,25 +378,30 @@ Home carries `data-glass-v2`, and `glass.css` scopes a second set of values to i
 
 The rollout (spec: `docs/superpowers/specs/2026-12-10-liquid-glass-v2-rollout-design.md`) converts
 pages batch by batch. A converted page passes `glassV2` to `PageShell`, which sets `data-glass-v2` on
-the page root and provides the context `useGlassV2()` reads. Never write the attribute by hand.
+the page root and provides the context `useGlassV2()` reads. Never write the attribute by hand. A page
+that lays itself out (Standings scrolls inside itself on desktop) passes `bare` as well, so `PageShell`
+applies only its `className`.
 
 - **Bending:** `StatTile` bends by default inside a v2 page; any other `Tile` opts in with `lens`.
   Outside a v2 page neither changes. Without `:has()` (iOS 15.0–15.3) a lens tile keeps the
-  `glass-crystal` look, and admin never loads the engine.
+  `glass-crystal` look, and admin never loads the engine. Drawers and modals never bend: the
+  frame-rate budget is per page, and a page that fails it caps its stat tiles beside the measurement.
 - **Lists** are one glass surface: plain rows have no fill and a `border-pure-white/10` hairline;
   lifted rows (see Standings lists), the selected and the hovered row are each their own `glass-dense` element.
   Never put a `bg-*` or `ring-*` class on a glass element: the material's shorthands are emitted
   later and win. Team colours go inline, as an edge or a tint beneath the material.
-- **Standings lists** use `standingsRow` (`components/ui/tokens.ts`): P1–P3 are lifted with a gold,
-  silver or bronze glow, your row with a red outline at any position; a hairline is dropped above
-  a lifted row. Driver result lists keep team colours.
+- **Standings lists** use `standingsRow` and `listRowClass` (`components/ui/tokens.ts`): P1–P3 are
+  lifted with a gold, silver or bronze glow, your row with a red outline at any position; a hairline
+  is dropped above a lifted row. A ranked set of cards (the P22 wall, the Gap Ladder) uses
+  `RankedTile` the same way; pass place 0 where a rank is no podium. Driver result lists keep team
+  colours.
 - **Open** (Clear · Frosted · Open): inside a v2 page, every `g-surface` (each `Tile`, and each
   sub-panel a batch converts) loses its material and content sits on a softened field. Controls,
   lifted rows, modals and the shell keep the Clear glass. A new structural surface takes
   `g-surface`; a control never does.
 - **Nested glass:** a sub-panel inside a tile is `glass`, one radius step smaller. Its backdrop is
-  the parent's surface, so in dark Clear a nested material drops to `saturate(100%)`;
-  `glassContrast.test.ts` models every combination.
+  the parent's surface, so in dark Clear a nested material (a sub-panel, a lifted row, a tooltip, a
+  pill or a chrome control) drops to `saturate(100%)`; `glassContrast.test.ts` models every combination.
 - **Banners and placeholders:** inside a v2 page, `Banner` tones are `glass-raised` with the tone's
   hue as a tint beneath the material and as the bottom edge, and `Skeleton` is `glass-dense`. The
   shell's announcement banners sit outside every page and keep their solid tones until promotion.
@@ -404,7 +409,7 @@ the page root and provides the context `useGlassV2()` reads. Never write the att
   `bg-pure-white/`, `bg-elev-`, `bg-[#`, `bg-*-900/`). Its allowlist shrinks as each batch lands;
   the solid-on-purpose screens and documented tints are permanent exceptions in `utils/glassSweep.ts`.
 
-Pages without `glassV2` are still v1.
+Converted: Home, Standings. Pages without `glassV2` are still v1.
 
 ### Utilities
 
