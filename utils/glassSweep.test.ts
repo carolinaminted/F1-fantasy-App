@@ -79,8 +79,6 @@ const ALLOWLIST: [file: string, substring: string][] = [
   ["components/ManageSchedulePage.tsx","<span className=\"text-xs font-normal text-highlight-silver bg-pure-white/5 px-2 py-0.5 rounded\">Roun"],
   ["components/ManageSchedulePage.tsx","<button onClick={onClose} className=\"p-2 hover:bg-pure-white/10 rounded-full text-highlight-silver h"],
   ["components/ManageSchedulePage.tsx","<div className=\"grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 bg-pure-white/5 p-4 rounded-xl borde"],
-  ["components/PicksForm.tsx","className=\"bg-primary-red hover:opacity-90 text-on-primary font-bold py-2 px-6 rounded-lg disabled:b"],
-  ["components/PicksForm.tsx","<div className=\"w-12 h-1.5 bg-pure-white/20 rounded-full\"></div>"],
   ["components/PicksForm.tsx","${!showColor && !isSelected && !disabled ? 'border-pure-white/10 bg-pure-white/5 hover:border-highli"],
   ["components/ProfilePage.tsx","<li key={e.id} className=\"flex items-center justify-between rounded border border-pure-white/5 bg-pu"],
   ["components/ResultsForm.tsx","className=\"w-full mb-4 p-3 rounded-lg border border-dashed border-accent-gray bg-pure-white/5 hover:"],

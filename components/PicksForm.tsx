@@ -83,7 +83,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
   const scoredEventIds = useScoredEventIds();
   const [picks, setPicks] = useState<PickSelection>(initialPicksForEvent || getInitialPicks());
   const [isEditing, setIsEditing] = useState<boolean>(!initialPicksForEvent);
-  const [modalContent, setModalContent] = useState<React.ReactNode | null>(null);
   /** Which slot the option sheet is currently editing. */
   const [showReview, setShowReview] = useState(false);
   /** Problems found by the confirm-time re-check; normally empty. */
@@ -343,9 +342,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
   if (isEventCancelled) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-        <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 animate-fade-in-up relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
+        <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 animate-fade-in-up relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
           {/* Diagonal CANCELLED watermark */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
+          <div className="g-wash absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
             <span className="text-9xl font-black text-primary-red -rotate-12 select-none whitespace-nowrap">
               CANCELLED
             </span>
@@ -372,8 +371,8 @@ const PicksForm: React.FC<PicksFormProps> = ({
   if (isFormDisabled) {
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.5)' }}>
-                <div className="absolute inset-0 bg-checkered-flag opacity-[0.02] pointer-events-none"></div>
+            <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.5)' }}>
+                <div className="g-wash absolute inset-0 bg-checkered-flag opacity-[0.02] pointer-events-none"></div>
                 <LockIcon className="w-16 h-16 text-primary-red mx-auto mb-4 relative z-10" />
                 <h2 className="text-3xl font-bold text-ghost-white mb-2 relative z-10">Picks Are Locked</h2>
                 <p className="text-highlight-silver relative z-10">
@@ -398,7 +397,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     const submittedAt = pickSubmittedAt(initialPicksForEvent);
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center glass rounded-3xl p-8 animate-fade-in-up relative overflow-hidden">
+            <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 animate-fade-in-up relative overflow-hidden">
                 <h2 className="text-3xl font-black uppercase italic text-ghost-white mb-4 relative z-10">
                     {justConfirmed ? 'Picks Locked In' : 'Picks Submitted'}
                 </h2>
@@ -411,20 +410,16 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 )}
 
                 {!isEffectiveLocked && (
-                    <div className="mt-6 p-4 glass rounded-3xl inline-block relative z-10">
+                    <div className="mt-6 p-4 glass g-surface rounded-2xl inline-block relative z-10">
                         <p className="text-[10px] text-highlight-silver uppercase tracking-widest font-bold mb-2">Time Remaining to Edit</p>
                         <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
                     </div>
                 )}
 
                 <div className="mt-8 relative z-10">
-                    <button 
-                        onClick={() => setIsEditing(true)} 
-                        disabled={isFormDisabled}
-                        className="bg-primary-red hover:opacity-90 text-on-primary font-bold py-2 px-6 rounded-lg disabled:bg-pure-white/10 disabled:text-highlight-silver disabled:cursor-not-allowed transition-transform hover:scale-105 shadow-lg shadow-primary-red/20"
-                    >
+                    <GlassButton onClick={() => setIsEditing(true)} disabled={isFormDisabled}>
                         {isFormDisabled ? 'Editing Locked' : 'Edit Picks'}
-                    </button>
+                    </GlassButton>
                 </div>
             </div>
         </div>
@@ -622,22 +617,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
         );
       })()}
       
-      {modalContent && (
-        <div 
-          className="fixed inset-0 glass-scrim flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
-          onClick={() => setModalContent(null)}
-        >
-          <div 
-            className="glass-raised rounded-t-3xl md:rounded-3xl w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up" 
-            onClick={(e) => e.stopPropagation()}
-          >
-              <div className="md:hidden w-full flex justify-center pt-3 pb-1" onClick={() => setModalContent(null)}>
-                  <div className="w-12 h-1.5 bg-pure-white/20 rounded-full"></div>
-              </div>
-              {modalContent}
-          </div>
-        </div>
-      )}
     </>
   );
 };
