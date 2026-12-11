@@ -6,9 +6,10 @@ import { DriverIcon } from './icons/DriverIcon.tsx';
 import { SaveIcon } from './icons/SaveIcon.tsx';
 import { GarageIcon } from './icons/GarageIcon.tsx';
 import {
-    DataTable, SegmentedControl, Modal, Chip, NUMERIC,
+    DataTable, SegmentedControl, Modal, Chip, PageShell, TONE_THEME, NUMERIC,
     type Column, type Segment,
 } from './ui/index.ts';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 import { AdminToolShell, useUnsavedChanges, UnsavedChangesBanner } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { CONSTRUCTORS } from '../constants.ts';
@@ -219,8 +220,8 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                     onClick={e => { e.stopPropagation(); toggleActive(entity.id, activeTab); }}
                     className={`w-24 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-wider transition-colors ${
                         entity.isActive
-                            ? 'border-green-500/30 bg-green-500/15 text-green-400'
-                            : 'border-pure-white/15 bg-pure-white/5 text-highlight-silver'
+                            ? `${TONE_THEME.success.border} ${TONE_THEME.success.bg} ${TONE_THEME.success.text}`
+                            : `${TONE_THEME.neutral.border} ${TONE_THEME.neutral.bg} ${TONE_THEME.neutral.text}`
                     }`}
                     title={entity.isActive ? 'Tap to retire' : 'Tap to bring back'}
                 >
@@ -231,7 +232,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
     ];
 
     return (
-        <div className="max-w-6xl mx-auto text-pure-white flex flex-col h-full">
+        <PageShell glassV2 bare className="max-w-6xl mx-auto text-pure-white flex flex-col h-full">
             <AdminToolShell
                 title="DRIVERS & TEAMS"
                 icon={GarageIcon}
@@ -275,7 +276,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                         <button
                             onClick={() => !isSaving && openModal()}
                             disabled={isSaving}
-                            className="whitespace-nowrap rounded-lg border border-pure-white/15 bg-pure-white/5 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/10 disabled:opacity-50"
+                            className="whitespace-nowrap rounded-lg glass-pill glass-interactive px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-pure-white disabled:opacity-50"
                         >
                             {activeTab === 'drivers' ? 'Add driver' : 'Add team'}
                         </button>
@@ -316,7 +317,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             value={formName}
                             onChange={e => setFormName(e.target.value)}
                             placeholder={activeTab === 'drivers' ? 'e.g. Lando Norris' : 'e.g. McLaren'}
-                            className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl p-2 text-pure-white"
                         />
                     </div>
 
@@ -330,7 +331,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             onChange={e => setFormId(e.target.value)}
                             disabled={!!editEntityId}
                             placeholder="e.g. lando_norris"
-                            className={`w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none disabled:opacity-50 ${NUMERIC}`}
+                            className={`w-full glass-pill rounded-xl p-2 text-pure-white disabled:opacity-50 ${NUMERIC}`}
                         />
                         <p className="mt-1 text-[11px] text-highlight-silver">
                             {editEntityId
@@ -346,7 +347,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                         <select
                             value={formClass}
                             onChange={e => setFormClass(e.target.value as EntityClass)}
-                            className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                            className="w-full glass-pill rounded-xl p-2 text-pure-white"
                         >
                             <option value={EntityClass.A}>Class A</option>
                             <option value={EntityClass.B}>Class B</option>
@@ -361,7 +362,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                             <select
                                 value={formTeamId}
                                 onChange={e => setFormTeamId(e.target.value)}
-                                className="w-full glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none"
+                                className="w-full glass-pill rounded-xl p-2 text-pure-white"
                             >
                                 {constructors.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
@@ -385,7 +386,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                                     value={formColor}
                                     onChange={e => setFormColor(e.target.value)}
                                     placeholder="#RRGGBB"
-                                    className={`flex-1 glass-pill rounded-xl p-2 text-pure-white focus:border-primary-red focus:outline-none ${NUMERIC}`}
+                                    className={`flex-1 glass-pill rounded-xl p-2 text-pure-white ${NUMERIC}`}
                                 />
                             </div>
                         </div>
@@ -411,7 +412,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                         <button
                             type="button"
                             onClick={() => setShowModal(false)}
-                            className="rounded-lg border border-pure-white/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:text-pure-white"
+                            className={SECONDARY_PILL}
                         >
                             Cancel
                         </button>
@@ -431,7 +432,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
                     </p>
                 </form>
             </Modal>
-        </div>
+        </PageShell>
     );
 };
 

@@ -6,9 +6,10 @@ import { TicketIcon } from './icons/TicketIcon.tsx';
 import { CopyIcon } from './icons/CopyIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
 import {
-    StatTile, DataTable, SegmentedControl, Chip, Modal, NUMERIC,
+    StatTile, DataTable, SegmentedControl, Chip, Modal, PageShell, NUMERIC,
     type Column, type Segment,
 } from './ui/index.ts';
+import { alertTone, SECONDARY_PILL } from './ui/tokens.ts';
 import { AdminToolShell, ConfirmModal } from './admin/index.ts';
 import { ListSkeleton } from './LoadingSkeleton.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
@@ -266,14 +267,14 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                     </div>
                 ) : code.reservedEmail ? (
                     <div className="min-w-0">
-                        <span className="block truncate text-xs font-bold text-amber-400">
+                        <span className="block truncate text-xs font-bold text-tone-warning">
                             {code.reservedEmail}
                         </span>
                         <span className="block text-[10px] text-highlight-silver">Signing up</span>
                     </div>
                 ) : code.reservedFor ? (
                     <div className="min-w-0">
-                        <span className="block truncate text-xs font-bold text-amber-400">
+                        <span className="block truncate text-xs font-bold text-tone-warning">
                             {code.reservedFor}
                         </span>
                         <span className="block text-[10px] text-highlight-silver">Held for them</span>
@@ -285,7 +286,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
     ];
 
     return (
-        <div className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
+        <PageShell glassV2 bare className="max-w-7xl mx-auto text-pure-white h-full flex flex-col">
             <AdminToolShell
                 title="INVITE CODES"
                 icon={TicketIcon}
@@ -296,7 +297,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                         <select
                             value={bulkAmount}
                             onChange={e => setBulkAmount(Number(e.target.value))}
-                            className="cursor-pointer glass-pill rounded-xl px-3 py-2 text-xs text-pure-white focus:border-primary-red focus:outline-none"
+                            className="cursor-pointer glass-pill rounded-xl px-3 py-2 text-xs text-pure-white"
                         >
                             <option value={1}>1 code</option>
                             <option value={5}>5 codes</option>
@@ -354,7 +355,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                 footer={
                     <button
                         onClick={() => setSelectedCodeObj(null)}
-                        className="rounded-lg border border-pure-white/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:text-pure-white"
+                        className={SECONDARY_PILL}
                     >
                         Close
                     </button>
@@ -374,8 +375,8 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                         )}
 
                         {selectedCodeObj.reservedFor && !showReserveInput && (
-                            <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-center">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                            <div className="mt-4 glass rounded-2xl p-3 text-center" style={alertTone('warning')}>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-tone-warning">
                                     Being held for
                                 </p>
                                 <p className="font-bold text-pure-white">{selectedCodeObj.reservedFor}</p>
@@ -401,14 +402,14 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                                         onChange={e => setReservationName(e.target.value)}
                                         placeholder="e.g. Alice Smith"
                                         autoFocus
-                                        className="w-full glass-pill rounded-xl p-2 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                                        className="w-full glass-pill rounded-xl p-2 text-sm text-pure-white"
                                     />
                                 </div>
                                 <div className="flex gap-2">
                                     <button
                                         onClick={() => setShowReserveInput(false)}
                                         disabled={isReserving}
-                                        className="flex-1 rounded-lg border border-pure-white/15 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver hover:text-pure-white"
+                                        className="flex-1 rounded-lg glass-pill glass-interactive py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver hover:text-pure-white"
                                     >
                                         Cancel
                                     </button>
@@ -433,7 +434,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                                 {selectedCodeObj.status === 'active' && !selectedCodeObj.reservedFor && (
                                     <button
                                         onClick={() => setShowReserveInput(true)}
-                                        className="w-full rounded-lg border border-pure-white/15 bg-pure-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/10"
+                                        className="w-full rounded-lg glass-pill glass-interactive px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-pure-white"
                                     >
                                         Hold for someone
                                     </button>
@@ -442,7 +443,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                                 <button
                                     onClick={handleDeleteClick}
                                     disabled={isDeleting}
-                                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-primary-red/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-primary-red transition-colors hover:bg-primary-red hover:text-on-primary"
+                                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-primary-red/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-tone-danger transition-colors hover:bg-primary-red hover:text-on-primary"
                                 >
                                     <TrashIcon className="w-4 h-4" /> Delete this code
                                 </button>
@@ -490,7 +491,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                 confirmLabel="Stop holding it"
                 busy={isReserving}
             />
-        </div>
+        </PageShell>
     );
 };
 

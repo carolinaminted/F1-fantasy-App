@@ -6,7 +6,8 @@ import { CalendarIcon } from './icons/CalendarIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
 import { SaveIcon } from './icons/SaveIcon.tsx';
 import { SyncIcon } from './icons/SyncIcon.tsx';
-import { Tile, Modal, Chip, Banner, NUMERIC } from './ui/index.ts';
+import { Tile, Modal, Chip, Banner, PageShell, NUMERIC } from './ui/index.ts';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 import { AdminToolShell, ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
@@ -88,7 +89,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
     const selectedEvent = events.find(e => e.id === editingEventId);
 
     return (
-        <div className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto text-pure-white">
+        <PageShell glassV2 bare className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto text-pure-white">
             <AdminToolShell
                 title="RACE SCHEDULE"
                 icon={CalendarIcon}
@@ -129,7 +130,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                         <button
                             onClick={() => setShowImporter(false)}
                             disabled={isSyncing}
-                            className="rounded-lg border border-pure-white/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:text-pure-white disabled:opacity-40"
+                            className={`${SECONDARY_PILL} disabled:opacity-40`}
                         >
                             Cancel
                         </button>
@@ -156,7 +157,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                     </p>
                     <button
                         onClick={copyTemplate}
-                        className="shrink-0 rounded border border-pure-white/10 bg-pure-white/5 px-2 py-1 text-[11px] font-bold text-highlight-silver transition-colors hover:text-pure-white"
+                        className="shrink-0 rounded-full glass-pill glass-interactive px-3 py-1 text-[11px] font-bold text-highlight-silver hover:text-pure-white"
                     >
                         Copy an example
                     </button>
@@ -165,7 +166,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                     value={importData}
                     onChange={e => setImportData(e.target.value)}
                     placeholder='"aus_26": { "race": "2026-03-07T23:00", ... }, ...'
-                    className={`h-72 w-full glass-pill rounded-xl p-4 text-xs text-pure-white focus:border-primary-red focus:outline-none ${NUMERIC}`}
+                    className={`h-72 w-full glass-pill rounded-xl p-4 text-xs text-pure-white ${NUMERIC}`}
                 />
             </Modal>
 
@@ -188,7 +189,7 @@ const ManageSchedulePage: React.FC<ManageSchedulePageProps> = ({ setAdminSubPage
                     onSave={handleSave}
                 />
             )}
-        </div>
+        </PageShell>
     );
 };
 
@@ -283,13 +284,13 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
                     <div>
                         <h2 className="text-xl font-bold text-pure-white flex items-center gap-2">
                             {event.name}
-                            <span className="text-xs font-normal text-highlight-silver bg-pure-white/5 px-2 py-0.5 rounded">Round {event.round}</span>
+                            <span className="text-xs font-normal text-highlight-silver glass-pill px-2 py-0.5 rounded-full">Round {event.round}</span>
                         </h2>
                         <p className="text-xs text-highlight-silver mt-1">
                             {event.country} &bull; {event.circuit} &bull; all times Eastern
                         </p>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-pure-white/10 rounded-full text-highlight-silver hover:text-pure-white transition-colors">
+                    <button onClick={onClose} aria-label="Close" className="p-2 rounded-full text-highlight-silver hover:text-pure-white transition-colors">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -303,26 +304,26 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
                                 type="text" 
                                 value={formState.name !== undefined ? formState.name : event.name}
                                 onChange={(e) => handleInputChange('name', e.target.value)}
-                                className="w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:outline-none focus:border-primary-red"
+                                className="w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white"
                             />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-highlight-silver uppercase mb-1.5 opacity-0">Format</label>
                             <label className={`flex items-center gap-3 px-3 py-1.5 rounded-xl border transition-all cursor-pointer h-[38px] ${isSprint ? 'bg-yellow-500/10 border-yellow-500/50' : 'glass-pill'}`}>
                                 <input type="checkbox" checked={!!isSprint} onChange={(e) => handleInputChange('hasSprint', e.target.checked)} className="w-4 h-4 accent-yellow-500" />
-                                <span className={`text-sm font-bold uppercase ${isSprint ? 'text-yellow-500' : 'text-highlight-silver'}`}>Sprint weekend</span>
+                                <span className={`text-sm font-bold uppercase ${isSprint ? 'text-category-sprint-ink' : 'text-highlight-silver'}`}>Sprint weekend</span>
                             </label>
                         </div>
                     </div>
 
                     <div className="space-y-4 pt-4 border-t border-pure-white/10">
                         <h3 className="text-sm font-bold text-pure-white uppercase tracking-wider mb-2">Session times</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 bg-pure-white/5 p-4 rounded-xl border border-pure-white/5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-pure-white/10 p-4">
                             <TimeInput label="Practice 1" value={getValue(formState.fp1)} onChange={v => handleInputChange('fp1', v)} />
                             {isSprint ? (
                                 <>
                                     <TimeInput label="Sprint Qualifying" value={getValue(formState.sprintQualifying)} onChange={v => handleInputChange('sprintQualifying', v)} />
-                                    <TimeInput label="Sprint Race" value={getValue(formState.sprint)} onChange={v => handleInputChange('sprint', v)} highlightColor="border-yellow-500/50! text-yellow-500" />
+                                    <TimeInput label="Sprint Race" value={getValue(formState.sprint)} onChange={v => handleInputChange('sprint', v)} highlightColor="border-yellow-500/50! text-category-sprint-ink" />
                                     <TimeInput label="Qualifying" value={getValue(formState.qualifying)} onChange={v => handleInputChange('qualifying', v)} />
                                 </>
                             ) : (
@@ -333,9 +334,9 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
                                 </>
                             )}
                         </div>
-                        <div className="bg-primary-red/5 p-4 rounded-xl border border-primary-red/20 mt-4">
+                        <div className="rounded-2xl border border-primary-red/30 p-4 mt-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <TimeInput label="Grand Prix Race" value={getValue(formState.race)} onChange={v => handleInputChange('race', v)} highlightColor="text-primary-red font-black" />
+                                <TimeInput label="Grand Prix Race" value={getValue(formState.race)} onChange={v => handleInputChange('race', v)} highlightColor="text-tone-danger font-black" />
                                 <div>
                                     <TimeInput
                                         label="Picks deadline (optional)"
@@ -353,7 +354,7 @@ const ScheduleEditorModal: React.FC<ScheduleEditorModalProps> = ({ event, schedu
                 </form>
 
                 <div className="p-5 border-t border-pure-white/10 flex justify-end gap-3">
-                    <button type="button" onClick={onClose} className="px-6 py-2 text-sm font-bold text-highlight-silver hover:text-pure-white border border-accent-gray rounded-lg">Cancel</button>
+                    <button type="button" onClick={onClose} className={SECONDARY_PILL}>Cancel</button>
                     <button onClick={handleSave} disabled={isSaving} className="px-8 py-2 bg-primary-red hover:bg-red-600 text-on-primary font-bold rounded-lg shadow-lg flex items-center gap-2 disabled:opacity-50">
                         {isSaving ? 'Saving...' : <><SaveIcon className="w-4 h-4" /> Save Schedule</>}
                     </button>
@@ -370,7 +371,7 @@ const TimeInput: React.FC<{ label: string; value: string; onChange: (val: string
             type="datetime-local" 
             value={value}
             onChange={(e) => onChange(e.target.value)} 
-            className={`w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white focus:outline-none focus:ring-1 focus:ring-primary-red transition-all ${highlightColor?.includes('border') ? highlightColor : ''}`}
+            className={`w-full glass-pill rounded-xl px-3 py-2 text-sm text-pure-white transition-all ${highlightColor?.includes('border') ? highlightColor : ''}`}
         />
     </div>
 );

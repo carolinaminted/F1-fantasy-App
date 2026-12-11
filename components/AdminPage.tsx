@@ -12,8 +12,9 @@ import { SpeakerphoneIcon } from './icons/SpeakerphoneIcon.tsx';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { LockIcon } from './icons/LockIcon.tsx';
 import {
-    PageHeader, Tile, StatTile, SectionHeader, Modal, Chip, Countdown, NUMERIC,
+    PageHeader, PageShell, Tile, StatTile, SectionHeader, Modal, Chip, Countdown, NUMERIC,
 } from './ui/index.ts';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 import { ConfirmModal } from './admin/index.ts';
 import { triggerManualLeaderboardSync, getLeagueConfig, saveLeagueConfig } from '../services/firestoreService.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
@@ -217,7 +218,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
     ];
 
     return (
-        <div className="w-full max-w-5xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
+        <PageShell glassV2 bare className="w-full max-w-5xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
             <PageHeader
                 title="ADMIN"
                 icon={AdminIcon}
@@ -235,7 +236,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
                         <button
                             onClick={() => !isSyncing && setShowSyncConfirm(true)}
                             disabled={isSyncing}
-                            className="flex items-center gap-2 glass-pill glass-interactive rounded-full px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-red transition-colors hover:border-primary-red/50 disabled:cursor-wait disabled:opacity-60"
+                            className="flex items-center gap-2 glass-pill glass-interactive rounded-full px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-tone-danger transition-colors disabled:cursor-wait disabled:opacity-60"
                         >
                             <SyncIcon className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                             <span>{isSyncing ? 'Recalculating…' : 'Recalculate scores'}</span>
@@ -345,7 +346,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
                             value={currentDuesAmount}
                             onChange={e => setCurrentDuesAmount(parseFloat(e.target.value))}
                             placeholder="25.00"
-                            className={`w-full glass-pill rounded-xl py-2.5 pl-8 pr-4 font-bold text-pure-white focus:border-primary-red focus:outline-none ${NUMERIC}`}
+                            className={`w-full glass-pill rounded-xl py-2.5 pl-8 pr-4 font-bold text-pure-white ${NUMERIC}`}
                         />
                     </div>
                     <div className="mt-5 flex items-center justify-end gap-3">
@@ -353,7 +354,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
                             type="button"
                             onClick={() => setShowDuesModal(false)}
                             disabled={isSavingDues}
-                            className="rounded-lg border border-pure-white/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:text-pure-white disabled:opacity-40"
+                            className={`${SECONDARY_PILL} disabled:opacity-40`}
                         >
                             Cancel
                         </button>
@@ -377,7 +378,7 @@ const AdminPage: React.FC<AdminPageProps> = ({
                 confirmLabel="Recalculate"
                 tone="warning"
             />
-        </div>
+        </PageShell>
     );
 };
 
