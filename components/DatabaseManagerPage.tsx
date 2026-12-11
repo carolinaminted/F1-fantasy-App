@@ -10,7 +10,7 @@ import { CopyIcon } from './icons/CopyIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { getGenericDocuments, saveGenericDocument, deleteGenericDocument } from '../services/firestoreService.ts';
 import { NUMERIC, PageShell, TONE_THEME } from './ui/index.ts';
-import { alertTone } from './ui/tokens.ts';
+import { alertTone, ROW_HOVER } from './ui/tokens.ts';
 import { ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { Timestamp } from '@firebase/firestore';
@@ -553,7 +553,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             <div 
                                                 key={doc.id}
                                                 onClick={() => openEditor(doc)}
-                                                className="group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 border-b border-pure-white/10 cursor-pointer animate-fade-in"
+                                                className={`group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 border-b border-pure-white/10 cursor-pointer animate-fade-in ${ROW_HOVER}`}
                                             >
                                                 {fields.map((field, i) => {
                                                     const spanClass = config?.colSpans?.[i] || (i === 0 ? "col-span-2 font-bold" : "col-span-3");

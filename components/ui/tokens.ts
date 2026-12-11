@@ -224,4 +224,13 @@ export const alertTone = (tone: Exclude<Tone, 'neutral'>, onPage = false): CSSPr
 
 /** A secondary action beside a solid one: a glass pill in the muted ink, which brightens on hover. */
 export const SECONDARY_PILL =
-  'rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill glass-interactive text-highlight-silver hover:text-pure-white disabled:pointer-events-none';
+  'rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill glass-interactive text-highlight-silver hover:text-pure-white';
+
+/**
+ * The hover cue of a clickable row that is no glass element (a table row, a list row, a row header inside a tile):
+ * a hairline outline, never a fill. Your own row's red outline is inline, so it wins over this.
+ */
+export const ROW_HOVER = 'hover:outline hover:-outline-offset-1 hover:outline-pure-white/20';
+
+/** A pill that holds a bare input shows the input's keyboard focus round the whole pill. */
+export const PILL_FOCUS_WITHIN = 'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-red';

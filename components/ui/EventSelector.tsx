@@ -135,6 +135,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                             <button
                                 key={filter.value}
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setActiveFilter(filter.value); }}
+                                aria-pressed={activeFilter === filter.value}
                                 className={`flex-1 min-w-fit px-2 py-1 text-[10px] font-bold rounded-full transition-colors border whitespace-nowrap ${
                                     activeFilter === filter.value
                                     ? 'glass-lens border-transparent text-pure-white'

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Tile, SectionHeader, Meter, NUMERIC } from '../ui/index.ts';
+import { ROW_HOVER } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { GarageIcon } from '../icons/GarageIcon.tsx';
 
@@ -63,7 +64,7 @@ const UsageList: React.FC<UsageListProps> = ({
             <button
               key={e.id}
               onClick={() => onItemClick(e.id, e.name)}
-              className="group -mx-1.5 w-full rounded-lg p-1.5 text-left focus:outline-none focus:ring-1 focus:ring-pure-white/20"
+              className={`group -mx-1.5 w-full rounded-lg p-1.5 text-left ${ROW_HOVER}`}
             >
               <Meter
                 label={e.name}

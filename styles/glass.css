@@ -296,6 +296,8 @@ body, #root { min-height: 100dvh; }
   transition: transform 200ms, box-shadow 200ms;
   &:hover { --g-hi: var(--g-hi-hover); }
   &:active { transform: scale(0.99); }
+  /* A disabled control neither brightens nor presses. */
+  &:disabled { pointer-events: none; }
 }
 /* A lens tile's CSS look: the material plus an inner edge glow. The WebGL layer bends the
    backdrop on top of it; before it loads, without WebGL2 and in Frosted, this is the whole tile. */

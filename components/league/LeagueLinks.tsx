@@ -101,7 +101,7 @@ export const LeagueLinks: React.FC = () => {
           >
             <a
               href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer"
-              className={`${ACTION_CLASS} glass-pill text-pure-white`}
+              className={`${ACTION_CLASS} glass-pill glass-interactive text-pure-white`}
             >
               Open the Form
             </a>
@@ -113,7 +113,7 @@ export const LeagueLinks: React.FC = () => {
           >
             <button
               onClick={copyEmail}
-              className={`${ACTION_CLASS} glass-pill text-pure-white ${NUMERIC} break-all normal-case tracking-normal`}
+              className={`${ACTION_CLASS} glass-pill glass-interactive text-pure-white ${NUMERIC} break-all normal-case tracking-normal`}
             >
               {copied ? '✓ Copied' : SUPPORT_EMAIL}
             </button>

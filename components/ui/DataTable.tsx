@@ -1,5 +1,5 @@
 import React from 'react';
-import { NUMERIC, YOU_OUTLINE } from './tokens.ts';
+import { NUMERIC, YOU_OUTLINE, ROW_HOVER } from './tokens.ts';
 import { EmptyState } from './EmptyState.tsx';
 
 export interface Column<Row> {
@@ -70,12 +70,12 @@ export function DataTable<Row>({
             <tr
               key={rowKey(row, i)}
               onClick={onRowClick ? () => onRowClick(row, i) : undefined}
-              // A row is no glass element, so it is never lifted: hover leaves it unfilled, and the reader's own row
-              // takes the red outline a standings list gives yours.
+              // A row is no glass element, so it is never lifted: hover draws a hairline outline, and the reader's own
+              // row takes the red outline a standings list gives yours.
               style={isHighlighted?.(row, i) ? { outline: `1px solid ${YOU_OUTLINE}`, outlineOffset: -1 } : undefined}
               className={[
                 'border-b border-pure-white/10',
-                onRowClick ? 'cursor-pointer' : '',
+                onRowClick ? `cursor-pointer ${ROW_HOVER}` : '',
               ].filter(Boolean).join(' ')}
             >
               {columns.map(col => (

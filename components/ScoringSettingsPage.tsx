@@ -6,6 +6,7 @@ import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { DEFAULT_POINTS_SYSTEM } from '../constants.ts';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { Tile, EmptyState, Chip, PageShell, CATEGORY_THEME } from './ui/index.ts';
+import { ROW_HOVER, PILL_FOCUS_WITHIN } from './ui/tokens.ts';
 import { AdminToolShell, ConfirmModal, useUnsavedChanges, UnsavedChangesBanner } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { useSeason } from '../contexts/SeasonContext.tsx';
@@ -314,7 +315,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                                         <div className="glass-pill p-3 rounded-xl">
                                             <FastestLapIcon className="w-7 h-7 text-category-fl-ink" />
                                         </div>
-                                        <div className="flex-1 flex items-center justify-between glass-pill p-3 rounded-xl group">
+                                        <div className={`flex-1 flex items-center justify-between glass-pill p-3 rounded-xl ${PILL_FOCUS_WITHIN}`}>
                                             <ScoringInput 
                                                 value={editForm.config.fastestLap}
                                                 onChange={handleScalarChange}
@@ -460,7 +461,7 @@ const ProfileDropdown: React.FC<{
                             <button
                                 key={p.id}
                                 onClick={() => { onSelect(p.id); setIsOpen(false); }}
-                                className={`w-full text-left px-4 py-4 flex items-center justify-between ${selectedProfileId === p.id ? 'rounded-xl glass-dense' : 'border-b border-pure-white/10 last:border-none'}`}
+                                className={`w-full text-left px-4 py-4 flex items-center justify-between ${selectedProfileId === p.id ? 'rounded-xl glass-dense' : `border-b border-pure-white/10 last:border-none ${ROW_HOVER}`}`}
                             >
                                 <span className="font-bold text-sm text-pure-white uppercase">{p.name}</span>
                                 {p.id === activeProfileId && (
@@ -490,7 +491,7 @@ const PointArraySection: React.FC<{
         </div>
         <div className="grid grid-cols-5 gap-2 relative z-10">
             {values.map((val, idx) => (
-                <div key={idx} className="flex flex-col items-center glass-pill rounded-xl p-2">
+                <div key={idx} className={`flex flex-col items-center glass-pill rounded-xl p-2 ${PILL_FOCUS_WITHIN}`}>
                     <span className="text-[8px] font-black text-highlight-silver mb-1 uppercase">P{idx + 1}</span>
                     <ScoringInput 
                         value={val}
@@ -538,7 +539,7 @@ const ScoringInput: React.FC<{
             onChange={handleChange}
             onFocus={(e) => e.target.select()}
             disabled={disabled}
-            className={`${className} appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed`}
+            className={`${className} appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus-visible:outline-none disabled:cursor-not-allowed`}
         />
     );
 };

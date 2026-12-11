@@ -43,7 +43,7 @@ export function SegmentSelect<T extends string>({
         value={value}
         onChange={e => onChange(e.target.value as T)}
         aria-label={ariaLabel}
-        className="w-full appearance-none cursor-pointer rounded-full glass-pill py-2 pl-4 pr-9 text-center text-sm font-bold uppercase tracking-wider text-pure-white focus:border-primary-red focus:outline-none"
+        className="w-full appearance-none cursor-pointer rounded-full glass-pill py-2 pl-4 pr-9 text-center text-sm font-bold uppercase tracking-wider text-pure-white"
       >
         {segments.map(seg => (
           <option key={seg.value} value={seg.value}>{seg.optionLabel ?? seg.label}</option>

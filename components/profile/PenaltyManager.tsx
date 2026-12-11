@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminIcon } from '../icons/AdminIcon.tsx';
 import { NUMERIC } from '../ui/index.ts';
-import { SECONDARY_PILL } from '../ui/tokens.ts';
+import { SECONDARY_PILL, PILL_FOCUS_WITHIN } from '../ui/tokens.ts';
 
 interface PenaltyManagerProps {
   eventId: string;
@@ -53,12 +53,12 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
           <label className="hidden text-[10px] font-bold uppercase text-highlight-silver sm:block">
             Deduction
           </label>
-          <div className="flex items-center gap-1 glass-pill rounded-xl px-2 py-1">
+          <div className={`flex items-center gap-1 glass-pill rounded-xl px-2 py-1 ${PILL_FOCUS_WITHIN}`}>
             <input
               type="number" min="0" max="100"
               value={penaltyPercent}
               onChange={e => setPenaltyPercent(e.target.value)}
-              className={`w-10 bg-transparent text-right text-sm text-pure-white ${NUMERIC}`}
+              className={`w-10 bg-transparent text-right text-sm text-pure-white focus-visible:outline-none ${NUMERIC}`}
             />
             <span className="text-xs font-bold text-highlight-silver">%</span>
           </div>

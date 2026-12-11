@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Tile, SectionHeader, Chip, EmptyState, CATEGORY_THEME, NUMERIC, type Category } from '../ui/index.ts';
-import { alertTone } from '../ui/tokens.ts';
+import { alertTone, ROW_HOVER } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from '../icons/SprintIcon.tsx';
@@ -138,9 +138,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           const rawPoints = eventPoints.totalPoints + (eventPoints.penaltyPoints || 0);
 
           return (
-            <Tile key={event.id} padding="none" className="overflow-hidden">
+            <Tile key={event.id} padding="none">
               <button
-                className="flex w-full items-center justify-between px-4 py-4 text-left"
+                className={`flex w-full items-center justify-between rounded-3xl px-4 py-4 text-left ${ROW_HOVER}`}
                 onClick={() => setExpandedEvent(prev => (prev === event.id ? null : event.id))}
               >
                 <div className="min-w-0">

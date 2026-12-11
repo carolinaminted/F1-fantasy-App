@@ -32,7 +32,7 @@ const TONE = {
   danger:  { button: 'bg-primary-red hover:bg-red-600 text-on-primary', accent: 'text-tone-danger' },
   // carbon-black is the canvas token, near-white in light; the button pins itself dark (below) to keep its dark ink.
   warning: { button: 'bg-amber-500 hover:bg-amber-400 text-carbon-black', accent: 'text-tone-warning' },
-  info:    { button: 'glass-pill glass-interactive text-pure-white disabled:pointer-events-none', accent: 'text-highlight-silver' },
+  info:    { button: 'glass-pill glass-interactive text-pure-white', accent: 'text-highlight-silver' },
 } as const;
 
 /**
