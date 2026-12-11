@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { HistoryIcon } from './icons/HistoryIcon.tsx';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 
 interface SessionWarningModalProps {
     isOpen: boolean;
@@ -56,13 +57,13 @@ const SessionWarningModal: React.FC<SessionWarningModalProps> = ({ isOpen, expir
                 <div className="space-y-3">
                     <button
                         onClick={onContinue}
-                        className="w-full bg-primary-red hover:bg-red-600 text-on-primary font-bold py-3 px-6 rounded-lg transition-all transform hover:scale-105 shadow-lg shadow-primary-red/20"
+                        className="w-full rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90"
                     >
                         Continue Session
                     </button>
                     <button
                         onClick={onLogout}
-                        className="w-full bg-transparent hover:bg-pure-white/5 text-highlight-silver font-bold py-3 px-6 rounded-lg transition-colors border border-transparent hover:border-pure-white/10"
+                        className={`${SECONDARY_PILL} w-full`}
                     >
                         Log Out Now
                     </button>

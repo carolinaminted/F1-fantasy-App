@@ -42,7 +42,7 @@ const AdminMaintenanceBanner: React.FC<AdminMaintenanceBannerProps> = ({ adminId
                 <button
                     onClick={handleDisable}
                     disabled={isEnding}
-                    className="rounded-lg bg-pure-white px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-primary-red transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="rounded-lg bg-on-primary px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-primary-red transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                     {isEnding ? 'Ending…' : 'End maintenance'}
                 </button>

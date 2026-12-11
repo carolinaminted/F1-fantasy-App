@@ -52,16 +52,9 @@ test('the wide sweep catches the fills the rollout names, and only those', () =>
   }
 });
 
-// Shrinks batch by batch: converting a page deletes that page's entries. Keyed by the start of the
-// trimmed line rather than a line number, which drifts with every edit above it.
-const ALLOWLIST: [file: string, substring: string][] = [
-  ["components/SessionWarningModal.tsx","className=\"w-full bg-transparent hover:bg-pure-white/5 text-highlight-silver font-bold py-3 px-6 rou"],
-  ["App.tsx",": 'text-highlight-silver hover:bg-pure-white/5 hover:text-pure-white'"],
-  ["App.tsx",": 'hover:bg-pure-white/5 border-transparent'"],
-  ["App.tsx","className=\"w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 r"],
-  ["App.tsx","<div className=\"h-px bg-pure-white/10 my-1 mx-2\"></div>"],
-  ["App.tsx","<button type=\"button\" onClick={handleLogout} className=\"w-full border border-pure-white/10 hover:bg-"],
-];
+// Empty since promotion: a fill that must stay is a documented exception in glassSweep.ts. A new entry here is a
+// regression. Keyed by the start of the trimmed line rather than a line number, which drifts with every edit above it.
+const ALLOWLIST: [file: string, substring: string][] = [];
 
 const hits = wideHits(ROOT);
 

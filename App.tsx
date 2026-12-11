@@ -43,6 +43,7 @@ import {
 import { copyright } from './brand.ts';
 import { BrandMark } from './components/ui/BrandMark.tsx';
 import { ThemeToggle } from './components/ui/ThemeToggle.tsx';
+import { SECONDARY_PILL } from './components/ui/tokens.ts';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
 import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
 import { TabBar, type TabItem } from './components/ui/TabBar.tsx';
@@ -98,7 +99,7 @@ const SideNavItem: React.FC<SideNavItemProps> = ({ icon: Icon, label, page, acti
       className={`flex items-center gap-4 px-3 py-3 rounded-full transition-colors duration-200 w-full text-left ${
         isActive
           ? 'glass-lens text-pure-white font-semibold'
-          : 'text-highlight-silver hover:bg-pure-white/5 hover:text-pure-white'
+          : 'text-highlight-silver hover:text-pure-white'
       }`}
     >
       <Icon className={`w-8 h-8 shrink-0 ${isActive ? 'text-primary-red' : ''}`} />
@@ -148,22 +149,22 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
             <div className="relative mb-4" ref={dropdownRef}>
                 <button 
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className={`flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
-                        isDropdownOpen 
+                    className={`group flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
+                        isDropdownOpen
                         ? 'glass-pill'
-                        : 'hover:bg-pure-white/5 border-transparent'
+                        : 'border-transparent'
                     }`}
                 >
                    <F1CarIcon className="w-10 h-10 text-primary-red shrink-0" />
                    <div className="flex flex-col overflow-hidden text-left flex-1">
-                       <span className="font-bold text-lg truncate leading-tight text-pure-white group-hover:text-primary-red transition-colors">{getUserRealName(user)}</span>
+                       <span className="font-bold text-lg truncate leading-tight text-pure-white">{getUserRealName(user)}</span>
                        {user && (
                            <span className="text-[13px] text-highlight-silver font-mono mt-0.5">
                                #{user.rank || '-'} • {livePoints} pts
                            </span>
                        )}
                    </div>
-                   <ChevronDownIcon className={`w-4 h-4 text-highlight-silver transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                   <ChevronDownIcon className={`w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Dropdown Menu */}
@@ -172,24 +173,24 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                         <div className="p-1">
                             <button 
                                 onClick={() => { navigateToPage('profile'); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 rounded-lg flex items-center gap-3 transition-colors"
+                                className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
-                                <ProfileIcon className="w-4 h-4 text-highlight-silver" />
+                                <ProfileIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 Profile
                             </button>
                             <button 
                                 onClick={() => { navigateToPage('league-hub'); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 rounded-lg flex items-center gap-3 transition-colors"
+                                className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
-                                <LeagueIcon className="w-4 h-4 text-highlight-silver" />
+                                <LeagueIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 League Hub
                             </button>
                             
-                            <div className="h-px bg-pure-white/10 my-1 mx-2"></div>
+                            <div className="border-t border-pure-white/10 my-1 mx-2"></div>
                             
                             <button 
                                 onClick={() => { handleLogout(); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-bold text-primary-red hover:bg-primary-red/10 rounded-lg flex items-center gap-3 transition-colors"
+                                className="w-full text-left px-4 py-3 text-sm font-bold text-tone-danger hover:opacity-80 rounded-lg flex items-center gap-3 transition-opacity"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                                 Log Out
@@ -933,8 +934,8 @@ const App: React.FC = () => {
             <h2 id="profile-stalled-title" className="text-lg font-black uppercase italic text-pure-white">Still connecting…</h2>
             <p className="mt-2 text-sm text-highlight-silver">Your profile is taking longer than usual to load. You can keep waiting, retry, or sign out.</p>
             <div className="mt-6 flex flex-col gap-3">
-              <button type="button" onClick={() => window.location.reload()} className="w-full bg-primary-red hover:opacity-90 text-pure-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20">Retry</button>
-              <button type="button" onClick={handleLogout} className="w-full border border-pure-white/10 hover:bg-pure-white/5 text-ghost-white font-bold py-3 px-4 rounded-lg">Sign out</button>
+              <button type="button" onClick={() => window.location.reload()} className="w-full rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90">Retry</button>
+              <button type="button" onClick={handleLogout} className={`${SECONDARY_PILL} w-full`}>Sign out</button>
             </div>
           </div>
         </div>
@@ -1015,7 +1016,7 @@ const App: React.FC = () => {
                    <AdminIcon className="w-6 h-6" />
                  </button>
                )}
-               <button onClick={handleLogout} className="text-sm font-medium text-highlight-silver hover:text-primary-red transition-colors">
+               <button onClick={handleLogout} className="text-sm font-medium text-highlight-silver hover:text-tone-danger transition-colors">
                  Log Out
                </button>
              </div>

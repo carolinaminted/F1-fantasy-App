@@ -30,7 +30,7 @@ export const LoginTransition: React.FC<{ variant: TransitionVariant }> = ({ vari
       <div className="relative flex w-full max-w-md flex-col items-center rounded-3xl glass px-6 py-10 text-center md:px-10 md:py-12">
         <div
           className="mb-8 rounded-full glass-pill p-8 md:p-10"
-          style={{ boxShadow: `inset 0 1px 0 var(--g-spec), 0 0 90px color-mix(in srgb, ${color} 35%, transparent)` }}
+          style={{ boxShadow: `var(--g-rim-inset), 0 0 90px color-mix(in srgb, ${color} 35%, transparent)` }}
         >
           <Icon aria-hidden="true" className="h-24 w-24 animate-pulse md:h-28 md:w-28" style={{ color }} />
         </div>
