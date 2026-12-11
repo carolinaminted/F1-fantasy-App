@@ -51,9 +51,8 @@
    drawn where a tile was. */
 :root[data-glass="open"] .g-surface .g-wash { display: none; }
 /* The app shell is all position: fixed, so body and #root are 0px tall and the lens engine's page
-   picture (drawn from document.body, and it skips an empty box such as #root) comes out blank: black tiles.
-   The vh line is for Safari 15.0-15.3, which has no dvh. */
-body, #root { min-height: 100vh; min-height: 100dvh; }
+   picture (drawn from document.body, and it skips an empty box such as #root) comes out blank: black tiles. */
+body, #root { min-height: 100dvh; }
 
 /* Dark Clear has no top sheen: modelled at a tile's top edge, 0.03 put muted ink at 4.41:1 over the
    red orb (glassContrast.test.ts). The pinned-dark copy below repeats it. */

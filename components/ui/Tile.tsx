@@ -21,10 +21,14 @@ interface TileProps {
 
 const PADDING = { none: '', sm: 'p-3', md: 'p-4 md:p-5', lg: 'p-6 md:p-8' } as const;
 
+// Safari 15.0-15.3 lacks dvh, so body and #root stay 0px tall and the engine's page picture would come out
+// black: those versions get the Crystal look (rollout spec, section 3).
+const DVH = typeof CSS !== 'undefined' && CSS.supports('min-height', '100dvh');
+
 // Its own component so that only lens tiles subscribe to the theme. In Open there is no tile to bend through.
 const TileLens: React.FC = () => {
   const { glass } = useTheme();
-  if (glass === 'open') return null;
+  if (!DVH || glass === 'open') return null;
   return <GlassLayerSlot tint={LENS_TINT} optics={LENS_OPTICS} blur={5} swell={false} pull={false} live
     slack={{ y: 256 }} disabled={glass === 'frosted'} />;
 };
