@@ -8,7 +8,7 @@ import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { EventSelector } from './ui/EventSelector.tsx';
-import { alphaOf, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
+import { alphaOf, CATEGORY_THEME, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
 import { Tile } from './ui/Tile.tsx';
 import { Page } from '../App.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
@@ -575,17 +575,12 @@ const EventDetailsModal: React.FC<{
 
     const eventIsScored = hasEventResults(results);
 
-    const accentColor = isCancelled 
-        ? 'var(--color-status-live)' 
-        : isCompleted 
-            ? 'var(--color-status-done)' 
-            : isNext 
-                ? 'var(--color-primary-red)' 
-                : (event.hasSprint ? 'var(--color-category-sprint)' : 'var(--color-highlight-silver)');
+    const accentColor = EVENT_HUE[eventState({ isCancelled, isCompleted, isNext, hasSprint: event.hasSprint })];
 
-    // Inline, like Tile's tone borders: a border class only ties with the material's own border.
+    // Inline, like Tile's tone borders: a border class only ties with the material's own border. An inline shadow
+    // replaces the material's, so it restates the rim first: in v2 the rim is drawn as a shadow.
     const glow = (rgb: string, a: number, blur = 30) =>
-        `inset 0 1px 0 var(--g-spec), 0 30px 60px -20px rgba(0, 0, 0, 0.6), 0 0 ${blur}px rgba(${rgb}, ${a})`;
+        `var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec), 0 30px 60px -20px rgba(0, 0, 0, 0.6), 0 0 ${blur}px rgba(${rgb}, ${a})`;
     const edgeStyle: React.CSSProperties | undefined = isCancelled
         ? { borderColor: 'rgba(239, 68, 68, 0.6)', boxShadow: glow('239, 68, 68', 0.25) }
         : isCompleted
@@ -606,10 +601,11 @@ const EventDetailsModal: React.FC<{
                     ? 'from-yellow-600/15'
                     : 'from-pure-white/10';
 
+    // Inline, the panel is the Results page's own tile, which Open hides; over the Weekend view it is a modal.
     const body = (
         <div
-            className={`w-full max-w-4xl relative overflow-hidden glass-raised rounded-3xl flex flex-col ${
-                inline ? 'mx-auto' : 'animate-scale-in max-h-[90vh]'
+            className={`w-full max-w-4xl relative overflow-hidden rounded-3xl flex flex-col ${
+                inline ? 'glass g-surface mx-auto' : 'glass-raised animate-scale-in max-h-[90vh]'
             } ${isCancelled ? 'opacity-95' : ''}`}
             style={edgeStyle}
             onClick={inline ? undefined : e => e.stopPropagation()}
@@ -637,7 +633,7 @@ const EventDetailsModal: React.FC<{
                         </button>
                     </div>
                     
-                    <div className={`absolute inset-0 bg-gradient-to-br ${gradientClass} via-transparent to-transparent pointer-events-none h-48`}></div>
+                    <div className={`g-wash absolute inset-0 bg-gradient-to-br ${gradientClass} via-transparent to-transparent pointer-events-none h-48`}></div>
                     
                     {/* Event Title Header */}
                     <div className="relative z-10 mb-4">
@@ -693,7 +689,7 @@ const EventDetailsModal: React.FC<{
                             onClick={() => setActiveModalView('timetable')}
                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-all ${
                                 activeModalView === 'timetable'
-                                    ? 'bg-pure-white/10 text-pure-white shadow-md border border-pure-white/20'
+                                    ? 'glass-lens text-pure-white'
                                     : 'text-highlight-silver hover:text-pure-white opacity-70 hover:opacity-100'
                             }`}
                         >
@@ -720,7 +716,7 @@ const EventDetailsModal: React.FC<{
                     <div className="relative z-10 mt-4">
                         {activeModalView === 'timetable' ? (
                             <div className="flex flex-col md:flex-row gap-6">
-                                <div className="flex-1 glass p-6 rounded-3xl flex flex-col items-center justify-center text-center" style={{ borderColor: alphaOf(accentColor, 0.25) }}>
+                                <div className="flex-1 glass g-surface p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ borderColor: alphaOf(accentColor, 0.25) }}>
                                     <p className="text-xs uppercase tracking-widest font-black mb-3" style={{ color: accentColor }}>
                                         Grand Prix Start
                                     </p>
@@ -735,7 +731,7 @@ const EventDetailsModal: React.FC<{
                                     </p>
                                 </div>
                                 
-                                <div className="flex-1 glass rounded-3xl p-5 md:p-6">
+                                <div className="flex-1 glass g-surface rounded-2xl p-5 md:p-6">
                                     <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-3 flex items-center gap-2">
                                         <CalendarIcon className="w-4 h-4 text-highlight-silver" /> Session Timetable
                                     </h3>
@@ -796,7 +792,7 @@ const EventResultsView: React.FC<{
 
     if (isCancelled) {
         return (
-            <div className="flex flex-col items-center justify-center py-12 text-center p-6 bg-black/30 rounded-xl border border-red-500/20">
+            <div className="flex flex-col items-center justify-center py-12 text-center p-6 glass g-surface rounded-2xl" style={eventEdge('cancelled').style}>
                 <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4">
                     <span className="text-red-500 text-3xl font-black italic">!</span>
                 </div>
@@ -810,7 +806,7 @@ const EventResultsView: React.FC<{
 
     if (!results || (!results.grandPrixFinish?.some(r => !!r) && !results.fastestLap)) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 text-center p-6 glass rounded-3xl">
+            <div className="flex flex-col items-center justify-center py-16 text-center p-6 glass g-surface rounded-2xl">
                 <CheckeredFlagIcon className="w-12 h-12 text-highlight-silver/30 mb-3" />
                 <p className="text-base font-bold text-highlight-silver mb-1">Results Pending</p>
                 <p className="text-xs text-highlight-silver/50">Official session data for this Grand Prix has not been published yet.</p>
@@ -829,9 +825,9 @@ const EventResultsView: React.FC<{
     ] as const;
 
     return (
-        <div className="flex flex-col w-full glass-dense rounded-3xl overflow-hidden">
+        <div className="flex flex-col w-full glass-dense g-surface rounded-2xl overflow-hidden">
             {/* Classification Tabs */}
-            <div className="flex bg-pure-white/5 border-b border-pure-white/10 px-2 gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex border-b border-pure-white/10 px-2 gap-1 overflow-x-auto no-scrollbar">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -852,7 +848,7 @@ const EventResultsView: React.FC<{
             </div>
 
             {/* Results Content */}
-            <div className="bg-black/20 overflow-y-auto max-h-[50vh] custom-scrollbar relative">
+            <div className="overflow-y-auto max-h-[50vh] custom-scrollbar relative">
                 {activeTab === 'race' && <ResultTable results={results.grandPrixFinish} allDrivers={allDrivers} allConstructors={allConstructors} />}
                 {activeTab === 'quali' && <ResultTable results={results.gpQualifying} allDrivers={allDrivers} allConstructors={allConstructors} />}
                 {activeTab === 'sprint' && event.hasSprint && <ResultTable results={results.sprintFinish} allDrivers={allDrivers} allConstructors={allConstructors} />}
@@ -891,7 +887,7 @@ const Podium: React.FC<{ data: { label: string; subLabel?: string; color?: strin
                  {data[0] && (
                     <div className="flex flex-col items-center w-1/3 max-w-[140px] z-10 -mx-1 animate-fade-in-up">
                         <div className="mb-2 text-center">
-                            <div className="text-yellow-400 mb-0.5 drop-shadow-md">
+                            <div className="text-medal-gold mb-0.5 drop-shadow-md">
                                 <svg className="w-5 h-5 md:w-7 md:h-7 mx-auto" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1.323l3.954 1.582 1.599-.8a1 1 0 01.894 1.79l-1.233.616 1.738 5.42a1 1 0 01-.285 1.05A3.989 3.989 0 0115 15a3.989 3.989 0 01-2.667-1.019 1 1 0 01-.285-1.05l1.715-5.349L11 6.477V16h2a1 1 0 110 2H7a1 1 0 110-2h2V6.477L6.237 7.582l1.715 5.349a1 1 0 01-.285 1.05A3.989 3.989 0 015 15a3.989 3.989 0 01-2.667-1.019 1 1 0 01-.285-1.05l1.738-5.42-1.233-.617a1 1 0 01.894-1.788l1.599.799L9 4.323V3a1 1 0 011-1z" clipRule="evenodd" />
                                 </svg>
@@ -989,7 +985,7 @@ const ResultTable: React.FC<{
                                 const pos = index + 4;
                                 
                                 return (
-                                    <tr key={index} className="hover:bg-pure-white/5 transition-colors group">
+                                    <tr key={index} className="group">
                                         <td className="py-2.5 px-3 text-center">
                                             <span className="inline-flex items-center justify-center w-6 h-6 rounded font-bold text-xs text-highlight-silver group-hover:text-pure-white">
                                                 {pos}
@@ -1033,9 +1029,11 @@ const FastestLapDisplay: React.FC<{
 
     return (
         <div className="p-4">
-            <div className="flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-red-950/20 to-transparent rounded-xl border border-primary-red/10">
-                <div className="w-16 h-16 bg-primary-red/20 rounded-full flex items-center justify-center mb-3 ring-1 ring-primary-red/50 shadow-[0_0_25px_rgba(218,41,28,0.2)]">
-                     <FastestLapIcon className="w-8 h-8 text-red-400" />
+            {/* Fastest Lap is the purple category everywhere (DESIGN.md, Scoring Categories). */}
+            <div className="flex flex-col items-center justify-center p-6 text-center glass g-surface rounded-xl border-l-4"
+                style={{ borderLeftColor: CATEGORY_THEME.fl.css }}>
+                <div className="w-16 h-16 bg-category-fl/20 rounded-full flex items-center justify-center mb-3 ring-1 ring-category-fl/50">
+                     <FastestLapIcon className={`w-8 h-8 ${CATEGORY_THEME.fl.text}`} />
                 </div>
                 
                 <h3 className="text-xs font-bold text-highlight-silver uppercase tracking-widest mb-1">Fastest Lap Award</h3>
