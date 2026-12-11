@@ -52,7 +52,7 @@ export const UnsavedChangesBanner: React.FC<UnsavedChangesBannerProps> = ({
           <button
             onClick={onDiscard}
             disabled={saving}
-            className="rounded-lg glass-pill glass-interactive px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-pure-white disabled:opacity-40"
+            className="rounded-lg glass-pill glass-interactive px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-pure-white disabled:pointer-events-none disabled:opacity-40"
           >
             Discard
           </button>

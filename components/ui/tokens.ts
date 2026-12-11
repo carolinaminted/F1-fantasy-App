@@ -213,6 +213,8 @@ export const pickOption = (color: string | undefined, current: boolean): { lit: 
  * shorthands. Nested in a tile, a modal or a sheet an alert is `glass` at ALERT_TINT_ALPHA, the alpha pickOption tints a
  * team with; on the page it is `glass-raised` at BANNER_TINT_ALPHA, as a Banner is. glassContrast.test.ts holds body,
  * muted and the tone's ink over both (the nested tint is the largest step that holds: 0.16 fails light Clear).
+ * The default is nested; an alert placed directly on the page must pass `onPage`: `glass` at 0.12 straight on the v2
+ * field measures 4.33:1 in light Clear (danger ink), under the floor.
  */
 export const ALERT_TINT_ALPHA = 0.12;
 export const alertTone = (tone: Exclude<Tone, 'neutral'>, onPage = false): CSSProperties => ({
@@ -222,4 +224,4 @@ export const alertTone = (tone: Exclude<Tone, 'neutral'>, onPage = false): CSSPr
 
 /** A secondary action beside a solid one: a glass pill in the muted ink, which brightens on hover. */
 export const SECONDARY_PILL =
-  'rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill glass-interactive text-highlight-silver hover:text-pure-white';
+  'rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider glass-pill glass-interactive text-highlight-silver hover:text-pure-white disabled:pointer-events-none';

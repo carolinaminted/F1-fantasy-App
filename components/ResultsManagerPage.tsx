@@ -279,7 +279,7 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
 
             <div className="flex flex-col px-4 md:px-0">
                 {/* Control Bar with Event Selector */}
-                <div className="relative z-30 glass g-surface rounded-3xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0">
+                <div className="relative z-30 p-3 md:p-4 mb-4 md:mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-end shrink-0">
                     
                     <div className="w-full md:w-auto grow flex justify-end">
                         <EventSelector 
