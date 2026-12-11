@@ -75,7 +75,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ user, onEditProfile })
         <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden glass-raised rounded-3xl py-1.5 animate-fade-in-down">
           <button
             onClick={() => { onEditProfile(); setIsOpen(false); }}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-ghost-white transition-colors hover:text-pure-white"
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-highlight-silver transition-colors hover:text-pure-white"
           >
             <ProfileIcon className="w-4 h-4 text-primary-red" />
             <span>Edit Details</span>

@@ -357,7 +357,7 @@ Home carries `data-glass-v2`, and `glass.css` scopes a second set of values to i
 
 - the rim is drawn on the edge (`--g-border`, `--g-rim-inset`), not on the layer under the fill,
   so Clear is see-through: a 14% tint in dark, 18% in light;
-- the light theme's orbs are stronger while Home is mounted
+- the light theme's orbs are stronger while any converted page is mounted, the sign-in screen included
   (`:root[data-theme="light"]:has([data-glass-v2])`), and every coloured ink has a darker shade of
   its own hue so it reads on the thinner glass;
 - red read text uses `text-tone-danger`, which follows `primary-red` everywhere else;
