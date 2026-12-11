@@ -187,3 +187,21 @@ export const withAlpha = (hex: string, alpha: number): string => {
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
+
+/**
+ * An option card in the pick sheet. A team colour is a tint beneath the material and its edge; the option already in
+ * the slot is lifted, as a selected row is: its own glass-dense with an outline over the restated material layers,
+ * because a ring class loses to the material's box-shadow. An unavailable option passes no colour.
+ */
+export const pickOption = (color: string | undefined, current: boolean): { lit: boolean; style?: CSSProperties } => {
+  if (!color && !current) return { lit: false };
+  const style: CSSProperties = {};
+  if (color) {
+    style.borderColor = withAlpha(color, 0.6);
+    style.backgroundColor = withAlpha(color, 0.12);
+  }
+  if (current) {
+    style.boxShadow = `var(--g-rim-inset, 0 0 #0000), inset 0 1px 0 var(--g-spec), var(--g-lift), 0 0 0 2px ${alphaOf('var(--color-pure-white)', 0.4)}`;
+  }
+  return { lit: current, style };
+};
