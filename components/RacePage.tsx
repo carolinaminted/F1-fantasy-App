@@ -103,16 +103,16 @@ const RacePage: React.FC<RacePageProps> = ({
   ]);
 
   return (
-    <div className="flex flex-col h-full w-full">
+    // The whole page is glass v2, the view switch included. The event modal and the pick sheets render inside
+    // the body, so they follow the scope.
+    <PageShell glassV2 bare className="flex flex-col h-full w-full">
       <div className="flex-none flex justify-center px-4 pt-2 md:pt-4">
         <SegmentedControl segments={VIEWS} value={view} onChange={v => setView(v)} />
       </div>
-      {/* Weekend and Results are glass v2; Picks converts with batch 3 ([GLASS-21]). The event modal renders
-          inside the body, so it follows the scope. */}
-      <PageShell glassV2={view !== 'picks'} bare className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col">
         {body}
-      </PageShell>
-    </div>
+      </div>
+    </PageShell>
   );
 };
 

@@ -683,28 +683,28 @@ const EventDetailsModal: React.FC<{
                         </div>
                     </div>
 
-                    {/* Segmented Modal View Switcher: Session Timetable vs. Race Results */}
-                    <div className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
+                    {/* Session Timetable vs. Race Results, selected as the view switch above the page selects. */}
+                    <div role="tablist" className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
                         <button
+                            role="tab"
+                            aria-selected={activeModalView === 'timetable'}
                             onClick={() => setActiveModalView('timetable')}
-                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-all ${
-                                activeModalView === 'timetable'
-                                    ? 'glass-lens text-pure-white'
-                                    : 'text-highlight-silver hover:text-pure-white opacity-70 hover:opacity-100'
+                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-colors ${
+                                activeModalView === 'timetable' ? 'glass-lens text-pure-white' : 'text-highlight-silver hover:text-pure-white'
                             }`}
                         >
-                            <CalendarIcon className="w-4 h-4 text-highlight-silver" />
+                            <CalendarIcon className="w-4 h-4" />
                             <span>Session Timetable</span>
                         </button>
                         <button
+                            role="tab"
+                            aria-selected={activeModalView === 'results'}
                             onClick={() => setActiveModalView('results')}
-                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-all relative ${
-                                activeModalView === 'results'
-                                    ? 'bg-primary-red text-on-primary shadow-md border border-red-500/50 shadow-[0_0_15px_rgba(218,41,28,0.4)]'
-                                    : 'text-highlight-silver hover:text-pure-white opacity-70 hover:opacity-100'
+                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-colors ${
+                                activeModalView === 'results' ? 'glass-lens text-pure-white' : 'text-highlight-silver hover:text-pure-white'
                             }`}
                         >
-                            <CheckeredFlagIcon className={`w-4 h-4 ${activeModalView === 'results' ? 'text-pure-white' : 'text-tone-success'}`} />
+                            <CheckeredFlagIcon className="w-4 h-4" />
                             <span>Race Results</span>
                             {eventIsScored && (
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
