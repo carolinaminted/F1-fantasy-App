@@ -39,7 +39,9 @@ readonly PRODSTAGING_PROJECT="lights-out-league-prod"
 readonly PRODSTAGING_SERVICE="lights-out-league-web"
 readonly PRODSTAGING_ACCOUNT="jhh@carolinaminted.net"
 readonly PRODSTAGING_REGISTRY="us-west1-docker.pkg.dev/lights-out-league-prod/lol-web/lights-out-league-web"
-readonly PRODSTAGING_TAG_PREFIX="prod-"
+# Must match the image tag deploy-production.sh writes (production-<sha>). Tests:
+# scripts/test-release-gates.sh.
+readonly PRODSTAGING_TAG_PREFIX="production-"
 
 readonly REGION="us-west1"
 
