@@ -4,11 +4,8 @@
  * public_users.rank so the archive is self-consistent even if a recalc is pending; the ranking
  * rule must stay identical to recalculateEntireLeague in functions/index.js ([M-5]).
  */
-const EXCLUDED_DISPLAY_NAMES = new Set(['Admin Principal']);
-
 const computeFinalStandings = (publicUsers) => {
   const rows = publicUsers
-    .filter(({ data }) => !EXCLUDED_DISPLAY_NAMES.has(data.displayName))
     .map(({ uid, data }) => ({
       uid,
       displayName: data.displayName || '',
