@@ -16,7 +16,7 @@ const nodemailer = require("nodemailer");
 const { resolveRuntimeTarget } = require("./runtime-target");
 const { resolveRuntimeServiceAccount, resolveDeployProjectId } = require("./runtime-service-account");
 const { resolveEmailSecretNames } = require("./email-secrets");
-const { parseScoredEventIds } = require("./season-config");
+const { parseScoredEventIds, isSeasonInSetup } = require("./season-config");
 const { concludeSeason } = require("./season-ops/conclude");
 const { archiveSeason } = require("./season-ops/archive");
 const { resetSeason } = require("./season-ops/reset");
@@ -93,11 +93,15 @@ const recalculateEntireLeague = async () => {
         db.collection('season_config').doc('current').get()
     ]);
 
+    if (isSeasonInSetup(seasonSnap)) {
+        logger.info("Recalculation skipped: season is in setup.");
+        return { usersProcessed: 0, skipped: 'setup' };
+    }
     const scoredEventIds = parseScoredEventIds(seasonSnap);
 
     if (!resultsSnap.exists) {
         logger.warn("Recalculation aborted: No race results found.");
-        return 0;
+        return { usersProcessed: 0 };
     }
 
     const raceResults = resultsSnap.data();
@@ -164,7 +168,7 @@ const recalculateEntireLeague = async () => {
 
     await batch.commit();
     logger.info(`recalculateEntireLeague complete. Processed ${leaderboardScores.length} users.`);
-    return leaderboardScores.length;
+    return { usersProcessed: leaderboardScores.length };
 };
 
 // --- AUTH & RATE LIMIT UTILS ---
@@ -227,19 +231,20 @@ exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
 
     await checkRateLimit(request, 'manual_sync', 5, 300);
 
-    let count;
+    let outcome;
     try {
-        count = await recalculateEntireLeague();
+        outcome = await recalculateEntireLeague();
     } catch (err) {
         logger.error("manualLeaderboardSync internal failure:", err);
         throw new HttpsError('internal', 'Recalculation failed on server.');
     }
+    const { usersProcessed, skipped } = outcome;
     await auditAdminAction(actor, {
         action: 'manual_leaderboard_sync',
-        changes: `Recalculated the leaderboard for ${count} members`,
-        usersProcessed: count,
+        changes: skipped ? 'Recalculation skipped: the season is in setup' : `Recalculated the leaderboard for ${usersProcessed} members`,
+        usersProcessed,
     });
-    return { success: true, usersProcessed: count };
+    return skipped ? { success: true, usersProcessed, skipped } : { success: true, usersProcessed };
 });
 
 /**

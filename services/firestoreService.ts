@@ -23,13 +23,16 @@ const sanitizeUser = (id: string, data: DocumentData): User => {
 };
 
 // Cloud Function Wrappers
-export const triggerManualLeaderboardSync = async () => {
+/** `skipped: 'setup'` means the season is between Start new season and Open season: nothing to score. */
+type ManualSyncResult = { success: boolean, usersProcessed: number, skipped?: 'setup' };
+
+export const triggerManualLeaderboardSync = async (): Promise<ManualSyncResult> => {
     const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
     if (apiBaseUrl) return triggerApiLeaderboardSync(apiBaseUrl);
 
-    const syncFn = getCallable<unknown, { success: boolean, usersProcessed: number }>('manualLeaderboardSync');
+    const syncFn = getCallable<unknown, ManualSyncResult>('manualLeaderboardSync');
     const result = await syncFn();
-    return result.data as { success: boolean, usersProcessed: number };
+    return result.data as ManualSyncResult;
 };
 
 export interface SeasonArchiveSummary {

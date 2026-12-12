@@ -19,4 +19,10 @@ const parseScoredEventIds = (snapshot) => {
   return new Set(ids);
 };
 
-module.exports = { parseScoredEventIds };
+/**
+ * Start new season leaves scoredEventIds empty until Open season. In that window there are no picks
+ * and no results, so a recalculation has nothing to score and skips instead of refusing.
+ */
+const isSeasonInSetup = (snapshot) => snapshot.exists && snapshot.data().status === 'setup';
+
+module.exports = { parseScoredEventIds, isSeasonInSetup };

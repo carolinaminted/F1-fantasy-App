@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseScoredEventIds } = require('../season-config');
+const { parseScoredEventIds, isSeasonInSetup } = require('../season-config');
 
 const snap = (data) => ({ exists: data !== undefined, data: () => data });
 
@@ -23,4 +23,13 @@ test('refuses a missing or empty list', () => {
 test('refuses a list with a non-string or blank entry', () => {
   assert.throws(() => parseScoredEventIds(snap({ scoredEventIds: ['aus_26', 3] })), /season_config\/current/);
   assert.throws(() => parseScoredEventIds(snap({ scoredEventIds: ['aus_26', ''] })), /season_config\/current/);
+});
+
+test('a season is in setup only when the document exists with status setup', () => {
+  assert.equal(isSeasonInSetup(snap({ status: 'setup', scoredEventIds: [] })), true);
+  for (const status of ['active', 'concluded', 'archived']) {
+    assert.equal(isSeasonInSetup(snap({ status, scoredEventIds: [] })), false, status);
+  }
+  assert.equal(isSeasonInSetup(snap({})), false);
+  assert.equal(isSeasonInSetup(snap(undefined)), false);
 });
