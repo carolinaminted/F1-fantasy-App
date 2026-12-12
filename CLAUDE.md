@@ -282,13 +282,14 @@ does that redeploy.
 
 ## Agents
 
-One review agent ships in the `lol-agents` plugin (`../lol-plugins`), so it loads on every branch
-and worktree. It does not edit files, deploy or sign a gate. Its report is evidence for the person
-who signs `local-verified`; a PASS is never a gate.
+One review agent and one release skill ship in the `lol-agents` plugin (`../lol-plugins`), so they
+load on every branch and worktree. Neither signs a gate. The verifier does not edit files or deploy;
+its report is evidence for the person who signs `local-verified`, and a PASS is never a gate.
 
-| Agent | Dispatch when | It returns |
+| Agent or skill | Use when | It returns |
 |---|---|---|
 | `lol-agents:change-verifier` | Before any feature branch merges into `staging` | The checks the changed files require, each with its output, and `PASS`, `FAIL` or `INCOMPLETE` |
+| `lol-agents:release-staging` (skill, `/release-staging <branch>`) | Releasing a merge-ready feature branch to staging, or resuming one that stopped part-way | A checked staging deploy and a handover of `ready`, `blocked` or `failed`, after stopping at every gate, push and deploy for the user |
 
 - Relay every failing check with its output and every `not_checked` item to the user in full.
 - `INCOMPLETE` means part of the change has no local check. Name those parts when asking the user to
@@ -297,6 +298,8 @@ who signs `local-verified`; a PASS is never a gate.
   top-level directory or test suite needs a rule there, or the verifier reports it as unmapped.
 - A defect that reaches staging or production after a PASS becomes a new case in
   `plugins/lol-agents/evals/` before its fix merges.
+- The conductor is staging only and never retries a deploy or runs a rollback the user did not
+  pick. On `failed` it shows the rollback options; deploying the same tip again is the user's call.
 - There is no design-review agent. One was tried and dropped by the 2026-11-26 baseline, because a
   plain session reviewed UI changes against `DESIGN.md` as well; it was removed in plugin 0.2.0.
 
