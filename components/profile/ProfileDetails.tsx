@@ -11,11 +11,12 @@ import { usePasswordReset } from './usePasswordReset.ts';
 export const ProfileDetails: React.FC<{ user: User }> = ({ user }) => {
   const [editing, setEditing] = useState(false);
   const { reset, isResetting, cooldown } = usePasswordReset(user.email);
+  // Two per row from sm up, filled across: display name beside email, then first name beside last name.
   const rows: [string, string | undefined][] = [
     ['Display name', user.displayName],
+    ['Email', user.email],
     ['First name', user.firstName],
     ['Last name', user.lastName],
-    ['Email', user.email],
   ];
 
   return (
