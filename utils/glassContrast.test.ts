@@ -136,6 +136,19 @@ for (const tone of ['success', 'error', 'info'] as const) {
   }
 }
 
+// The carbon card (AuthScreen) is opaque and pinned dark, so the page behind it never reaches its
+// text: the worst case is the lightest tow under both coat layers, and a field's fill over that tow.
+test('carbon card: every dark read ink and the tone inks reach 4.5:1 on the lightest tow, and in its fields', () => {
+  const body = block('@utility glass-carbon {');
+  const tows = ['--carbon-base', '--carbon-tow-lo', '--carbon-tow-hi', '--carbon-weft', '--carbon-warp-a', '--carbon-warp-b', '--carbon-warp-hi']
+    .map(name => hexRgb(prop(body, name)));
+  const lightest = tows.reduce((a, b) => (contrast(b, [0, 0, 0]) > contrast(a, [0, 0, 0]) ? b : a));
+  const face = over(parseRgba(prop(body, '--carbon-gloss')), over(parseRgba(prop(body, '--carbon-band')), lightest));
+  const field = over(parseRgba(prop(block('.glass-carbon .glass-pill {'), '--g-fill')), lightest);
+  const inks: [string, Rgb][] = [...INKS.dark, ...(['success', 'warning'] as const).map((t): [string, Rgb] => [`tone-${t}`, toneInk('dark', t)])];
+  for (const [name, ink] of inks) holds(ink, [['carbon face', face], ['carbon field', field]], name);
+});
+
 // A pinned-dark subtree (RedFlagScreen, EasterEgg) under the light theme repeats the dark blocks;
 // if a copy drifts, its glass stops matching what the dark cases above measured.
 const decls = (body: string) => body.split(';').map(d => d.trim()).filter(Boolean);

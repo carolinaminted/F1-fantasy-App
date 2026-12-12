@@ -382,6 +382,45 @@ body, #root { min-height: 100dvh; }
 .light-watermark-year { font-size: 21vmin; }
 .light-watermark-year:only-child { font-size: 33vmin; }
 
+/* ── Carbon glass (AuthScreen's card) ──
+   A 2x2 twill weave under a clear-coat, with the glass rim. The weave is opaque, so the card has no
+   backdrop-filter: nothing behind its face would show. Static on purpose: the mockup's glint and
+   pointer hot spot were turned down in the GLASS-31 spike. Literal colours, as the theme blocks
+   above: glassContrast.test.ts reads the tows and the coat. The card is pinned dark in both themes. */
+@utility glass-carbon {
+  --carbon-base: #121214;
+  --carbon-tow-lo: #0B0B0D;
+  --carbon-tow-hi: #2A2A2F;
+  --carbon-weft: #18181B;
+  --carbon-warp-a: #1C1C20;
+  --carbon-warp-b: #151518;
+  --carbon-warp-hi: #2E2E34;
+  --carbon-gloss: rgba(255, 255, 255, 0.1);
+  --carbon-band: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: var(--carbon-base);
+  background-image:
+    linear-gradient(180deg, var(--carbon-gloss) 0%, rgba(255, 255, 255, 0.02) 22%, transparent 40%),
+    linear-gradient(115deg, transparent 38%, var(--carbon-band) 46%, transparent 54%),
+    linear-gradient(27deg, var(--carbon-tow-lo) 5px, transparent 5px),
+    linear-gradient(207deg, var(--carbon-tow-lo) 5px, transparent 5px),
+    linear-gradient(27deg, var(--carbon-tow-hi) 5px, transparent 5px),
+    linear-gradient(207deg, var(--carbon-tow-hi) 5px, transparent 5px),
+    linear-gradient(90deg, var(--carbon-weft) 10px, transparent 10px),
+    linear-gradient(var(--carbon-warp-a) 25%, var(--carbon-warp-b) 25%, var(--carbon-warp-b) 50%, transparent 50%, transparent 75%, var(--carbon-warp-hi) 75%, var(--carbon-warp-hi));
+  background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+  background-position: 0 0, 0 0, 0 5px, 10px 0, 0 10px, 10px 5px, 0 0, 0 0;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 30px 60px -20px rgba(0, 0, 0, 0.7);
+}
+/* A field on the weave needs more body than Clear's 0.14 to keep its text legible. Unlayered, so it
+   beats glass-pill's own --g-fill. */
+.glass-carbon .glass-pill {
+  --g-fill: rgba(8, 8, 10, 0.42);
+}
+
 /* ── Toasts (components/Toast.tsx) ──
    Pinned dark in both themes, so each tone is a fixed fill instead of a theme block's tint:
    --g-fill feeds glass-raised (the CSS look), --glass-tint the WebGL layer once it draws.
