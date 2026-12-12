@@ -3,6 +3,7 @@ import type { Constructor, Driver } from '../../types.ts';
 import type { SelectionYield } from '../../services/scoringService.ts';
 import { DataTable, SectionHeader, SegmentedControl, teamColor, type Column, type Segment } from '../ui/index.ts';
 import { LeaderboardIcon } from '../icons/LeaderboardIcon.tsx';
+import { listedEntities } from '../../utils/entityVisibility.ts';
 
 type Kind = 'drivers' | 'teams';
 type SortKey = 'average' | 'points' | 'picks';
@@ -13,7 +14,8 @@ const SORTS: Segment<SortKey>[] = [{ value: 'average', label: 'Avg / pick' }, { 
 
 /**
  * What each driver and team has earned this member per selection: picks, slot points and the
- * average. Picked entities rank by the chosen sort; the never-picked follow, by name.
+ * average. Picked entities rank by the chosen sort; the never-picked follow, by name, retired ones
+ * left out.
  */
 export const PerformanceSection: React.FC<{
   allDrivers: Driver[];
@@ -24,17 +26,18 @@ export const PerformanceSection: React.FC<{
   const [sort, setSort] = useState<SortKey>('average');
 
   const rows = useMemo(() => {
+    const picked = (id: string) => Boolean(selectionYield[kind][id]);
     const all: Row[] = kind === 'drivers'
-      ? allDrivers.map(d => ({
+      ? listedEntities(allDrivers, picked).map(d => ({
           id: d.id, name: d.name, team: allConstructors.find(c => c.id === d.constructorId)?.name,
           color: teamColor(d.constructorId, allConstructors), y: selectionYield.drivers[d.id],
         }))
-      : allConstructors.map(c => ({ id: c.id, name: c.name, color: teamColor(c.id, allConstructors), y: selectionYield.teams[c.id] }));
-    const picked = all.filter(r => r.y)
+      : listedEntities(allConstructors, picked).map(c => ({ id: c.id, name: c.name, color: teamColor(c.id, allConstructors), y: selectionYield.teams[c.id] }));
+    const ranked = all.filter(r => r.y)
       .sort((a, b) => b.y![sort] - a.y![sort] || b.y!.points - a.y!.points || a.name.localeCompare(b.name))
       .map((r, i) => ({ ...r, rank: i + 1 }));
     const unpicked = all.filter(r => !r.y).sort((a, b) => a.name.localeCompare(b.name));
-    return [...picked, ...unpicked];
+    return [...ranked, ...unpicked];
   }, [kind, sort, allDrivers, allConstructors, selectionYield]);
 
   const columns: Column<Row>[] = [

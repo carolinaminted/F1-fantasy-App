@@ -540,7 +540,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             lists={[
               {
                 title: 'Class A Teams',
-                entities: aTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
+                entities: aTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors), isActive: t.isActive })),
                 usageData: getUsageMap('teams', EntityClass.A),
                 limit: getLimit(EntityClass.A, 'teams'),
                 otherClassUsage: getUsageMap('teams', EntityClass.B),
@@ -550,7 +550,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               },
               {
                 title: 'Class B Teams',
-                entities: bTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
+                entities: bTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors), isActive: t.isActive })),
                 usageData: getUsageMap('teams', EntityClass.B),
                 limit: getLimit(EntityClass.B, 'teams'),
                 otherClassUsage: getUsageMap('teams', EntityClass.A),
@@ -560,7 +560,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               },
               {
                 title: 'Class A Drivers',
-                entities: aDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
+                entities: aDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors), isActive: d.isActive })),
                 usageData: getUsageMap('drivers', EntityClass.A),
                 limit: getLimit(EntityClass.A, 'drivers'),
                 otherClassUsage: getUsageMap('drivers', EntityClass.B),
@@ -570,7 +570,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
               },
               {
                 title: 'Class B Drivers',
-                entities: bDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
+                entities: bDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors), isActive: d.isActive })),
                 usageData: getUsageMap('drivers', EntityClass.B),
                 limit: getLimit(EntityClass.B, 'drivers'),
                 otherClassUsage: getUsageMap('drivers', EntityClass.A),

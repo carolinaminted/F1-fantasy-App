@@ -3,11 +3,13 @@ import { Tile, SectionHeader, Meter, NUMERIC } from '../ui/index.ts';
 import { ROW_HOVER } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { GarageIcon } from '../icons/GarageIcon.tsx';
+import { listedEntities, remainingBudget } from '../../utils/entityVisibility.ts';
 
 export interface UsageEntity {
   id: string;
   name: string;
   color?: string;
+  isActive: boolean;
 }
 
 interface UsageListProps {
@@ -30,17 +32,15 @@ const UsageList: React.FC<UsageListProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const sorted = [...entities].sort((a, b) => {
+  const listed = listedEntities(entities, id => (usageData[id] || 0) + (otherClassUsage?.[id] || 0) > 0);
+  const sorted = [...listed].sort((a, b) => {
     const ua = usageData[a.id] || 0;
     const ub = usageData[b.id] || 0;
     if (ua !== ub) return ub - ua;
     return a.name.localeCompare(b.name);
   });
 
-  const spent = sorted.reduce((n, e) => n + (usageData[e.id] || 0), 0);
-  // Every entity carries the same per-season allowance, so the group's remaining budget is
-  // simply the whole pool less what has gone.
-  const remaining = Math.max(0, sorted.length * limit - spent);
+  const remaining = remainingBudget(sorted, usageData, limit);
 
   return (
     <div>
@@ -71,8 +71,11 @@ const UsageList: React.FC<UsageListProps> = ({
                 value={usageData[e.id] || 0}
                 max={limit}
                 color={e.color}
-                showRemaining
+                showRemaining={e.isActive}
               />
+              {!e.isActive && (
+                <span className="mt-1 block text-[10px] text-highlight-silver">Retired</span>
+              )}
               {(otherClassUsage?.[e.id] ?? 0) > 0 && (
                 <span className={`mt-1 block text-[10px] text-highlight-silver ${NUMERIC}`}>
                   {otherClassUsage![e.id]} spent earlier as {otherClassLabel}
