@@ -173,26 +173,6 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                 </button>
             </div>
 
-            {viewMode === 'full' && events.length > 0 && (
-                <div className="flex items-center gap-2.5 sm:gap-3 glass-pill px-3 py-1.5 rounded-full animate-fade-in origin-top flex-wrap justify-center">
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_5px_var(--color-status-done)]"></div>
-                        <span className="text-[9px] font-bold text-highlight-silver uppercase tracking-wider">Complete</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-yellow-500 shadow-[0_0_5px_var(--color-category-sprint)]"></div>
-                        <span className="text-[9px] font-bold text-highlight-silver uppercase tracking-wider">Sprint</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-primary-red shadow-[0_0_5px_var(--color-primary-red)]"></div>
-                        <span className="text-[9px] font-bold text-highlight-silver uppercase tracking-wider">Next</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_5px_var(--color-status-live)]"></div>
-                        <span className="text-[9px] font-bold text-highlight-silver uppercase tracking-wider">Cancelled</span>
-                    </div>
-                </div>
-            )}
         </div>
     );
     
@@ -345,34 +325,14 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
                         className="md:flex-1 md:overflow-y-auto custom-scrollbar animate-fade-in px-4 md:px-4 pb-24 md:pb-8 pt-2"
                         style={{ overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}
                     >
-                        <div className="glass-dense g-surface rounded-3xl p-3 md:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {events.map(event => {
-                                const isCancelled = cancelledEventIds.has(event.id);
-                                const isCompletedResult = hasResults(event.id);
-                                const qualiTime = event.hasSprint ? (schedules[event.id]?.sprintQualifying || schedules[event.id]?.qualifying) : schedules[event.id]?.qualifying;
-                                const lockTimeIso = qualiTime || event.lockAtUtc;
-                                const lockDate = parseLeagueDate(lockTimeIso);
-                                const isPastPicksDue = lockDate ? new Date() >= lockDate : false;
-                                const isCompleted = !isCancelled && (isCompletedResult || isPastPicksDue);
-
-                                return (
-                                    <EventGridCard 
-                                        key={event.id} 
-                                        event={event} 
-                                        schedule={schedules[event.id]} 
-                                        isNext={nextRace?.id === event.id} 
-                                        onClick={() => openEventModal(event, isCompletedResult ? 'results' : 'timetable')}
-                                        isCompleted={isCompleted}
-                                        isCancelled={isCancelled}
-                                        hasResults={isCompletedResult}
-                                        onViewResults={(e) => {
-                                            e.stopPropagation();
-                                            openEventModal(event, 'results');
-                                        }}
-                                    />
-                                );
-                            })}
-                        </div>
+                        <SeasonList
+                            events={events}
+                            schedules={schedules}
+                            cancelledEventIds={cancelledEventIds}
+                            nextRaceId={nextRace?.id}
+                            hasResults={hasResults}
+                            onOpen={(event, view) => openEventModal(event, view)}
+                        />
                     </div>
                 )}
             </div>
@@ -1131,102 +1091,79 @@ const CompactEventCard: React.FC<{
     );
 };
 
-const EventGridCard: React.FC<{ 
-    event: Event; 
-    schedule?: EventSchedule; 
-    isNext?: boolean; 
-    onClick: () => void; 
-    isCompleted?: boolean;
-    isCancelled?: boolean;
-    hasResults?: boolean;
-    onViewResults?: (e: React.MouseEvent) => void;
-}> = ({ event, schedule, isNext, onClick, isCompleted, isCancelled, hasResults, onViewResults }) => {
-    const state = eventState({ isCancelled, isCompleted, isNext, hasSprint: event.hasSprint });
-    const accentColor = EVENT_HUE[state];
-    const { lit, style } = eventEdge(state);
+type SeasonRowState = 'cancelled' | 'done' | 'next' | 'ahead';
 
-    const qualiTime = event.hasSprint ? (schedule?.sprintQualifying || schedule?.qualifying) : schedule?.qualifying;
-    const qualiLabel = event.hasSprint ? "Sprint Quali" : "Qualifying";
+/**
+ * The whole season as a compact list: round, name, race Sunday; a yellow dot marks a sprint
+ * weekend. One column on a phone, two from md up, split at the season's midpoint. Status stays
+ * quiet: done rounds dim with a check by the date, the next round is traced in red, a cancelled
+ * round is struck through. A tap opens the race panel, on Results once the race is scored.
+ */
+const SeasonList: React.FC<{
+    events: Event[];
+    schedules: { [eventId: string]: EventSchedule };
+    cancelledEventIds: Set<string>;
+    nextRaceId?: string;
+    hasResults: (eventId: string) => boolean;
+    onOpen: (event: Event, view: 'timetable' | 'results') => void;
+}> = ({ events, schedules, cancelledEventIds, nextRaceId, hasResults, onOpen }) => {
+    const nextIndex = nextRaceId ? events.findIndex(e => e.id === nextRaceId) : events.length;
+    const rowState = (event: Event, index: number): SeasonRowState =>
+        cancelledEventIds.has(event.id) ? 'cancelled'
+            : event.id === nextRaceId ? 'next'
+                : hasResults(event.id) || index < nextIndex ? 'done'
+                    : 'ahead';
+    const half = Math.ceil(events.length / 2);
+    const columns = [events.slice(0, half), events.slice(half)];
 
+    return (
+        <div className="glass-dense g-surface rounded-3xl p-2 md:p-3 grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-pure-white/10">
+            {columns.map((column, c) => (
+                <ol key={c} className={`flex flex-col gap-0.5 ${c === 0 ? 'md:pr-3' : 'md:pl-3'}`}>
+                    {column.map((event, i) => (
+                        <li key={event.id}>
+                            <SeasonRow
+                                event={event}
+                                raceTime={schedules[event.id]?.race || event.lockAtUtc}
+                                state={rowState(event, c * half + i)}
+                                onClick={() => onOpen(event, hasResults(event.id) ? 'results' : 'timetable')}
+                            />
+                        </li>
+                    ))}
+                </ol>
+            ))}
+        </div>
+    );
+};
+
+const SeasonRow: React.FC<{ event: Event; raceTime?: string; state: SeasonRowState; onClick: () => void }> = ({ event, raceTime, state, onClick }) => {
+    const cancelled = state === 'cancelled';
+    // Fixed columns, so every row's date lines up on the right whatever the name's length.
+    // A yellow dot marks a sprint weekend; no dot is a plain GP weekend. The next race is traced in red.
     return (
         <button
             onClick={onClick}
-            className={`w-full text-left relative overflow-hidden rounded-2xl transition-all hover:scale-[1.02] flex flex-col h-full min-h-[180px] ${
-                lit ? 'glass-dense' : 'glass g-surface'
-            } ${isCancelled ? 'opacity-85' : ''}`}
-            style={style}
+            className={`w-full grid grid-cols-[0.75rem_2.25rem_minmax(0,1fr)_7.5rem] items-center gap-2 sm:gap-3 px-3 py-2.5 rounded-xl text-left border transition-colors ${
+                state === 'next' ? 'border-primary-red/70 bg-primary-red/10' : 'border-transparent hover:border-pure-white/20'
+            } ${state === 'done' ? 'opacity-60 hover:opacity-100' : ''}`}
         >
-            <div className="g-wash absolute inset-0 z-0 opacity-10" style={{ background: `linear-gradient(135deg, ${accentColor} 0%, transparent 75%)` }} />
-            
-            <div className="relative z-10 p-4 sm:p-5 flex flex-col h-full w-full">
-                {/* Top metadata & status bar */}
-                <div className="flex items-center justify-between gap-2 mb-2.5 w-full">
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] sm:text-xs font-bold text-highlight-silver uppercase tracking-wider">Round</span>
-                        <span className="text-xl sm:text-2xl font-black text-pure-white leading-none">{event.round}</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {event.hasSprint && (
-                            <div className="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.15)]" title="Sprint Weekend">
-                                <SprintIcon className="w-3 h-3 text-category-sprint-ink" />
-                                <span>SPRINT</span>
-                            </div>
-                        )}
-
-                        {isCancelled ? (
-                            <div className="px-2 py-0.5 rounded bg-red-600/20 border border-red-500/60 text-tone-danger text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(239,68,68,0.2)]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                <span>CANCELLED</span>
-                            </div>
-                        ) : hasResults ? (
-                            <button 
-                                onClick={onViewResults}
-                                className="px-2 py-0.5 rounded bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-500/60 text-tone-success text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.3)] transition-all"
-                            >
-                                <CheckeredFlagIcon className="w-3 h-3 text-tone-success" />
-                                <span>RESULTS IN</span>
-                            </button>
-                        ) : isCompleted ? (
-                            <div className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                                <CheckeredFlagIcon className="w-3 h-3 text-tone-success" />
-                                <span>EVENT COMPLETE</span>
-                            </div>
-                        ) : isNext ? (
-                            <div className="px-2 py-0.5 rounded bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-[0_0_8px_rgba(218,41,28,0.2)]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
-                                <span>NEXT RACE</span>
-                            </div>
-                        ) : null}
-                    </div>
-                </div>
-
-                {/* Grand Prix name & location */}
-                <div className="mb-4 w-full">
-                    <h3 className="text-lg sm:text-xl font-bold text-pure-white truncate leading-snug">{event.name}</h3>
-                    <p className="text-xs sm:text-sm text-highlight-silver truncate mt-0.5">{event.location}, {event.country}</p>
-                </div>
-
-                {/* Bottom session times */}
-                <div className="mt-auto w-full pt-3 border-t border-pure-white/10">
-                    <div className="flex items-end justify-between w-full gap-2">
-                        <div className="min-w-0">
-                            <p className="text-[10px] text-highlight-silver uppercase font-bold tracking-wider mb-0.5 truncate">{qualiLabel}</p>
-                            <p className="font-semibold text-xs sm:text-base text-ghost-white truncate">{formatSessionDate(qualiTime)}</p>
-                        </div>
-                        <div className="text-right flex flex-col items-end shrink-0">
-                            {isCancelled ? (
-                                <span className="bg-red-500/20 border border-red-500/40 text-tone-danger text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">CANCELLED</span>
-                            ) : isCompleted ? (
-                                <span className="bg-emerald-500/20 border border-emerald-500/40 text-tone-success text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">PICKS CLOSED</span>
-                            ) : (
-                                <span className="bg-primary-red text-on-primary text-[8px] font-black px-1.5 py-0.5 rounded mb-1 uppercase tracking-wider">PICKS DUE</span>
-                            )}
-                            <p className="font-mono text-xs sm:text-base font-bold text-pure-white">{formatSessionTime(qualiTime)}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <span aria-hidden="true" className="flex justify-center">
+                {event.hasSprint && <span className="w-2 h-2 rounded-full bg-category-sprint shadow-[0_0_6px_rgba(234,179,8,0.5)]" />}
+            </span>
+            <span className="font-mono tabular-nums text-xs font-bold text-highlight-silver">R{event.round}</span>
+            <span className={`truncate text-sm font-bold ${cancelled ? 'line-through text-highlight-silver' : 'text-pure-white'}`}>
+                {event.name}
+                {event.hasSprint && <span className="sr-only"> (sprint weekend)</span>}
+                {state === 'next' && <span className="sr-only"> (next race)</span>}
+            </span>
+            {cancelled ? (
+                <span className="text-right text-[10px] font-bold uppercase tracking-wider text-tone-danger">Cancelled</span>
+            ) : (
+                <span className="text-right font-mono tabular-nums text-xs sm:text-sm whitespace-nowrap text-pure-white">
+                    {state === 'done' && <span aria-hidden="true" className="mr-1.5 font-black text-tone-success">✓</span>}
+                    {formatSessionDate(raceTime)}
+                </span>
+            )}
         </button>
     );
 };
