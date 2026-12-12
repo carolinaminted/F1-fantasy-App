@@ -47,7 +47,8 @@ const resetSeason = async (db, { seasonId, FieldValue }) => {
 
   await db.doc('app_state/race_results').set({});
   await db.doc('app_state/form_locks').set({});
-  // Last of the clears: its trigger then recalculates an already-zeroed league.
+  // Its trigger, and race_results' above, may run before or after the status flips to setup below:
+  // before, it recalculates a league with no picks and writes nothing; after, it skips ([ROLL-23]).
   await db.doc('app_state/cancelled_events').set({ events: {} });
 
   const duesWriter = db.bulkWriter();

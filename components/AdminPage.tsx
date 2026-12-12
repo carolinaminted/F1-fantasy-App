@@ -105,7 +105,9 @@ const AdminPage: React.FC<AdminPageProps> = ({
         setIsSyncing(true);
         try {
             const result = await triggerManualLeaderboardSync();
-            if (result.success) {
+            if (result.success && result.skipped === 'setup') {
+                showToast('Season is in setup: nothing to recalculate until Open season.', 'info');
+            } else if (result.success) {
                 showToast(`League Sync Complete! ${result.usersProcessed} users recalculated.`, 'success');
             } else {
                 throw new Error("Sync operation returned success:false");
