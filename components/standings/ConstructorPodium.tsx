@@ -39,7 +39,7 @@ export const ConstructorPodium: React.FC<{ data: { label: string; value: number;
                         <div className="mb-3 text-center">
                             <div className="text-yellow-400 mb-1 drop-shadow-md"><TrophyIcon className="w-8 h-8 mx-auto"/></div>
                             <span className="block text-sm md:text-base font-bold text-pure-white truncate w-full">{data[0].label}</span>
-                            <span className="block text-2xl md:text-4xl font-black text-primary-red drop-shadow-sm">{data[0].value}</span>
+                            <span className="block text-2xl md:text-4xl font-black text-tone-danger drop-shadow-sm">{data[0].value}</span>
                         </div>
                         <div 
                             className="w-full h-36 md:h-52 rounded-t-lg relative shadow-2xl" 
@@ -75,10 +75,10 @@ export const ConstructorPodium: React.FC<{ data: { label: string; value: number;
             </div>
 
             {rest.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-pure-white/10">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 pt-4 border-t border-pure-white/10">
                     {rest.map((team, idx) => (
-                        <div key={idx} className="flex items-center gap-4 p-3 bg-carbon-black/40 rounded-lg border border-pure-white/5 hover:border-pure-white/20 transition-colors">
-                            <div className="w-8 text-center font-mono text-highlight-silver font-bold text-sm bg-pure-white/5 rounded py-1">{idx + 4}</div>
+                        <div key={idx} className={`flex items-center gap-4 p-3 border border-transparent ${idx + 1 < rest.length ? 'border-b-pure-white/10' : ''} ${idx + 2 < rest.length ? '' : 'md:border-b-transparent'}`}>
+                            <div className="w-8 text-center font-mono text-highlight-silver font-bold text-sm py-1">{idx + 4}</div>
                             <div className="w-1.5 h-8 rounded-full" style={{ backgroundColor: team.color, boxShadow: `0 0 8px ${team.color}60` }}></div>
                             <div className="flex-1 font-bold text-sm text-pure-white">{team.label}</div>
                             <div className="font-mono font-bold text-pure-white text-lg">{team.value} <span className="text-[10px] text-highlight-silver font-normal uppercase">pts</span></div>

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [staging, prod]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          # Matches the functions runtime (functions/package.json engines.node).
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Typecheck app
+        run: npm run lint
+
+      - name: Test app
+        run: npm test
+
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Test functions
+        working-directory: functions
+        run: npm test
+
+      - name: Audit app dependencies
+        run: |
+          npm audit --audit-level=high > "$RUNNER_TEMP/audit.txt" && status=0 || status=$?
+          cat "$RUNNER_TEMP/audit.txt"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=App npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
+          fi
+          exit "$status"
+
+      - name: Audit functions dependencies
+        working-directory: functions
+        run: |
+          npm audit --audit-level=high > "$RUNNER_TEMP/audit.txt" && status=0 || status=$?
+          cat "$RUNNER_TEMP/audit.txt"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Functions npm audit::$(grep -E '^[0-9]+ vulnerabilit' "$RUNNER_TEMP/audit.txt")"
+          fi
+          exit "$status"

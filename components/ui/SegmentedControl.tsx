@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
+import { GlassLensSlot } from '../liquid-glass/lazy.tsx';
 
 export interface Segment<T extends string> {
   value: T;
@@ -42,7 +43,7 @@ export function SegmentSelect<T extends string>({
         value={value}
         onChange={e => onChange(e.target.value as T)}
         aria-label={ariaLabel}
-        className="w-full appearance-none cursor-pointer rounded-lg border border-accent-gray bg-carbon-black py-2 pl-4 pr-9 text-center text-sm font-bold uppercase tracking-wider text-pure-white focus:border-primary-red focus:outline-none"
+        className="w-full appearance-none cursor-pointer rounded-full glass-pill py-2 pl-4 pr-9 text-center text-sm font-bold uppercase tracking-wider text-pure-white"
       >
         {segments.map(seg => (
           <option key={seg.value} value={seg.value}>{seg.optionLabel ?? seg.label}</option>
@@ -83,35 +84,39 @@ export function SegmentedControl<T extends string>({
   const bar = (
     <div
       role="tablist"
+      data-glass-host=""
       className={[
-        'inline-flex items-center gap-1 rounded-xl border border-pure-white/10 bg-carbon-black/60 p-1',
+        'relative isolate inline-flex items-center gap-1 rounded-full glass-pill p-1',
         fullWidth ? 'w-full' : '',
         scrollable ? 'shrink-0' : '',
         className,
       ].filter(Boolean).join(' ')}
     >
+      <GlassLensSlot value={value} />
       {segments.map(seg => {
         const active = seg.value === value;
         const Icon = seg.icon;
         return (
           <button
             key={seg.value}
+            type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onChange(seg.value)}
             className={[
-              'flex items-center justify-center gap-1.5 rounded-lg font-bold uppercase tracking-wider transition-colors duration-150',
+              'relative flex items-center justify-center gap-1.5 rounded-full font-bold uppercase tracking-wider transition-colors duration-150 [[data-glass-moving]_&]:transition-none',
               size === 'sm' ? 'text-[10px] px-2.5 py-1.5' : 'text-xs px-3.5 py-2',
               fullWidth ? 'flex-1' : '',
               active
-                ? 'bg-primary-red text-on-primary'
-                : 'text-highlight-silver hover:text-pure-white hover:bg-pure-white/5',
+                ? 'text-pure-white [[data-glass-traveling]_&]:text-highlight-silver'
+                : 'text-highlight-silver hover:text-pure-white',
             ].filter(Boolean).join(' ')}
           >
-            {Icon && <Icon className="w-3.5 h-3.5" />}
-            {seg.label}
+            {active && <span aria-hidden="true" data-glass-highlight="" className="absolute inset-0 rounded-full glass-lens [[data-glass-moving]_&]:opacity-0" />}
+            {Icon && <Icon className="relative z-20 w-3.5 h-3.5" />}
+            <span className="relative z-20">{seg.label}</span>
             {seg.count !== undefined && (
-              <span className={`ml-0.5 font-mono tabular-nums ${active ? 'opacity-80' : 'opacity-60'}`}>
+              <span className="relative z-20 ml-0.5 font-mono tabular-nums">
                 ({seg.count})
               </span>
             )}

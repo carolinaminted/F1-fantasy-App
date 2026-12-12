@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Tile, Chip, EmptyState, CATEGORY_THEME, NUMERIC } from '../ui/index.ts';
+import { Tile, Chip, EmptyState, RankedTile, CATEGORY_THEME, NUMERIC } from '../ui/index.ts';
 import { EyeIcon } from '../icons/EyeIcon.tsx';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
@@ -34,7 +34,7 @@ const GapConnector: React.FC<{ gap: number; places: number; heat: Heat }> = ({
 }) => {
   const chip =
     heat === 'battle'
-      ? 'text-primary-red border-primary-red/50 bg-primary-red/10'
+      ? 'text-tone-danger border-primary-red/50 bg-primary-red/10'
       : heat === 'close'
       ? 'text-pure-white border-pure-white/25 bg-pure-white/5'
       : 'text-highlight-silver border-pure-white/10';
@@ -47,7 +47,7 @@ const GapConnector: React.FC<{ gap: number; places: number; heat: Heat }> = ({
       <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${NUMERIC} ${chip}`}>
         {heat === 'battle' && <span className="w-1.5 h-1.5 rounded-full bg-primary-red animate-pulse" />}
         {gap === 0 ? 'Level on points' : `+${gap} pts`}
-        {places > 1 && <span className="opacity-60">· {places} places</span>}
+        {places > 1 && <span>· {places} places</span>}
         {heat === 'battle' && gap !== 0 && <span>· battle</span>}
       </span>
     </div>
@@ -60,7 +60,7 @@ const signed = (delta: number) =>
   delta > 0 ? `+${delta}` : delta < 0 ? `−${Math.abs(delta)}` : '±0';
 
 const deltaTone = (delta: number) =>
-  delta > 0 ? 'text-green-400' : delta < 0 ? 'text-primary-red' : 'text-highlight-silver';
+  delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-tone-danger' : 'text-highlight-silver';
 
 const BattlePanel: React.FC<{
   mode: 'attack' | 'defense';
@@ -87,14 +87,14 @@ const BattlePanel: React.FC<{
       : <>Thinnest cover: <strong className={focusTheme.text}>{focusTheme.label}</strong> ({signed(focus.delta)}).</>;
 
   return (
-    <div className="rounded-lg border border-pure-white/10 bg-carbon-black/50 p-3">
+    <div className="glass g-surface rounded-2xl p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-[10px] font-black uppercase tracking-widest ${attack ? 'text-primary-red' : 'text-green-400'}`}>
+        <span className={`text-[10px] font-black uppercase tracking-widest ${attack ? 'text-tone-danger' : 'text-tone-success'}`}>
           {attack ? 'Attack' : 'Defend'}
         </span>
         <button
           onClick={() => onInspect(neighbor)}
-          className="flex items-center gap-1 rounded-md border border-pure-white/10 bg-pure-white/5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:bg-pure-white/10 hover:text-pure-white"
+          className="flex items-center gap-1 rounded-md border border-pure-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-highlight-silver transition-colors hover:border-pure-white/30 hover:text-pure-white"
         >
           <EyeIcon className="w-2.5 h-2.5" />
           <span>Inspect</span>
@@ -106,7 +106,7 @@ const BattlePanel: React.FC<{
           P{neighbor.rank} {neighbor.displayName}
         </span>
         <span className={`shrink-0 text-lg font-black leading-none ${NUMERIC} ${
-          total === 0 ? 'text-highlight-silver' : attack ? 'text-primary-red' : 'text-green-400'
+          total === 0 ? 'text-highlight-silver' : attack ? 'text-tone-danger' : 'text-tone-success'
         }`}>
           {total === 0 ? 'Level' : `${attack ? '−' : '+'}${total}`}
           {total !== 0 && <span className="ml-1 text-[10px] font-bold uppercase text-highlight-silver">pts</span>}
@@ -121,7 +121,7 @@ const BattlePanel: React.FC<{
               <span className={`font-bold uppercase tracking-wider ${t.text}`}>{t.label}</span>
               <span className={`${NUMERIC} text-highlight-silver`}>
                 <span className="text-pure-white font-bold">{categoryOf(self, key)}</span>
-                <span className="opacity-70"> vs {categoryOf(neighbor, key)}</span>
+                <span> vs {categoryOf(neighbor, key)}</span>
               </span>
               <span className={`w-9 text-right font-black ${NUMERIC} ${deltaTone(delta)}`}>
                 {signed(delta)}
@@ -202,7 +202,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
             placeholder="Search principal or rank…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-pure-white/10 bg-carbon-black px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
+            className="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm text-pure-white placeholder-highlight-silver/50 transition-colors focus:border-primary-red focus:outline-none"
           />
           {search && (
             <button
@@ -244,20 +244,18 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
             return (
               <React.Fragment key={user.id}>
                 {prev && <GapConnector gap={gap} places={places} heat={heat} />}
-                <Tile
+                <RankedTile
+                  place={user.rank ?? 0}
+                  isYou={isYou}
                   padding="sm"
                   onClick={() => setExpandedId(expanded ? null : user.id)}
-                  className={[
-                    isLeader ? 'border-amber-400/50 bg-gradient-to-r from-amber-400/[0.06] to-transparent' : '',
-                    isYou ? 'ring-1 ring-inset ring-pure-white/25 bg-pure-white/[0.06]' : '',
-                  ].filter(Boolean).join(' ')}
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0 ${
+                      <span data-theme={isLeader ? 'dark' : undefined} className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0 ${
                         isLeader
                           ? 'bg-amber-400 text-carbon-black'
-                          : 'bg-carbon-black border border-pure-white/15 text-highlight-silver'
+                          : 'border border-pure-white/15 text-highlight-silver'
                       }`}>
                         {user.rank}
                       </span>
@@ -276,7 +274,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
                       <button
                         onClick={e => { e.stopPropagation(); onInspect(user); }}
                         aria-label={`Inspect ${user.displayName}`}
-                        className="p-2 rounded-lg bg-pure-white/5 border border-pure-white/10 text-highlight-silver hover:bg-primary-red hover:border-primary-red hover:text-on-primary transition-colors"
+                        className="p-2 rounded-lg border border-pure-white/10 text-highlight-silver hover:bg-primary-red hover:border-primary-red hover:text-on-primary transition-colors"
                       >
                         <EyeIcon className="w-4 h-4" />
                       </button>
@@ -308,7 +306,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
                       </div>
                     );
                   })()}
-                </Tile>
+                </RankedTile>
               </React.Fragment>
             );
           })}

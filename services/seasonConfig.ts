@@ -62,6 +62,22 @@ export const parseP22Award = (value: unknown): P22AwardEntry[] => {
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 };
 
+/**
+ * The P22 Award from a season's archived standings, by the server's rule (`p22AwardOf` in
+ * functions/season-ops/standings.js). Only for archives written before the root carried `p22Award`.
+ */
+export const deriveP22Award = (
+  standings: ReadonlyArray<{ id: string; displayName: string; rank?: number; breakdown?: { p22?: number } }>,
+): P22AwardEntry[] => {
+  const count = (r: (typeof standings)[number]) => Number(r.breakdown?.p22) || 0;
+  const most = Math.max(0, ...standings.map(count));
+  if (most === 0) return [];
+  return standings
+    .filter((r) => count(r) === most)
+    .map((r) => ({ uid: r.id, displayName: r.displayName, p22Count: most, finalRank: r.rank ?? 0 }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+};
+
 const isNonEmptyString = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 
 export const parseSeasonConfig = (data: unknown): SeasonConfig | null => {

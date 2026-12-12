@@ -1,0 +1,226 @@
+{
+  "about": "Run by functions/test/pick-rules.test.js against functions/pick-rules.js and by services/pickValidation.parity.test.ts against services/pickValidation.ts. Expected issues are the app's own output: change both implementations together.",
+  "limits": { "A": { "teams": 10, "drivers": 8 }, "B": { "teams": 5, "drivers": 5 } },
+  "drivers": [
+    { "id": "nor", "name": "Lando Norris", "constructorId": "mclaren", "class": "A", "isActive": true },
+    { "id": "pia", "name": "Oscar Piastri", "constructorId": "mclaren", "class": "A", "isActive": true },
+    { "id": "lec", "name": "Charles Leclerc", "constructorId": "ferrari", "class": "A", "isActive": true },
+    { "id": "ham", "name": "Lewis Hamilton", "constructorId": "ferrari", "class": "A", "isActive": true },
+    { "id": "sai", "name": "Carlos Sainz", "constructorId": "williams", "class": "A", "isActive": false },
+    { "id": "oco", "name": "Esteban Ocon", "constructorId": "haas", "class": "B", "isActive": true },
+    { "id": "bea", "name": "Oliver Bearman", "constructorId": "haas", "class": "B", "isActive": true },
+    { "id": "gas", "name": "Pierre Gasly", "constructorId": "alpine", "class": "B", "isActive": true }
+  ],
+  "constructors": [
+    { "id": "mclaren", "name": "McLaren", "class": "A", "isActive": true, "color": "#FF8000" },
+    { "id": "ferrari", "name": "Ferrari", "class": "A", "isActive": true, "color": "#E8002D" },
+    { "id": "williams", "name": "Williams", "class": "A", "isActive": false, "color": "#64C4FF" },
+    { "id": "haas", "name": "Haas F1 Team", "class": "B", "isActive": true, "color": "#B6BABD" },
+    { "id": "alpine", "name": "Alpine", "class": "B", "isActive": true, "color": "#0090FF" }
+  ],
+  "cases": [
+    {
+      "name": "a valid lineup with nothing spent",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": []
+    },
+    {
+      "name": "a Class B team with its budget used up",
+      "eventId": "e6",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e1", "e2", "e3", "e4", "e5", "e6"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "over-limit", "entityId": "haas", "message": "Haas F1 Team has no Class B selections left (5 of 5 used)." }
+      ]
+    },
+    {
+      "name": "re-saving an at-limit lineup for the same event",
+      "eventId": "e5",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e1", "e2", "e3", "e4", "e5", "e6"],
+      "cancelledEventIds": [],
+      "expected": []
+    },
+    {
+      "name": "cancelled events spend no budget",
+      "eventId": "e6",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e1", "e2", "e3", "e4", "e5", "e6"],
+      "cancelledEventIds": ["e3"],
+      "expected": []
+    },
+    {
+      "name": "unscored events spend no budget",
+      "eventId": "e6",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e2", "e3", "e4", "e5", "e6"],
+      "cancelledEventIds": [],
+      "expected": []
+    },
+    {
+      "name": "a lineup for a cancelled event skips the budget",
+      "eventId": "e6",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": "haas", "aDrivers": [null, null, null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e1", "e2", "e3", "e4", "e5", "e6"],
+      "cancelledEventIds": ["e6"],
+      "expected": []
+    },
+    {
+      "name": "the slot array is the only record of a pick's class",
+      "eventId": "e9",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {
+        "e1": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e2": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e3": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e4": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e5": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e6": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e7": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null },
+        "e8": { "aTeams": [null, null], "bTeam": null, "aDrivers": ["nor", "oco", null], "bDrivers": [null, null], "fastestLap": null }
+      },
+      "scoredEventIds": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "over-limit", "entityId": "nor", "message": "Lando Norris has no Class A selections left (8 of 8 used)." }
+      ]
+    },
+    {
+      "name": "an unknown id",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "zzz"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "wrong-class", "entityId": "zzz", "message": "zzz is no longer on the grid and can't fill a Class A driver slot." }
+      ]
+    },
+    {
+      "name": "an inactive team",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "williams"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "inactive", "entityId": "williams", "message": "Williams is not active this season and can't be picked." }
+      ]
+    },
+    {
+      "name": "an entity in a slot of the wrong class",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["pia", "lec", "ham"], "bDrivers": ["oco", "nor"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "wrong-class", "entityId": "nor", "message": "Lando Norris is now Class A and can't fill a Class B driver slot. Pick someone else for that slot." }
+      ]
+    },
+    {
+      "name": "a pick already stored in its slot is not reclassified when existingPicks is given",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["pia", "lec", "ham"], "bDrivers": ["oco", "nor"], "fastestLap": "nor" },
+      "existingPicks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["pia", "lec", "ham"], "bDrivers": ["oco", "nor"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": []
+    },
+    {
+      "name": "an inactive Fastest Lap pick",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "sai" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "inactive", "entityId": "sai", "message": "Carlos Sainz is not active this season and can't be your Fastest Lap pick." }
+      ]
+    },
+    {
+      "name": "an unknown Fastest Lap pick",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "ferrari"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "zzz" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "wrong-class", "entityId": "zzz", "message": "zzz is no longer on the grid and can't be your Fastest Lap pick." }
+      ]
+    },
+    {
+      "name": "the same team twice",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "mclaren"], "bTeam": "haas", "aDrivers": ["nor", "pia", "lec"], "bDrivers": ["oco", "bea"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "duplicate", "entityId": "mclaren", "message": "McLaren is in this lineup twice. One selection per team per race." }
+      ]
+    },
+    {
+      "name": "the most severe issue comes first",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", "williams"], "bTeam": "haas", "aDrivers": ["pia", "lec", "ham"], "bDrivers": ["oco", "nor"], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": [
+        { "code": "wrong-class", "entityId": "nor", "message": "Lando Norris is now Class A and can't fill a Class B driver slot. Pick someone else for that slot." },
+        { "code": "inactive", "entityId": "williams", "message": "Williams is not active this season and can't be picked." }
+      ]
+    },
+    {
+      "name": "a partial lineup",
+      "eventId": "e1",
+      "picks": { "aTeams": ["mclaren", null], "bTeam": null, "aDrivers": ["nor", null, null], "bDrivers": [null, null], "fastestLap": "nor" },
+      "seasonPicks": {},
+      "scoredEventIds": ["e1"],
+      "cancelledEventIds": [],
+      "expected": []
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense, lazy } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ReactDOM from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import AuthScreen from './components/AuthScreen.tsx';
 const ProfilePage = lazy(() => import('./components/ProfilePage.tsx'));
 const DevUiGallery = lazy(() => import('./components/DevUiGallery.tsx'));
@@ -32,8 +33,6 @@ import { LeaderboardIcon } from './components/icons/LeaderboardIcon.tsx';
 import { F1CarIcon } from './components/icons/F1CarIcon.tsx';
 import { AdminIcon } from './components/icons/AdminIcon.tsx';
 import { TrophyIcon } from './components/icons/TrophyIcon.tsx';
-import { TrackIcon } from './components/icons/TrackIcon.tsx';
-import { GarageIcon } from './components/icons/GarageIcon.tsx';
 import { CalendarIcon } from './components/icons/CalendarIcon.tsx';
 import { LeagueIcon } from './components/icons/LeagueIcon.tsx';
 import { ChevronDownIcon } from './components/icons/ChevronDownIcon.tsx';
@@ -45,16 +44,25 @@ import {
 import { copyright } from './brand.ts';
 import { BrandMark } from './components/ui/BrandMark.tsx';
 import { ThemeToggle } from './components/ui/ThemeToggle.tsx';
+import { SECONDARY_PILL } from './components/ui/tokens.ts';
 import { ThemeSwitch } from './components/ui/ThemeSwitch.tsx';
+import { GlassSwitch } from './components/ui/GlassSwitch.tsx';
+import { TabBar, type TabItem } from './components/ui/TabBar.tsx';
+import { useFloatingMenu } from './components/ui/useFloatingMenu.ts';
+import { GlassEngineProvider, GlassLensSlot } from './components/liquid-glass/lazy.tsx';
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
-import { getUserProfile, getUserPicks, saveUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { getUserProfile, getUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { submitPicks } from './services/callableService.ts';
+import { submitPicksErrorMessage } from './services/submitPicksErrors.ts';
 import { calculateScoreRollup } from './services/scoringService.ts';
 import { parseSeasonConfig, parseSeasonCalendar, type SeasonConfig } from './services/seasonConfig.ts';
 import { SeasonProvider } from './contexts/SeasonContext.tsx';
+import { useShowWatermarkRank } from './contexts/WatermarkContext.tsx';
 import { useSessionGuard } from './hooks/useSessionGuard.ts';
 import { AppSkeleton } from './components/LoadingSkeleton.tsx';
+import { LoginTransition, type TransitionVariant } from './components/LoginTransition.tsx';
 import { useToast } from './contexts/ToastContext.tsx';
 import { useMaintenanceMode } from './hooks/useMaintenanceMode.ts';
 import RedFlagScreen from './components/RedFlagScreen.tsx';
@@ -66,6 +74,14 @@ import AdminMaintenanceBanner from './components/AdminMaintenanceBanner.tsx';
 
 
 export type Page = 'home' | 'race' | 'picks' | 'leaderboard' | 'profile' | 'admin' | 'gp-results' | 'duesPayment' | 'league-hub';
+
+const TABS: TabItem[] = [
+  { icon: HomeIcon, label: 'Home', page: 'home' },
+  { icon: PicksIcon, label: 'Race', page: 'race' },
+  { icon: LeaderboardIcon, label: 'Standings', page: 'leaderboard' },
+  { icon: LeagueIcon, label: 'League', page: 'league-hub' },
+  { icon: ProfileIcon, label: 'Profile', page: 'profile' },
+];
 
 
 // New SideNavItem component for desktop sidebar
@@ -83,10 +99,10 @@ const SideNavItem: React.FC<SideNavItemProps> = ({ icon: Icon, label, page, acti
   return (
     <button
       onClick={() => setActivePage(page)}
-      className={`flex items-center gap-4 px-3 py-3 rounded-lg transition-colors duration-200 w-full text-left ${
+      className={`flex items-center gap-4 px-3 py-3 rounded-full transition-colors duration-200 w-full text-left ${
         isActive
-          ? 'bg-accent-gray text-pure-white font-semibold'
-          : 'text-highlight-silver hover:bg-accent-gray/50 hover:text-pure-white'
+          ? 'glass-lens text-pure-white font-semibold'
+          : 'text-highlight-silver hover:text-pure-white'
       }`}
     >
       <Icon className={`w-8 h-8 shrink-0 ${isActive ? 'text-primary-red' : ''}`} />
@@ -116,74 +132,68 @@ const getUserRealName = (user: User | null) => {
 
 // New SideNav component for desktop view
 const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (page: Page) => void; handleLogout: () => void; livePoints: number }> = ({ user, activePage, navigateToPage, handleLogout, livePoints }) => {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
-
-    // Close dropdown on click outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    const { placement, isOpen: isDropdownOpen, toggle, close, triggerRef, menuRef } = useFloatingMenu<HTMLButtonElement>();
 
     return (
-        <aside className="hidden md:flex flex-col w-72 bg-carbon-black border-r border-accent-gray p-4 shrink-0 h-screen overflow-y-auto custom-scrollbar">
+        <aside className="hidden md:flex flex-col w-72 glass-chrome m-3 rounded-3xl p-4 shrink-0 h-[calc(100vh-1.5rem)] overflow-y-auto custom-scrollbar">
             {/* Header / User Dropdown */}
-            <div className="relative mb-4" ref={dropdownRef}>
+            <div className="relative mb-4">
                 <button 
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className={`flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
-                        isDropdownOpen 
-                        ? 'bg-accent-gray/40 border-pure-white/10' 
-                        : 'hover:bg-accent-gray/20 border-transparent'
+                    ref={triggerRef}
+                    onClick={toggle}
+                    aria-expanded={isDropdownOpen}
+                    className={`group flex items-center gap-3 w-full p-2 rounded-xl transition-all duration-200 border ${
+                        isDropdownOpen
+                        ? 'glass-pill'
+                        : 'border-transparent'
                     }`}
                 >
                    <F1CarIcon className="w-10 h-10 text-primary-red shrink-0" />
                    <div className="flex flex-col overflow-hidden text-left flex-1">
-                       <span className="font-bold text-lg truncate leading-tight text-pure-white group-hover:text-primary-red transition-colors">{getUserRealName(user)}</span>
+                       <span className="font-bold text-lg truncate leading-tight text-pure-white">{getUserRealName(user)}</span>
                        {user && (
                            <span className="text-[13px] text-highlight-silver font-mono mt-0.5">
                                #{user.rank || '-'} • {livePoints} pts
                            </span>
                        )}
                    </div>
-                   <ChevronDownIcon className={`w-4 h-4 text-highlight-silver transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                   <ChevronDownIcon className={`w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
-                {/* Dropdown Menu */}
-                {isDropdownOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-carbon-black border border-pure-white/10 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] z-50 overflow-hidden animate-fade-in-down origin-top">
+                {placement && createPortal(
+                    <div
+                        ref={menuRef}
+                        style={{ top: placement.anchor.bottom + 8, left: placement.anchor.left, width: placement.anchor.width, zIndex: placement.zIndex }}
+                        className="fixed glass-raised rounded-2xl overflow-hidden animate-fade-in-down origin-top"
+                    >
                         <div className="p-1">
                             <button 
-                                onClick={() => { navigateToPage('profile'); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 rounded-lg flex items-center gap-3 transition-colors"
+                                onClick={() => { navigateToPage('profile'); close(); }}
+                                className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
-                                <ProfileIcon className="w-4 h-4 text-highlight-silver" />
+                                <ProfileIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 Profile
                             </button>
                             <button 
-                                onClick={() => { navigateToPage('league-hub'); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-semibold text-pure-white hover:bg-pure-white/10 rounded-lg flex items-center gap-3 transition-colors"
+                                onClick={() => { navigateToPage('league-hub'); close(); }}
+                                className="group w-full text-left px-4 py-3 text-sm font-semibold text-pure-white rounded-lg flex items-center gap-3"
                             >
-                                <LeagueIcon className="w-4 h-4 text-highlight-silver" />
+                                <LeagueIcon className="w-4 h-4 text-highlight-silver group-hover:text-pure-white transition-colors" />
                                 League Hub
                             </button>
                             
-                            <div className="h-px bg-pure-white/10 my-1 mx-2"></div>
+                            <div className="border-t border-pure-white/10 my-1 mx-2"></div>
                             
                             <button 
-                                onClick={() => { handleLogout(); setIsDropdownOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm font-bold text-primary-red hover:bg-primary-red/10 rounded-lg flex items-center gap-3 transition-colors"
+                                onClick={() => { handleLogout(); close(); }}
+                                className="w-full text-left px-4 py-3 text-sm font-bold text-tone-danger hover:opacity-80 rounded-lg flex items-center gap-3 transition-opacity"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                                 Log Out
                             </button>
                         </div>
-                    </div>
+                    </div>,
+                    placement.host
                 )}
             </div>
 
@@ -215,15 +225,16 @@ const SideNav: React.FC<{ user: User | null; activePage: Page; navigateToPage: (
                 {/* Sits under the last nav item — Admin for admins, Profile for everyone else —
                     rather than inside the account dropdown, so the current theme is visible
                     without opening anything. */}
-                <div className="px-1 pt-3">
+                <div className="px-1 pt-3 space-y-2">
                   <ThemeSwitch />
+                  <GlassSwitch />
                 </div>
             </nav>
              
              <div className="mt-auto shrink-0 pt-4 pb-2">
                  {/* Copyright Section - Moved Here for Desktop Persistence */}
-                 <div className="text-center opacity-30 pb-4">
-                    <F1CarIcon className="w-8 h-8 mx-auto mb-2 text-pure-white" />
+                 <div className="text-center pb-4">
+                    <F1CarIcon className="w-8 h-8 mx-auto mb-2 text-pure-white opacity-30" />
                     <p className="text-[10px] text-highlight-silver uppercase tracking-widest">{copyright()}</p>
                  </div>
              </div>
@@ -243,7 +254,7 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionVariant, setTransitionVariant] = useState(1);
+  const [transitionVariant, setTransitionVariant] = useState<TransitionVariant>(1);
   // Whether Firebase has told us yet if there is a session. Until it has, neither the app nor
   // the auth screen is the right answer, so nothing but the skeleton may render.
   const [authResolved, setAuthResolved] = useState(false);
@@ -327,6 +338,13 @@ const App: React.FC = () => {
    * already reads 'signed-in', so it does not celebrate again.
    */
   const prevAuthRef = useRef<'pending' | 'signed-out' | 'signed-in'>('pending');
+  // The champion confetti a real sign-in is owed. A ref, so claiming it re-renders nothing.
+  const celebrationOwedRef = useRef(false);
+  const takeCelebration = useCallback(() => {
+      const owed = celebrationOwedRef.current;
+      celebrationOwedRef.current = false;
+      return owed;
+  }, []);
 
   // Implement Session Security
   const onSessionExpired = useCallback(() => {
@@ -443,6 +461,12 @@ const App: React.FC = () => {
     seasonKeyRef.current = key;
   }, [seasonConfig]);
 
+  // Outside an active season public_users.rank is last season's final position (or 999 after a
+  // reset), so the background shows the year alone.
+  useShowWatermarkRank(
+    user && seasonConfig !== 'loading' && seasonConfig?.status === 'active' ? user.rank : undefined
+  );
+
   useEffect(() => {
     let unsubscribeResults = () => {};
     let unsubscribeLocks = () => {};
@@ -482,8 +506,9 @@ const App: React.FC = () => {
         prevAuthRef.current = 'signed-in';
 
         if (isFreshSignIn) {
-            setTransitionVariant(Math.floor(Math.random() * 3) + 1); // Randomize Variant 1-3
+            setTransitionVariant((Math.floor(Math.random() * 3) + 1) as TransitionVariant);
             setIsTransitioning(true);
+            celebrationOwedRef.current = true;
         }
         setIsLoading(true);
         // Before the profile arrives, so the league cache fetch runs alongside it.
@@ -503,7 +528,25 @@ const App: React.FC = () => {
         const profileRef = doc(db, 'users', firebaseUser.uid);
         unsubscribeProfile = onSnapshot(profileRef, async (profileSnap) => {
           if (profileSnap.exists()) {
-            const userProfile = { id: firebaseUser.uid, ...profileSnap.data() } as User;
+            // Admin is the token's custom claim, never the profile field: a member can write their
+            // own profile. The field is only a mirror, so when the two disagree the token is stale
+            // (a role was just granted or revoked) and one forced refresh brings it up to date.
+            const mirroredAdmin = profileSnap.data().isAdmin === true;
+            let isAdmin = false;
+            try {
+              let claims = (await firebaseUser.getIdTokenResult()).claims;
+              if ((claims.admin === true) !== mirroredAdmin) {
+                claims = (await firebaseUser.getIdTokenResult(true)).claims;
+              }
+              isAdmin = claims.admin === true;
+            } catch (error) {
+              // An expired token cannot be refreshed offline. Letting that reject here would leave
+              // the app on its skeleton [PROD-09]; a member view until the next snapshot is safe.
+              console.warn('Could not read the admin claim; continuing as a member.', error);
+            }
+            // The awaits above yield: do not resurrect a session that signed out meanwhile.
+            if (auth.currentUser?.uid !== firebaseUser.uid) return;
+            const userProfile = { id: firebaseUser.uid, ...profileSnap.data(), isAdmin } as User;
             userProfileDataRef.current = userProfile;
             
             const publicData = publicProfileDataRef.current;
@@ -521,9 +564,9 @@ const App: React.FC = () => {
             clearTimeout(safetyTimeout);
             setTimeout(() => setIsTransitioning(false), 2200);
           }
-          // No `else`: a brand new signup reaches here before createUserProfileDocument has
-          // written the document, and this listener fires again the moment it lands. The
-          // grace period above offers the way out when it never does.
+          // No `else`: registerMember writes the profile before the client signs in, but a first
+          // snapshot can still arrive empty from cache; the listener fires again when the server
+          // copy lands, and the grace period above offers the way out when it never does.
         });
 
         // A listener, not a one-shot read: getDoc rejects while the client is offline, and when
@@ -652,6 +695,7 @@ const App: React.FC = () => {
 
       } else {
         prevAuthRef.current = 'signed-out';
+        celebrationOwedRef.current = false;
         setUser(null);
         setSeasonPicks({});
         setRaceResults({});
@@ -702,15 +746,16 @@ const App: React.FC = () => {
     window.scrollTo(0, 0);
   }, [location.pathname, adminSubPage]);
 
-  // Rethrows so PicksForm only shows "locked in" once Firestore has acknowledged the write.
+  // Rethrows so PicksForm only shows "locked in" once the server has accepted the lineup.
   const handlePicksSubmit = async (eventId: string, picks: PickSelection): Promise<void> => {
     if (!user) throw new Error('Not signed in');
     try {
-      await saveUserPicks(user.id, eventId, picks, !!user.isAdmin);
+      await submitPicks(eventId, picks);
       const eventName = mergedEvents.find(e => e.id === eventId)?.name ?? 'this event';
       showToast(`Picks for the ${eventName} are locked in.`, 'success');
     } catch (error) {
       console.error("Failed to submit picks:", error);
+      showToast(submitPicksErrorMessage(error, navigator.onLine), 'error');
       throw error;
     }
   };
@@ -790,7 +835,7 @@ const App: React.FC = () => {
             cancelledEventIds={cancelledEventIds}
             seasonPicks={seasonPicks}
             leaderboardCache={leaderboardCache}
-            introPlaying={isTransitioning}
+            introPlaying={isTransitioning} takeCelebration={takeCelebration}
         />;
       case 'race':
         return <RacePage
@@ -812,6 +857,7 @@ const App: React.FC = () => {
       case 'leaderboard':
         return <LeaderboardPage 
             currentUser={user} 
+            seasonPicks={seasonPicks}
             raceResults={raceResults} 
             pointsSystem={activePointsSystem} 
             allDrivers={allDrivers} 
@@ -829,7 +875,7 @@ const App: React.FC = () => {
         return null;
       case 'admin':
         if (!isUserAdmin(user)) {
-            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+            return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
         }
         switch (adminSubPage) {
             case 'dashboard':
@@ -869,7 +915,7 @@ const App: React.FC = () => {
                 return <AdminPage setAdminSubPage={setAdminSubPage} user={user} events={mergedEvents} raceResults={raceResults} cancelledEventIds={cancelledEventIds} maintenanceOn={!!maintenance?.enabled} />;
         }
       default:
-        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} />;
+        return <Dashboard user={user} setActivePage={navigateToPage} raceResults={raceResults} pointsSystem={activePointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={mergedEvents} schedulesLoaded={schedulesLoaded} cancelledEventIds={cancelledEventIds} seasonPicks={seasonPicks} leaderboardCache={leaderboardCache} introPlaying={isTransitioning} takeCelebration={takeCelebration} />;
     }
   };
   
@@ -886,13 +932,13 @@ const App: React.FC = () => {
     return (
       <>
         <AppSkeleton />
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-carbon-black/60 p-4">
-          <div role="alertdialog" aria-labelledby="profile-stalled-title" className="w-full max-w-sm rounded-2xl border border-pure-white/10 bg-accent-gray/40 backdrop-blur-md p-6 text-center">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-4">
+          <div role="alertdialog" aria-labelledby="profile-stalled-title" className="w-full max-w-sm rounded-3xl glass-raised p-6 text-center">
             <h2 id="profile-stalled-title" className="text-lg font-black uppercase italic text-pure-white">Still connecting…</h2>
             <p className="mt-2 text-sm text-highlight-silver">Your profile is taking longer than usual to load. You can keep waiting, retry, or sign out.</p>
             <div className="mt-6 flex flex-col gap-3">
-              <button type="button" onClick={() => window.location.reload()} className="w-full bg-primary-red hover:opacity-90 text-pure-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20">Retry</button>
-              <button type="button" onClick={handleLogout} className="w-full border border-pure-white/10 hover:bg-pure-white/5 text-ghost-white font-bold py-3 px-4 rounded-lg">Sign out</button>
+              <button type="button" onClick={() => window.location.reload()} className="w-full rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90">Retry</button>
+              <button type="button" onClick={handleLogout} className={`${SECONDARY_PILL} w-full`}>Sign out</button>
             </div>
           </div>
         </div>
@@ -913,8 +959,10 @@ const App: React.FC = () => {
     return <RedFlagScreen message="The season calendar is unavailable. The league admins have been notified." />;
   }
 
+  // Wraps the rail as well as the column: the rail's ThemeSwitch carries a lens, and admin never loads the engine.
   const appContent = (
-    <div className="fixed inset-0 bg-carbon-black text-ghost-white flex flex-col md:flex-row overflow-hidden">
+    <GlassEngineProvider value={activePage !== 'admin'}>
+    <div data-menu-host className="fixed inset-0 text-ghost-white flex flex-col md:flex-row overflow-hidden">
       <SideNav user={user} activePage={activePage} navigateToPage={navigateToPage} handleLogout={handleLogout} livePoints={currentTotalPoints} />
       
       <div className="flex-1 flex flex-col h-full relative overflow-hidden">
@@ -945,7 +993,9 @@ const App: React.FC = () => {
             </div>
         )}
 
-        <header className="relative py-4 px-6 grid grid-cols-3 items-center bg-carbon-black/50 backdrop-blur-sm border-b border-accent-gray md:hidden shrink-0 z-50">
+        {/* The header floats over this box rather than the column, so it sits below any banner. */}
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        <header className="absolute inset-x-3 top-[calc(0.5rem+env(safe-area-inset-top))] z-50 grid grid-cols-3 items-center rounded-full px-4 py-2 glass-chrome md:hidden">
          {user ? (
            <>
              <div className="flex items-center gap-3 justify-self-start">
@@ -969,7 +1019,7 @@ const App: React.FC = () => {
                    <AdminIcon className="w-6 h-6" />
                  </button>
                )}
-               <button onClick={handleLogout} className="text-sm font-medium text-highlight-silver hover:text-primary-red transition-colors">
+               <button onClick={handleLogout} className="text-sm font-medium text-highlight-silver hover:text-tone-danger transition-colors">
                  Log Out
                </button>
              </div>
@@ -983,9 +1033,8 @@ const App: React.FC = () => {
 
         <div 
             ref={scrollContainerRef} 
-            className={`relative flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] ${isLockedLayout ? 'md:overflow-hidden md:pb-0' : 'md:pb-8'}`}
+            className={`relative flex-1 overflow-y-auto pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-[calc(6rem+env(safe-area-inset-bottom))] ${isLockedLayout ? 'md:overflow-hidden md:pb-0' : 'md:pb-8'}`}
         >
-            <div className="absolute inset-0 bg-carbon-fiber opacity-10 pointer-events-none fixed"></div>
             
             <main className={`relative p-4 md:p-8 ${isLockedLayout ? 'h-full' : 'min-h-full'}`}>
                 <ErrorBoundary 
@@ -1000,14 +1049,9 @@ const App: React.FC = () => {
                 </ErrorBoundary>
             </main>
         </div>
+        </div>
 
-        <nav className="absolute bottom-0 left-0 right-0 bg-carbon-black/90 backdrop-blur-lg border-t border-accent-gray/50 grid grid-cols-5 md:hidden z-50 pb-safe">
-            <NavItem icon={HomeIcon} label="Home" page="home" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={PicksIcon} label="Race" page="race" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={LeaderboardIcon} label="Standings" page="leaderboard" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={LeagueIcon} label="League" page="league-hub" activePage={activePage} setActivePage={navigateToPage} />
-            <NavItem icon={ProfileIcon} label="Profile" page="profile" activePage={activePage} setActivePage={navigateToPage} />
-        </nav>
+        <TabBar items={TABS} activePage={activePage} onNavigate={navigateToPage} lens={<GlassLensSlot value={activePage} />} />
 
         <SessionWarningModal 
             isOpen={showWarning} 
@@ -1017,71 +1061,13 @@ const App: React.FC = () => {
         />
       </div>
 
-      {/* Full Page Transition Overlay (Logging In) */}
-      {isTransitioning && (
-          <div className="fixed inset-0 z-[1000] bg-carbon-black flex items-center justify-center p-8 animate-fade-in">
-              <div className="absolute inset-0 bg-carbon-fiber opacity-20"></div>
-              
-              {/* Version 1: Race Comms (Red) */}
-              {transitionVariant === 1 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-primary-red/10 p-12 rounded-full border border-primary-red/30 shadow-[0_0_100px_rgba(218,41,28,0.2)] mb-12">
-                          <F1CarIcon className="w-32 h-32 text-primary-red animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Initiating Race Comms...
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-primary-red animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Syncing telemetry data with league server
-                      </p>
-                  </div>
-              )}
-
-              {/* Version 2: Pit Stop (Yellow) */}
-              {transitionVariant === 2 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-yellow-500/10 p-12 rounded-full border border-yellow-500/30 shadow-[0_0_100px_rgba(234,179,8,0.2)] mb-12">
-                          <GarageIcon className="w-32 h-32 text-yellow-500 animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Box. Box. Box.
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-yellow-500 animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Fitting Soft Tyres for the final stint
-                      </p>
-                  </div>
-              )}
-
-              {/* Version 3: Fast Lap / Strategy (Purple) */}
-              {transitionVariant === 3 && (
-                  <div className="relative flex flex-col items-center text-center">
-                      <div className="bg-purple-500/10 p-12 rounded-full border border-purple-500/30 shadow-[0_0_100px_rgba(168,85,247,0.2)] mb-12">
-                          <TrackIcon className="w-32 h-32 text-purple-500 animate-pulse" />
-                      </div>
-                      <h2 className="text-4xl font-black text-pure-white italic uppercase tracking-tighter mb-4 animate-peek-up">
-                          Push. Push. P1 in sight...
-                      </h2>
-                      <div className="w-64 h-1 bg-pure-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-purple-500 animate-progress-fill rounded-full"></div>
-                      </div>
-                      <p className="text-highlight-silver text-xs font-mono uppercase tracking-[0.3em] mt-6 opacity-60">
-                          Overtake mode engaged. Time to hunt them down!
-                      </p>
-                  </div>
-              )}
-          </div>
-      )}
+      {isTransitioning && <LoginTransition variant={transitionVariant} />}
     </div>
+    </GlassEngineProvider>
   );
 
   const authFlow = (
-    <div className="min-h-screen bg-carbon-black text-pure-white flex items-center justify-center p-4">
+    <div className="min-h-screen text-pure-white flex items-center justify-center p-4">
       <AuthScreen />
     </div>
   );
@@ -1089,29 +1075,6 @@ const App: React.FC = () => {
   return isAuthenticated && seasonConfig && seasonConfig !== 'loading'
     ? <SeasonProvider season={seasonConfig}>{appContent}</SeasonProvider>
     : authFlow;
-};
-
-interface NavItemProps {
-  icon: React.FC<React.SVGProps<SVGSVGElement>>;
-  label: string;
-  page: Page;
-  activePage: Page;
-  setActivePage: (page: Page) => void;
-  /** Keeps the tab lit for the retired destinations a surface absorbed. */
-  isParentActive?: boolean;
-}
-
-const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, page, activePage, setActivePage, isParentActive }) => {
-  const isActive = isParentActive !== undefined ? isParentActive : activePage === page;
-  return (
-    <button
-      onClick={() => setActivePage(page)}
-      className={`flex flex-col items-center justify-center w-full pt-3 pb-2 transition-colors duration-200 active:scale-95 ${isActive ? 'text-primary-red' : 'text-highlight-silver hover:text-pure-white'}`}
-    >
-      <Icon className="w-6 h-6 mb-1" />
-      <span className="text-[10px] font-medium tracking-tight">{label}</span>
-    </button>
-  );
 };
 
 

@@ -1,7 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { USAGE_LIMITS, CONSTRUCTORS } from '../constants.ts';
 import { EntityClass, PickSelection, RaceResults, PointsSystem, Driver, Constructor } from '../types.ts';
-import { calculateUsageRollup, calculateScoreRollup } from '../services/scoringService.ts';
+import { calculateUsageRollup, calculateScoreRollup, calculateSelectionYield } from '../services/scoringService.ts';
 import { useScoredEventIds } from '../contexts/SeasonContext.tsx';
 
 const useFantasyData = (
@@ -52,6 +52,7 @@ const useFantasyData = (
   const scoredEventIds = useScoredEventIds();
   const usageRollup = useMemo(() => calculateUsageRollup(seasonPicks, scoredEventIds, cancelledEventIds), [seasonPicks, scoredEventIds, cancelledEventIds]);
   const scoreRollup = useMemo(() => calculateScoreRollup(seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds), [seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds]);
+  const selectionYield = useMemo(() => calculateSelectionYield(seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds), [seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds]);
 
   // Budgets are per (entity, class), so every reader has to say which class it is spending.
   // Callers pass the class of the *slot* being filled, not the entity's current class — for a
@@ -80,7 +81,7 @@ const useFantasyData = (
     return out;
   }, [usageRollup]);
 
-  return { ...data, getUsage, getLimit, hasRemaining, getUsageMap, usageRollup, scoreRollup, allDrivers, allConstructors };
+  return { ...data, getUsage, getLimit, hasRemaining, getUsageMap, usageRollup, scoreRollup, selectionYield, allDrivers, allConstructors };
 };
 
 export default useFantasyData;

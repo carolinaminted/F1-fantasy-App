@@ -33,7 +33,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex justify-end bg-carbon-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[110] flex justify-end glass-scrim"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -41,7 +41,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     >
       <div
         onClick={e => e.stopPropagation()}
-        className={`w-full ${WIDTH[width]} h-full bg-accent-gray border-l border-pure-white/10 shadow-2xl flex flex-col animate-fade-in-down md:animate-none`}
+        className={`w-full ${WIDTH[width]} h-full glass-raised rounded-l-3xl flex flex-col animate-fade-in-down md:animate-none`}
       >
         <div className="shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-pure-white/10">
           <div className="min-w-0">
@@ -51,7 +51,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               </h2>
             )}
             {subtitle && (
-              <p className="text-[11px] uppercase tracking-wider text-highlight-silver/80 mt-0.5 truncate">
+              <p className="text-[11px] uppercase tracking-wider text-highlight-silver mt-0.5 truncate">
                 {subtitle}
               </p>
             )}
@@ -59,7 +59,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 rounded-full p-2 text-highlight-silver hover:text-pure-white hover:bg-pure-white/10 transition-colors"
+            className="shrink-0 rounded-full p-2 text-highlight-silver hover:text-pure-white transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />

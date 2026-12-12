@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateUsageRollup, calculateScoreRollup } from './scoringService.ts';
+import { calculateUsageRollup, calculateScoreRollup, calculateSelectionYield } from './scoringService.ts';
 import { toScoredEventIds, parseSeasonConfig, parseSeasonCalendar } from './seasonConfig.ts';
 import { EntityClass } from '../types.ts';
 
@@ -79,4 +79,51 @@ test('parseSeasonConfig exposes the P22 Award, drops bad entries, and defaults t
   ] })!;
   assert.deepEqual(parsed.p22Award.map((p) => p.uid), ['u1', 'u2']);
   assert.deepEqual(parseSeasonConfig(base)!.p22Award, []);
+});
+
+// --- Selection yield: average points per pick, per driver and per team ----------------------
+
+const yieldPick = (over: object = {}) =>
+  ({ aTeams: ['mcl', null], bTeam: 'hass', aDrivers: ['nor', null, null], bDrivers: ['oco', null, null], fastestLap: 'nor', ...over }) as any;
+
+test('a driver\'s yield is the slot points summed over his scored picks, divided by the picks', () => {
+  const res = { r1: { grandPrixFinish: ['nor', 'oco'], gpQualifying: ['nor'] }, r2: { grandPrixFinish: ['oco', 'nor'] } } as any;
+  const y = calculateSelectionYield({ r1: yieldPick(), r2: yieldPick() }, res, system, drivers, toScoredEventIds(['r1', 'r2']));
+  // nor: r1 25 + quali 3 = 28, r2 18 -> 46 over 2 picks. Fastest Lap is its own slot and stays out.
+  assert.deepEqual(y.drivers.nor, { picks: 2, points: 46, average: 23 });
+  assert.deepEqual(y.drivers.oco, { picks: 2, points: 43, average: 21.5 });
+});
+
+test('a team earns its drivers\' points that race, by the result\'s own team snapshot', () => {
+  const res = { r1: { grandPrixFinish: ['nor', 'oco'], driverTeams: { nor: 'mcl', oco: 'mcl' } } } as any;
+  const y = calculateSelectionYield({ r1: yieldPick() }, res, system, drivers, toScoredEventIds(['r1']));
+  assert.deepEqual(y.teams.mcl, { picks: 1, points: 43, average: 43 });
+  assert.deepEqual(y.teams.hass, { picks: 1, points: 0, average: 0 });
+});
+
+test('cancelled, unscored and resultless races add no picks', () => {
+  const res = { r1: { grandPrixFinish: ['nor'] }, r2: { grandPrixFinish: ['nor'] }, r3: { grandPrixFinish: [null] } } as any;
+  const picks = { r1: yieldPick(), r2: yieldPick(), r3: yieldPick(), r4: yieldPick(), old: yieldPick() };
+  const y = calculateSelectionYield(picks, res, system, drivers, toScoredEventIds(['r1', 'r2', 'r3', 'r4']), new Set(['r2']));
+  assert.equal(y.drivers.nor.picks, 1);
+});
+
+test('each race scores with its own saved points system', () => {
+  const res = { r1: { grandPrixFinish: ['nor'], scoringSnapshot: { ...system, grandPrixFinish: [10] } } } as any;
+  const y = calculateSelectionYield({ r1: yieldPick() }, res, system, drivers, toScoredEventIds(['r1']));
+  assert.equal(y.drivers.nor.points, 10);
+});
+
+test('the yield and the race total come from the same per-entity maths', () => {
+  const res = { r1: { grandPrixFinish: ['nor', 'oco'], sprintFinish: ['oco'], gpQualifying: ['nor'], sprintQualifying: ['oco'] } } as any;
+  const picks = yieldPick({ fastestLap: null });
+  const y = calculateSelectionYield({ r1: picks }, res, system, drivers, toScoredEventIds(['r1']));
+  const sum = Object.values(y.drivers).concat(Object.values(y.teams)).reduce((n, e) => n + e.points, 0);
+  assert.equal(sum, calculateScoreRollup({ r1: picks }, res, system, drivers, toScoredEventIds(['r1'])).totalPoints);
+});
+
+test('an empty driverTeams entry falls back to the driver list, as functions/scoring.js does', () => {
+  const res = { r1: { grandPrixFinish: ['nor'], driverTeams: { nor: '' } } } as any;
+  const y = calculateSelectionYield({ r1: yieldPick() }, res, system, drivers, toScoredEventIds(['r1']));
+  assert.equal(y.teams.mcl.points, 25);
 });

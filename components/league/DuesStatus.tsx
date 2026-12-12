@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sheet, NUMERIC } from '../ui/index.ts';
+import { Sheet, NUMERIC, TONE_THEME } from '../ui/index.ts';
 import { CopyIcon } from '../icons/CopyIcon.tsx';
 import { VenmoIcon } from '../icons/VenmoIcon.tsx';
 import { LEAGUE_DUES_AMOUNT, VENMO_PROFILE_URL } from '../../constants.ts';
@@ -84,16 +84,16 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
     <>
       {isPaid ? (
         <span
-          className={`${badgeBase} border-green-500/40 bg-green-500/10 text-green-400`}
+          className={`${badgeBase} ${TONE_THEME.success.border} ${TONE_THEME.success.bg} ${TONE_THEME.success.text}`}
           title={`Dues settled for the ${seasonId} season`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400" aria-hidden="true" />
+          <span className="w-1.5 h-1.5 rounded-full bg-tone-success" aria-hidden="true" />
           Dues Paid
         </span>
       ) : (
         <button
           onClick={onOpen}
-          className={`${badgeBase} border-primary-red/50 bg-primary-red/15 text-primary-red hover:bg-primary-red hover:text-on-primary active:scale-95`}
+          className={`${badgeBase} border-primary-red/50 bg-primary-red/15 text-tone-danger hover:bg-primary-red hover:text-on-primary active:scale-95`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-primary-red animate-pulse" aria-hidden="true" />
           Dues Due
@@ -125,19 +125,19 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
                 readOnly
                 value={memo}
                 rows={2}
-                className={`w-full resize-none rounded-lg border border-pure-white/10 bg-carbon-black px-3.5 py-3 pr-14 text-sm text-highlight-silver ${NUMERIC}`}
+                className={`w-full resize-none glass-pill rounded-xl px-3.5 py-3 pr-14 text-sm text-highlight-silver ${NUMERIC}`}
               />
               <button
                 onClick={handleCopy}
                 aria-label="Copy memo"
-                className="absolute right-2 top-2 rounded-md bg-carbon-black/80 p-2 text-ghost-white transition-colors hover:bg-pure-white/10"
+                className="absolute right-2 top-2 rounded-full glass-pill glass-interactive p-2 text-ghost-white"
               >
                 {copyState
                   ? <span className="text-[10px] font-bold whitespace-nowrap">{copyState}</span>
                   : <CopyIcon className="w-4 h-4" />}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-highlight-silver/70">
+            <p className="mt-1.5 text-[11px] text-highlight-silver">
               Include this memo in your transaction note so the payment can be matched to you.
             </p>
           </div>
@@ -145,13 +145,14 @@ export const DuesStatus: React.FC<DuesStatusProps> = ({ user, isOpen, onOpen, on
           <button
             onClick={handlePay}
             disabled={isProcessing}
+            // glass:solid: Venmo's own blue; a third party's pay button keeps its brand.
             className="flex w-full items-center justify-center gap-3 rounded-lg bg-[#008CFF] py-3 px-4 font-bold text-pure-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
           >
             <VenmoIcon className="w-6 h-6" />
             {isProcessing ? 'Processing…' : 'Pay with Venmo'}
           </button>
 
-          <p className="text-center text-[11px] text-highlight-silver/70">
+          <p className="text-center text-[11px] text-highlight-silver">
             Venmo opens in a new tab. This action is logged for admin review.
           </p>
         </div>

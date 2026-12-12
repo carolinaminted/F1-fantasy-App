@@ -54,7 +54,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
 
     return (
         <div data-theme="dark"
-            className="fixed inset-0 z-[9999] bg-carbon-black overflow-hidden flex flex-col items-center justify-center font-exo text-ghost-white select-none">
+            className="fixed inset-0 z-[9999] bg-carbon-black overflow-hidden flex flex-col items-center justify-center font-exo text-ghost-white select-none">{/* glass:solid: the red-flag stage covers the app, pinned dark in both themes */}
             <style>
                 {`
                     @keyframes floatUp {
@@ -67,8 +67,8 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                         100% { top: 110%; }
                     }
                     @keyframes pulseGlow {
-                        0%, 100% { box-shadow: 0 0 40px rgba(218, 41, 28, 0.2); }
-                        50% { box-shadow: 0 0 60px rgba(218, 41, 28, 0.4); }
+                        0%, 100% { box-shadow: inset 0 1px 0 var(--g-spec), 0 0 40px rgba(218, 41, 28, 0.2); }
+                        50% { box-shadow: inset 0 1px 0 var(--g-spec), 0 0 60px rgba(218, 41, 28, 0.4); }
                     }
                     @keyframes flagWave {
                         0% { d: path("M10,0 Q25,5 40,0 T70,0 V40 Q55,45 40,40 T10,40 Z"); }
@@ -78,9 +78,6 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                     .font-exo { font-family: 'Exo 2', sans-serif; }
                 `}
             </style>
-
-            {/* Background Carbon Fiber Pattern */}
-            <div className="absolute inset-0 bg-carbon-fiber opacity-30 pointer-events-none"></div>
 
             {/* Rising Sparks */}
             {particles.map(p => (
@@ -104,14 +101,14 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
             <div className="absolute top-4 right-4 md:top-6 md:right-6 z-50">
                 <button 
                     onClick={handleLogout}
-                    className="text-highlight-silver hover:text-pure-white text-xs font-bold uppercase tracking-widest border border-highlight-silver/30 hover:border-pure-white px-4 py-2 rounded transition-all backdrop-blur-sm bg-carbon-black/50"
+                    className="glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white text-xs font-bold uppercase tracking-widest px-4 py-2"
                 >
                     Sign Out
                 </button>
             </div>
 
             {/* Main Content Card */}
-            <div className="relative z-20 bg-carbon-black border border-primary-red/30 p-8 md:p-12 rounded-2xl max-w-2xl w-[90%] flex flex-col items-center text-center shadow-[0_0_40px_rgba(218,41,28,0.2)]" style={{ animation: 'pulseGlow 4s ease-in-out infinite' }}>
+            <div className="relative z-20 glass-raised rounded-3xl p-8 md:p-12 max-w-2xl w-[90%] flex flex-col items-center text-center" style={{ animation: 'pulseGlow 4s ease-in-out infinite' }}>
                 
                 {/* F1 Lights */}
                 <div className="flex gap-3 md:gap-5 mb-8 md:mb-10 bg-black/50 p-4 rounded-full border border-gray-800 shadow-inner">
@@ -159,7 +156,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                     RED FLAG
                 </h1>
                 
-                <p className="font-mono text-xs md:text-sm text-highlight-silver tracking-[0.4em] opacity-70 mb-8 border-t border-b border-white/10 py-2 w-full">
+                <p className="font-mono text-xs md:text-sm text-highlight-silver tracking-[0.4em] mb-8 border-t border-b border-white/10 py-2 w-full">
                     SESSION SUSPENDED
                 </p>
 
@@ -167,7 +164,7 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                     <p className="text-lg md:text-xl font-bold text-pure-white animate-pulse">
                         Our pit crew is working on the car{dots}
                     </p>
-                    <p className="text-sm md:text-base text-highlight-silver/60 font-light">
+                    <p className="text-sm md:text-base text-highlight-silver font-light">
                         We'll be back on track shortly.
                     </p>
                 </div>
@@ -175,20 +172,20 @@ const RedFlagScreen: React.FC<RedFlagScreenProps> = ({ message }) => {
                 {/* Telemetry Block */}
                 <div className="w-full bg-black/40 rounded-lg p-4 border border-white/5 font-mono text-xs md:text-sm space-y-2 text-left shadow-inner">
                     <div className="flex justify-between border-l-2 border-primary-red pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">STATUS</span>
-                        <span className="text-primary-red font-bold animate-pulse">RED FLAG</span>
+                        <span className="text-highlight-silver">STATUS</span>
+                        <span className="text-tone-danger font-bold animate-pulse">RED FLAG</span>
                     </div>
                     <div className="flex justify-between border-l-2 border-yellow-500 pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">SYSTEM</span>
+                        <span className="text-highlight-silver">SYSTEM</span>
                         <span className="text-yellow-500 font-bold">MAINTENANCE</span>
                     </div>
                     <div className="flex justify-between border-l-2 border-highlight-silver pl-3 bg-white/5 py-1">
-                        <span className="text-highlight-silver/70">ETA</span>
+                        <span className="text-highlight-silver">ETA</span>
                         <span className="text-pure-white font-bold animate-pulse">STAND BY...</span>
                     </div>
                 </div>
 
-                <div className="mt-8 font-mono text-xs text-highlight-silver/30 uppercase tracking-widest">
+                <div className="mt-8 font-mono text-xs text-highlight-silver uppercase tracking-widest">
                     LOCAL TIME: {time.toLocaleTimeString()}
                 </div>
             </div>

@@ -23,21 +23,26 @@ domain. Do not read anything below as "pending".
 mutate `formula-fantasy-1` or `lights-out-league-prod` — Firestore writes, Functions deploys,
 domain or DNS changes, IAM edits, traffic shifts — without explicit per-action approval.
 
-**Current production and its rollback handles (as of the 2026-11-12 release):**
+**Current production and its rollback handles (as of the 2026-12-09 release, `5234ba9`):**
 
-- Web: `lights-out-league-web-00015-wul` (commit `1c32b0a`) serves members. Rollback is
-  `lights-out-league-web-00013-zas` (commit `6319050`), still warm.
-- Portal: the 5 original callables on their `-00005` revisions, plus the 5 season callables created
-  on 2026-11-12 at `-00001`. The pre-deploy `-00004` revisions and the `update-traffic` lines to
-  restore them are in `.backups/portal-revisions-2026-11-12T23-42-44Z.txt`. A rollback leaves the
-  season callables in place, idle.
-- Data plane: `./deploy-data-plane.sh --rollback-to 6319050`, run from `prod`. It deploys an earlier
-  prod commit that already carries a `data-plane-deployed` note.
-- Rules: `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset
-  production served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
-- Data: the managed export `gs://formula-fantasy-1-season-backups/season-2026/manual-2026-11-12T23-16-57Z`
-  (full database, 518 docs, taken minutes before the release; restore with `gcloud firestore import`).
-  It predates `season_config/current` and `app_state/season_calendar`, which the release seeded.
+- Web: `lights-out-league-web-00021-cit` (commit `5234ba9`, promoted 2026-12-09T03:33Z) serves
+  members. Rollback is `lights-out-league-web-00019-qik` (commit `f2f4d44`), still warm.
+- Portal: on `5234ba9` since 2026-12-09T03:24Z. All 10 callables: the 5 originals on `-00007`, the
+  5 season callables on `-00004`. The pre-deploy revisions (`-00006` and `-00003`) and the
+  `update-traffic` lines to restore them are in `.backups/portal-revisions-2026-12-09T03-16-09Z.txt`.
+- Data plane: on `5234ba9` since 2026-12-09T03:26Z. Rollback is
+  `./deploy-data-plane.sh --rollback-to 1c32b0a`, run from `prod`. It deploys an earlier prod commit
+  that already carries a `data-plane-deployed` note.
+- Rules: still on `1c32b0a`; the 2026-12-09 release changed no rules, and its dry-run confirmed
+  production serves the committed file exactly.
+  `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset production
+  served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
+- Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T21:10:22.334Z`
+  (full database, 669 docs, taken after the 2026-12-09 release and the Archive re-run that backfilled
+  the P22 award, final standings; restore with `gcloud firestore import`). In the same folder,
+  `2026-12-09T01:57:43.332Z` (664 docs) is the last export from before that release, so it lacks
+  `app_state/pick_trends` and the P22 fields, and `manual-2026-12-02T00-18-49Z` (524 docs) is the
+  last export from before Abu Dhabi.
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -142,7 +147,7 @@ Two durable branches, adopted 2026-08-26. **Do not create another dated branch.*
 |---|---|
 | `staging` | Integration branch, and what staging deploys from. Feature branches cut from it and merge back into it. |
 | `prod` | Release branch, cut from a `staging` commit already deployed and validated in staging. Prod-staging and production images build from here. |
-| `main`, `develop`, `live-*`, `prod-migration`, `lol-codex` | Historical. Retained for the migration record, never advanced. `main` is still GitHub's default. |
+| `main`, `develop`, `live-*`, `prod-migration`, `lol-codex` | Historical. Retained for the migration record, never advanced. GitHub's default branch has been `staging` since 2026-12-09, not `main`. |
 
 Work flows `feature` → `staging` → `prod`, never the reverse. A release is a `staging` → `prod`
 merge of a commit that has already run in staging — so `prod` never contains code no environment
@@ -275,12 +280,32 @@ Because `defineSecret` pins the secret *version* current at deploy time, rotatin
 requires a redeploy — adding a version alone changes nothing. `scripts/rotate-staging-email-secret.sh`
 does that redeploy.
 
+## Agents
+
+One review agent ships in the `lol-agents` plugin (`../lol-plugins`), so it loads on every branch
+and worktree. It does not edit files, deploy or sign a gate. Its report is evidence for the person
+who signs `local-verified`; a PASS is never a gate.
+
+| Agent | Dispatch when | It returns |
+|---|---|---|
+| `lol-agents:change-verifier` | Before any feature branch merges into `staging` | The checks the changed files require, each with its output, and `PASS`, `FAIL` or `INCOMPLETE` |
+
+- Relay every failing check with its output and every `not_checked` item to the user in full.
+- `INCOMPLETE` means part of the change has no local check. Name those parts when asking the user to
+  test locally.
+- The map from changed paths to checks is `plugins/lol-agents/scripts/checks-for-diff.mjs`. A new
+  top-level directory or test suite needs a rule there, or the verifier reports it as unmapped.
+- A defect that reaches staging or production after a PASS becomes a new case in
+  `plugins/lol-agents/evals/` before its fix merges.
+- There is no design-review agent. One was tried and dropped by the 2026-11-26 baseline, because a
+  plain session reviewed UI changes against `DESIGN.md` as well; it was removed in plugin 0.2.0.
+
 ## Layout
 
 - `App.tsx` (~1000 lines) — page state machine and most app wiring.
 - `routes.ts` — URL ↔ Page mapping. Six canonical surfaces plus aliases that resolve to the
   surface which absorbed them, and a separate redirect table for retired URLs.
-- `components/` — 33 top-level `.tsx` files plus 83 more across `admin/`, `league/`, `picks/`,
+- `components/` — 35 top-level `.tsx` files plus 83 more across `admin/`, `league/`, `picks/`,
   `profile/`, `showcase/`, `standings/`, `ui/`, and `icons/`. The largest top-level files are
   `SchedulePage`, `DatabaseManagerPage`, `LeaderboardPage`, `AuthScreen`, and `PicksForm`.
 - `services/` — `firebase` (SDK init: `auth`, `db`, `functions`, from root `firebaseConfig.ts`),
@@ -301,8 +326,10 @@ does that redeploy.
   `portal-rollback.sh`, `rotate-staging-email-secret.sh`, and `bundle-audit.sh`. The prod-staging pair was deleted 2026-09-29.
 
 **The scoring engine is implemented twice** — `services/scoringService.ts` (client) and
-`functions/index.js` (server) implement the same math independently. A scoring rule change must
-land in both or the two will disagree. See `SCORING_AUDIT_LOGIC.md`.
+`functions/scoring.js` (server, moved out of `functions/index.js` in the 2026-12-09 release)
+implement the same math independently. A scoring rule change must land in both or the two will
+disagree; `services/scoringParity.test.ts` holds them to identical results. See
+`SCORING_AUDIT_LOGIC.md`.
 
 **The season lives in Firestore, not in code.** `season_config/current` holds the active season id,
 label, lifecycle status (`active` → `concluded` → `archived` → `setup` → `active`) and
@@ -378,22 +405,36 @@ staging design and the captured production baseline.
 **Season rollover is in production since 2026-11-12** (`1c32b0a`; tracked as `[ROLL-xx]` in the
 Lights Out League tracker). Production serves the season rules, `season_config/current` and
 `app_state/season_calendar` are seeded for 2026, both Functions deployments read them, and the portal
-hosts the five season callables. No lifecycle step has run in production yet. Record:
-`../worklog/november-2026-release.md`.
+hosts the five season callables. The 2026 season is closed: production is `archived`, with a backup
+newer than the archive, so Start new season is the next lifecycle step. Records:
+`../worklog/november-2026-release.md`, `../worklog/season-rollover.md`.
 
-- **`[ROLL-20]` blocks the December archive.** Production holds `app_state/survival_config`, a
-  leftover from March 2026 that `functions/season-ops/archive-plan.js` does not classify, so
-  `archiveSeason` would refuse before writing anything. Classify it and redeploy the portal before
-  `[ROLL-06]`.
-- **`[ROLL-06]` season close, Dec 6–13.** Conclude, Archive and Take backup from Season Control. Take
-  backup is the first production run of the portal service account's export grant
-  (`datastore.importExportAdmin` on `formula-fantasy-1`, cross-project).
+- **`[ROLL-20]` is live** (portal from `212454d`, 2026-12-01): `archiveSeason` archives the March
+  2026 leftover `app_state/survival_config`, so Archive no longer refuses.
+- **`[ROLL-06]` season close is done.** Conclude and Archive ran on 2026-12-06. A post-race penalty
+  swapped Abu Dhabi P4 and P5 that evening, so Archive was re-run on 2026-12-09 (UTC) and Take backup
+  followed: the first production run of the portal service account's cross-project export grant, and
+  it succeeded.
+- **A results edit after Archive leaves the archive stale.** The scoring trigger still re-scores the
+  live standings, but `season_archives/{seasonId}` and `career_stats` only change when Archive is
+  re-run, and a backup must follow it. Conclude cannot re-run, so `season_config/current.finalPodium`
+  (the Home banner) keeps the points Conclude stored.
 - **`[ROLL-07]` 2027 start, Jan–Feb.** Start new season, `seed-season.js --calendar-only`, the
-  schedule paste, Open season. `[ROLL-19]` Hall of Fame v2 ships with it; only its champion-hero part
-  is live.
-- **Code freeze from Nov 20 until `[ROLL-06]`**, apart from `[ROLL-20]`.
+  schedule paste, Open season. The `[ROLL-21]`, `[ROLL-22]` and `[ROLL-23]` fixes must ship before it.
+- **`[ROLL-19]` Hall of Fame v2 is live** (web, portal and data plane from `5234ba9`, 2026-12-09),
+  shipped ahead of `[ROLL-07]`. Archive was re-run on 2026 at 2026-12-09T21:09Z, the
+  first run of the changed Archive code against a real Firestore, and Take backup followed.
+  `season_archives/2026` now carries `p22Award` and all 41 `career_stats` documents carry `p22Awards`.
+- **Pick trends are live** (`[H-3]`, `5234ba9`). The server writes `app_state/pick_trends` on every
+  scoring run and the Popular view reads it. Recalculate scores created it in production on
+  2026-12-09.
+- **The code freeze (Nov 20 until `[ROLL-06]`) is over.** The parked post-season branches can merge
+  into `staging` again.
 - **Production no longer serves Survival rules.** The 2026-11-12 rules deploy removed the
   `survival_picks` and `survival_standings` rules, which existed only in the live ruleset. The data
   is untouched. Podium Survival (parked for 2027) must bring its own rules.
 - **Firing the results trigger on purpose** (the post-deploy check in `deploy-data-plane.sh`): use
-  Delete results on a race with no results. The results form refuses partial saves.
+  Delete results on a race with no results. The results form refuses partial saves. Once a season is
+  complete no such race exists, and Delete results on a scored race erases real results: skip the
+  step. That was the case on 2026-12-09, so the triggers deployed from `5234ba9` had not fired when
+  this was written.

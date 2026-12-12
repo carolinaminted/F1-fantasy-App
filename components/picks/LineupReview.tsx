@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, Chip, teamColor, withAlpha, NUMERIC } from '../ui/index.ts';
+import { alertTone } from '../ui/tokens.ts';
 import { EntityClass } from '../../types.ts';
 import type { Constructor, Driver, PickSelection } from '../../types.ts';
 import type { SubmitState } from '../PicksForm.tsx';
@@ -110,7 +111,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
                 if (!id) {
                   return (
                     <span key={i}
-                      className="text-[11px] italic text-highlight-silver/50 border border-dashed border-pure-white/15 rounded-md px-2 py-1">
+                      className="text-[11px] italic text-highlight-silver border border-dashed border-pure-white/15 rounded-md px-2 py-1">
                       empty — scores 0
                     </span>
                   );
@@ -131,7 +132,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
                     className="inline-flex items-center gap-2 rounded-md border border-pure-white/10 px-2.5 py-1.5">
                     <span className="text-xs font-bold text-pure-white">{nameFor(id, row.type)}</span>
                     {row.countsUsage && (
-                      <span className={`text-[10px] text-highlight-silver/80 ${NUMERIC}`}>
+                      <span className={`text-[10px] text-highlight-silver ${NUMERIC}`}>
                         {used} → {used + 1} / {limit}
                       </span>
                     )}
@@ -143,6 +144,7 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
         ))}
       </div>
 
+      {/* The three callouts are alerts, not surfaces, so Open keeps them: the tone is their edge and a tint beneath. */}
       <div aria-live="polite">
         {submitState === 'slow' && (
           <p className="mt-4 text-xs text-highlight-silver">
@@ -150,16 +152,16 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
           </p>
         )}
         {submitState === 'error' && submitError && (
-          <div className="mt-4 rounded-lg border border-primary-red/40 bg-primary-red/10 p-3">
-            <p className="text-xs font-bold text-primary-red">Your picks are not locked in.</p>
+          <div className="mt-4 glass rounded-2xl p-3" style={alertTone('danger')}>
+            <p className="text-xs font-bold text-tone-danger">Your picks are not locked in.</p>
             <p className="mt-1 text-[11px] text-ghost-white/90">{submitError}</p>
           </div>
         )}
       </div>
 
       {validationIssues.length > 0 && (
-        <div className="mt-4 rounded-lg border border-primary-red/40 bg-primary-red/10 p-3">
-          <p className="text-xs font-bold text-primary-red">This lineup can no longer be saved:</p>
+        <div className="mt-4 glass rounded-2xl p-3" style={alertTone('danger')}>
+          <p className="text-xs font-bold text-tone-danger">This lineup can no longer be saved:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {validationIssues.map((issue, i) => (
               <li key={i} className="text-[11px] text-ghost-white/90">{issue}</li>
@@ -169,12 +171,12 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
       )}
 
       {emptyCount > 0 && (
-        <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
-          <p className="text-xs font-bold text-amber-200">
+        <div className="mt-4 glass rounded-2xl p-3" style={alertTone('warning')}>
+          <p className="text-xs font-bold text-tone-warning">
             {emptyCount} empty {emptyCount === 1 ? 'slot' : 'slots'} — {emptyCount === 1 ? 'it scores' : 'they score'} 0 points.
           </p>
           {exhaustedLabels.length > 0 && (
-            <p className="text-[11px] text-amber-300/80 mt-1">
+            <p className="text-[11px] text-tone-warning mt-1">
               You have used every available pick for: {exhaustedLabels.join(', ')}.
             </p>
           )}

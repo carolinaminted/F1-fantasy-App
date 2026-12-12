@@ -1,0 +1,34 @@
+import React, { Suspense, createContext, useContext } from 'react';
+import type { GlassLensProps } from './glass-lens';
+import type { GlassLayerProps } from './glass-layer';
+
+/**
+ * Our only door into the vendored engine. Nothing else may import ./engine, ./glass-lens or
+ * ./glass-layer directly: the dynamic import here is what keeps the engine out of the entry
+ * chunk (scripts/check-glass-chunk.mjs fails the build check otherwise). Without WebGL2, on
+ * admin, or before the chunk arrives, the slots render nothing and the flat glass-lens
+ * highlight is the whole look.
+ */
+const Lens = React.lazy(() => import('./glass-lens'));
+const Layer = React.lazy(() => import('./glass-layer'));
+
+const GlassEngineContext = createContext(true);
+export const GlassEngineProvider = GlassEngineContext.Provider;
+
+const canGlass = typeof window !== 'undefined' && 'WebGL2RenderingContext' in window;
+
+// The provider covers the shell; the path check covers what renders outside App (the Toast
+// lives in ToastProvider, in index.tsx), so admin never loads the engine either way.
+const onAdmin = () => window.location.pathname.startsWith('/admin');
+
+export function GlassLensSlot(props: GlassLensProps) {
+  const enabled = useContext(GlassEngineContext);
+  if (!enabled || !canGlass || onAdmin()) return null;
+  return <Suspense fallback={null}><Lens {...props} /></Suspense>;
+}
+
+export function GlassLayerSlot(props: GlassLayerProps) {
+  const enabled = useContext(GlassEngineContext);
+  if (!enabled || !canGlass || onAdmin()) return null;
+  return <Suspense fallback={null}><Layer {...props} /></Suspense>;
+}

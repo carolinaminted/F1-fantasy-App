@@ -1,6 +1,7 @@
 export { PageHeader } from './PageHeader.tsx';
 export { EventSelector } from './EventSelector.tsx';
 export { PageShell } from './PageShell.tsx';
+export { RankedTile } from './RankedTile.tsx';
 export { SectionHeader } from './SectionHeader.tsx';
 export { Tile } from './Tile.tsx';
 export { StatTile } from './StatTile.tsx';
@@ -16,7 +17,11 @@ export { EmptyState } from './EmptyState.tsx';
 export { Banner } from './Banner.tsx';
 export { ThemeToggle } from './ThemeToggle.tsx';
 export { ThemeSwitch } from './ThemeSwitch.tsx';
+export { GlassSwitch } from './GlassSwitch.tsx';
+export { GlassButton } from './GlassButton.tsx';
+export { LightField } from './LightField.tsx';
 export {
-  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_INTERACTIVE, NUMERIC,
+  CATEGORY_THEME, TONE_THEME, TILE_BASE, TILE_DENSE, TILE_INTERACTIVE, NUMERIC, MEDAL_TEXT,
+  MEDAL_GLOW, YOU_OUTLINE, standingsRow, listRowClass, scorePlace,
   teamColor, withAlpha, alphaOf, type Category, type Tone,
 } from './tokens.ts';

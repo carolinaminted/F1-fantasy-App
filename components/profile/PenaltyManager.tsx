@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminIcon } from '../icons/AdminIcon.tsx';
 import { NUMERIC } from '../ui/index.ts';
+import { SECONDARY_PILL, PILL_FOCUS_WITHIN } from '../ui/tokens.ts';
 
 interface PenaltyManagerProps {
   eventId: string;
@@ -43,21 +44,21 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
   };
 
   return (
-    <div className="mt-4 rounded-lg border border-primary-red/30 bg-primary-red/[0.08] p-4">
+    <div className="mt-4 rounded-2xl border border-primary-red/30 p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary-red">
+        <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-tone-danger">
           <AdminIcon className="w-4 h-4" /> Penalty Tribunal
         </h4>
         <div className="flex items-center gap-2">
           <label className="hidden text-[10px] font-bold uppercase text-highlight-silver sm:block">
             Deduction
           </label>
-          <div className="flex items-center gap-1 rounded border border-pure-white/15 bg-carbon-black px-2 py-1 transition-colors focus-within:border-primary-red">
+          <div className={`flex items-center gap-1 glass-pill rounded-xl px-2 py-1 ${PILL_FOCUS_WITHIN}`}>
             <input
               type="number" min="0" max="100"
               value={penaltyPercent}
               onChange={e => setPenaltyPercent(e.target.value)}
-              className={`w-10 bg-transparent text-right text-sm text-pure-white focus:outline-none ${NUMERIC}`}
+              className={`w-10 bg-transparent text-right text-sm text-pure-white focus-visible:outline-none ${NUMERIC}`}
             />
             <span className="text-xs font-bold text-highlight-silver">%</span>
           </div>
@@ -74,14 +75,14 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
             value={reason}
             onChange={e => setReason(e.target.value)}
             placeholder="e.g. Late Submission"
-            className="w-full rounded border border-pure-white/15 bg-carbon-black px-2.5 py-1.5 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+            className="w-full glass-pill rounded-xl px-2.5 py-1.5 text-sm text-pure-white"
           />
         </div>
         <div className="flex gap-2 pt-1">
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 rounded bg-primary-red px-4 py-2 text-xs font-bold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex-1 rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {isSaving ? 'Applying…' : 'Apply Penalty'}
           </button>
@@ -89,7 +90,7 @@ export const PenaltyManager: React.FC<PenaltyManagerProps> = ({
             onClick={handleClear}
             disabled={isSaving}
             type="button"
-            className="rounded bg-green-600 px-4 py-2 text-xs font-bold text-on-primary transition-colors hover:bg-green-500 disabled:opacity-50"
+            className={`${SECONDARY_PILL} disabled:opacity-50`}
           >
             Clear
           </button>

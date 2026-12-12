@@ -28,7 +28,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -38,11 +38,11 @@ export const Modal: React.FC<ModalProps> = ({
         className={[
           // Cap the panel and scroll the body inside it, so long content (a season of
           // per-race breakdowns) never pushes the header or footer off screen.
-          'w-full max-h-[85vh] flex flex-col bg-accent-gray rounded-xl ring-1 ring-pure-white/10 border',
+          'w-full max-h-[85vh] flex flex-col glass-raised rounded-3xl',
           SIZE[size],
           urgent
-            ? 'border-primary-red/50 shadow-[0_0_50px_rgba(218,41,28,0.2)]'
-            : 'border-pure-white/10 shadow-2xl',
+            ? 'shadow-[0_0_0_1px_rgba(218,41,28,0.5),0_0_50px_rgba(218,41,28,0.25)]'
+            : '',
         ].join(' ')}
       >
         {title && (

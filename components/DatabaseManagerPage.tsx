@@ -9,7 +9,8 @@ import { SyncIcon } from './icons/SyncIcon.tsx';
 import { CopyIcon } from './icons/CopyIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { getGenericDocuments, saveGenericDocument, deleteGenericDocument } from '../services/firestoreService.ts';
-import { NUMERIC } from './ui/index.ts';
+import { NUMERIC, PageShell, TONE_THEME } from './ui/index.ts';
+import { alertTone, ROW_HOVER } from './ui/tokens.ts';
 import { ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { Timestamp } from '@firebase/firestore';
@@ -185,18 +186,19 @@ const CellContent: React.FC<{
         header === 'Action'
     ) {
         const lower = valStr.toLowerCase();
-        let colorClasses = "bg-pure-white/10 text-highlight-silver border-pure-white/20";
+        const tone = (t: keyof typeof TONE_THEME) => `${TONE_THEME[t].bg} ${TONE_THEME[t].text} ${TONE_THEME[t].border}`;
+        let colorClasses = tone('neutral');
 
         if (['paid', 'active', 'yes', 'completed', 'enabled', 'normal', 'verified'].includes(lower)) {
-            colorClasses = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+            colorClasses = tone('success');
         } else if (['exempt', 'admin'].includes(lower)) {
-            colorClasses = "bg-pure-white/15 text-pure-white border-pure-white/40";
+            colorClasses = `${TONE_THEME.neutral.bg} text-pure-white ${TONE_THEME.neutral.border}`;
         } else if (['pending', 'reserved', 'flagged', 'maintenance'].includes(lower)) {
-            colorClasses = "bg-amber-500/15 text-amber-300 border-amber-500/30";
+            colorClasses = tone('warning');
         } else if (['unpaid', 'used', 'no', 'disabled', 'failed', 'locked'].includes(lower)) {
-            colorClasses = "bg-red-500/15 text-red-400 border-red-500/30";
+            colorClasses = tone('danger');
         } else if (header === 'Action') {
-            colorClasses = "bg-primary-red/20 text-primary-red border-primary-red/30 font-black";
+            colorClasses = `${tone('danger')} font-black`;
         }
 
         return (
@@ -210,7 +212,7 @@ const CellContent: React.FC<{
     if (header === 'Rank') {
         if (valStr === '-' || !valStr) return <span className="text-highlight-silver opacity-50">-</span>;
         return (
-            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/10 text-amber-400 border border-amber-500/30 font-mono">
+            <span className={`px-2 py-0.5 rounded text-[10px] font-black border ${TONE_THEME.warning.bg} ${TONE_THEME.warning.text} ${TONE_THEME.warning.border} font-mono`}>
                 {valStr.startsWith('#') ? valStr : `#${valStr}`}
             </span>
         );
@@ -219,7 +221,7 @@ const CellContent: React.FC<{
     // 3. Currency Amount
     if (header === 'Amount') {
         return (
-            <span className="font-mono font-bold text-emerald-400">
+            <span className="font-mono font-bold text-tone-success">
                 {valStr.startsWith('$') ? valStr : `$${valStr}`}
             </span>
         );
@@ -228,7 +230,7 @@ const CellContent: React.FC<{
     // 4. Counts & Pick summary badges
     if (header === 'Events Picked' || header === 'Request Count') {
         return (
-            <span className="font-mono font-bold px-2 py-0.5 rounded bg-pure-white/5 border border-pure-white/10 text-highlight-silver text-[11px]">
+            <span className={`font-mono font-bold px-2 py-0.5 rounded border ${TONE_THEME.neutral.bg} ${TONE_THEME.neutral.border} text-highlight-silver text-[11px]`}>
                 {valStr}
             </span>
         );
@@ -252,7 +254,7 @@ const CellContent: React.FC<{
 };
 
 const DatabaseLoader = () => (
-    <div className="flex flex-col items-center justify-center h-full min-h-[400px] w-full bg-carbon-black/20 animate-fade-in gap-6">
+    <div className="flex flex-col items-center justify-center h-full min-h-[400px] w-full animate-fade-in gap-6">
         <div className="relative w-20 h-20">
             {/* Outer Ring */}
             <div className="absolute inset-0 border-2 border-t-primary-red border-r-transparent border-b-primary-red border-l-transparent rounded-full animate-spin"></div>
@@ -456,7 +458,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
     const DashboardAction = (
         <button 
             onClick={() => setAdminSubPage('dashboard')}
-            className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors bg-carbon-black/50 px-4 py-2 rounded-lg border border-pure-white/10 hover:border-pure-white/30"
+            className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors glass-pill glass-interactive px-4 py-2 rounded-full"
         >
             <BackIcon className="w-4 h-4" /> 
             <span className="text-sm font-bold">Dashboard</span>
@@ -464,7 +466,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
     );
 
     return (
-        <div className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
+        <PageShell bare className="flex flex-col h-full overflow-hidden text-pure-white w-full max-w-7xl mx-auto">
             <div className="flex-none">
                 <PageHeader 
                     title="DATABASE EDITOR" 
@@ -476,9 +478,9 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
             <div className="flex-1 flex flex-col min-h-0 px-2 md:px-0 pb-0 md:pb-8">
                 
                 {/* Main: Document List */}
-                <div className="flex-1 bg-carbon-fiber rounded-xl border border-pure-white/10 shadow-xl overflow-hidden flex flex-col min-h-0">
+                <div className="flex-1 glass-dense g-surface rounded-3xl overflow-hidden flex flex-col min-h-0">
                     {/* Unified Header with Dropdown */}
-                    <div className="p-3 md:p-4 border-b border-pure-white/10 bg-carbon-black/50 flex justify-between items-center flex-none gap-3">
+                    <div className="p-3 md:p-4 border-b border-pure-white/10 flex justify-between items-center flex-none gap-3">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                             <h3 className="text-xs font-black text-highlight-silver uppercase tracking-widest hidden sm:block">
                                 Collection:
@@ -487,7 +489,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 <select
                                     value={selectedCollection}
                                     onChange={(e) => setSelectedCollection(e.target.value)}
-                                    className="w-full appearance-none bg-carbon-black border border-pure-white/20 rounded-lg py-2 pl-3 pr-10 text-pure-white font-bold uppercase tracking-wider focus:outline-none focus:border-primary-red focus:ring-1 focus:ring-primary-red shadow-lg transition-colors text-xs md:text-sm"
+                                    className="w-full appearance-none glass-pill rounded-xl py-2 pl-3 pr-10 text-pure-white font-bold uppercase tracking-wider text-xs md:text-sm"
                                 >
                                     {COLLECTIONS.map(col => (
                                         <option key={col} value={col} className="bg-carbon-black text-ghost-white">{col}</option>
@@ -499,12 +501,12 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="hidden md:block text-[10px] font-mono text-highlight-silver opacity-50 mr-2">
+                            <span className="hidden md:block text-[10px] font-mono text-highlight-silver mr-2">
                                 {documents.length} items visible
                             </span>
                             <button 
                                 onClick={() => fetchDocs(selectedCollection)} 
-                                className="p-2 hover:bg-pure-white/10 rounded-full transition-colors text-highlight-silver hover:text-pure-white border border-transparent hover:border-pure-white/10"
+                                className="p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white"
                                 title="Refresh"
                             >
                                 <SyncIcon className="w-4 h-4" />
@@ -512,18 +514,18 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar bg-carbon-black/20 pb-24 md:pb-0 relative">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-0 relative">
                         {isLoading ? (
                             <DatabaseLoader />
                         ) : documents.length === 0 ? (
-                            <div className="p-12 text-center text-highlight-silver italic opacity-50 flex flex-col items-center justify-center h-full">
+                            <div className="p-12 text-center text-highlight-silver italic flex flex-col items-center justify-center h-full">
                                 <DatabaseIcon className="w-16 h-16 mb-4 opacity-20" />
                                 <span>No documents found in {selectedCollection}.</span>
                             </div>
                         ) : (
                             <div className="flex flex-col">
                                 {/* Desktop Table Header */}
-                                <div className="hidden md:grid grid-cols-12 gap-4 bg-carbon-black/30 sticky top-0 z-10 p-3 border-b border-pure-white/10 text-[10px] font-black uppercase text-highlight-silver tracking-widest backdrop-blur-sm">
+                                <div className="hidden md:grid grid-cols-12 gap-4 glass-chrome sticky top-0 z-10 p-3 text-[10px] font-black uppercase text-highlight-silver tracking-widest">
                                     {COLLECTION_CONFIG[selectedCollection]?.headers.map((header, i) => {
                                         const config = COLLECTION_CONFIG[selectedCollection];
                                         const spanClass = config?.colSpans?.[i] || (i === 0 ? "col-span-2" : "col-span-3");
@@ -543,7 +545,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 </div>
 
                                 {/* List Items (Responsive: Cards on Mobile, Grid Rows on Desktop) */}
-                                <div className="p-2 md:p-0 space-y-2 md:space-y-0">
+                                <div className="px-2 md:px-0">
                                     {sortedDocuments.map(doc => {
                                         const config = COLLECTION_CONFIG[selectedCollection];
                                         const fields = config ? config.getFields(doc) : [];
@@ -551,14 +553,14 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             <div 
                                                 key={doc.id}
                                                 onClick={() => openEditor(doc)}
-                                                className="group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 rounded-lg md:rounded-none md:border-b border-pure-white/10 bg-carbon-fiber md:bg-transparent hover:bg-pure-white/5 transition-all cursor-pointer border border-pure-white/5 md:border-x-0 md:border-t-0 shadow-md md:shadow-none animate-fade-in"
+                                                className={`group relative flex flex-col md:grid md:grid-cols-12 md:gap-4 p-4 md:p-3 border-b border-pure-white/10 cursor-pointer animate-fade-in ${ROW_HOVER}`}
                                             >
                                                 {fields.map((field, i) => {
                                                     const spanClass = config?.colSpans?.[i] || (i === 0 ? "col-span-2 font-bold" : "col-span-3");
                                                     const headerName = config?.headers[i] || '';
                                                     return (
                                                         <div key={i} className={`${spanClass} text-xs text-pure-white truncate flex items-center`}>
-                                                            <span className="md:hidden text-[9px] uppercase tracking-widest opacity-50 mr-2 font-sans font-bold shrink-0">
+                                                            <span className="md:hidden text-[9px] uppercase tracking-widest text-highlight-silver mr-2 font-sans font-bold shrink-0">
                                                                 {headerName}:
                                                             </span>
                                                             <CellContent header={headerName} value={field} />
@@ -582,7 +584,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 <button
                                     onClick={() => fetchDocs(selectedCollection, true)}
                                     disabled={isPaging}
-                                    className="px-6 py-2 bg-carbon-black border border-pure-white/10 rounded-lg text-xs font-bold text-highlight-silver hover:text-pure-white hover:border-pure-white/30 transition-all disabled:opacity-50 w-full md:w-auto"
+                                    className="px-6 py-2 glass-pill glass-interactive rounded-full text-xs font-bold text-highlight-silver hover:text-pure-white transition-all disabled:opacity-50 w-full md:w-auto"
                                 >
                                     {isPaging ? 'Loading...' : 'Load More'}
                                 </button>
@@ -594,29 +596,30 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
 
             {/* JSON Editor Modal (Full Screen on Mobile) */}
             {selectedDoc && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center bg-carbon-black/95 backdrop-blur-md p-0 md:p-4 animate-fade-in" onClick={closeEditor}>
-                    <div className="bg-carbon-fiber md:border border-pure-white/10 rounded-none md:rounded-xl w-full md:w-[95vw] md:max-w-[1600px] h-full md:h-[90vh] flex flex-col shadow-2xl animate-scale-in" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-0 md:p-4 animate-fade-in" onClick={closeEditor}>
+                    <div className="glass-raised rounded-none md:rounded-3xl w-full md:w-[95vw] md:max-w-[1600px] h-full md:h-[90vh] flex flex-col animate-scale-in" onClick={e => e.stopPropagation()}>
                         
                         {/* Header */}
-                        <div className="p-4 border-b border-pure-white/10 bg-carbon-black/80 flex flex-row justify-between items-center gap-3 shrink-0 pb-safe-top">
+                        <div className="p-4 border-b border-pure-white/10 flex flex-row justify-between items-center gap-3 shrink-0 pb-safe-top">
                             <div className="min-w-0">
                                 <h3 className="text-lg md:text-xl font-bold text-pure-white">Edit Document</h3>
-                                <p className="text-[10px] md:text-xs text-highlight-silver font-mono truncate max-w-[200px] md:max-w-none opacity-70">
+                                <p className="text-[10px] md:text-xs text-highlight-silver font-mono truncate max-w-[200px] md:max-w-none">
                                     {selectedCollection} / {selectedDoc.id}
                                 </p>
                             </div>
                             <button 
                                 onClick={closeEditor} 
-                                className="bg-pure-white/10 hover:bg-pure-white/20 text-pure-white rounded-full p-2 transition-colors"
+                                aria-label="Close"
+                                className="glass-pill glass-interactive text-pure-white rounded-full p-2"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                             </button>
                         </div>
 
                         {/* Editor Area */}
-                        <div className="flex-1 bg-elev-3 p-0 relative overflow-hidden flex flex-col">
+                        <div className="flex-1 glass p-0 relative overflow-hidden flex flex-col">
                             <div className="absolute top-2 right-2 z-10 flex gap-2">
-                                <button onClick={handleCopyToClipboard} className="p-2 bg-carbon-black/80 rounded hover:bg-pure-white/10 text-highlight-silver transition-colors border border-pure-white/5" title="Copy JSON">
+                                <button onClick={handleCopyToClipboard} className="p-2 rounded-full text-highlight-silver hover:text-pure-white transition-colors" title="Copy JSON">
                                     <CopyIcon className="w-4 h-4" />
                                 </button>
                             </div>
@@ -634,7 +637,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                     setJsonContent(e.target.value);
                                     setJsonError(null);
                                 }}
-                                className="w-full h-full bg-transparent text-green-400 font-mono text-xs md:text-base leading-relaxed p-4 md:p-6 outline-none resize-none"
+                                className="w-full h-full bg-transparent text-tone-success font-mono text-xs md:text-base leading-relaxed p-4 md:p-6 outline-none resize-none"
                                 spellCheck={false}
                                 autoCapitalize="off"
                                 autoComplete="off"
@@ -643,11 +646,11 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                         </div>
 
                         {/* Footer / Error Bar */}
-                        <div className="p-4 border-t border-pure-white/10 bg-carbon-black/80 flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 pb-safe-bottom">
+                        <div className="p-4 border-t border-pure-white/10 flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 pb-safe-bottom">
                             
                             {confirmDelete ? (
                                 <div className="w-full flex flex-col md:flex-row gap-4 items-center animate-fade-in">
-                                    <div className="flex-1 text-red-500 font-bold text-sm text-center md:text-left">
+                                    <div className="flex-1 text-tone-danger font-bold text-sm text-center md:text-left">
                                         ⚠️ Delete this document permanently?
                                     </div>
                                     <div className="flex gap-3 w-full md:w-auto justify-center">
@@ -655,7 +658,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             onClick={() => setConfirmDelete(false)}
                                             disabled={isSaving}
                                             type="button"
-                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 bg-transparent border border-highlight-silver text-highlight-silver font-bold rounded-lg text-xs uppercase hover:text-pure-white hover:border-pure-white transition-colors"
+                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 glass-pill glass-interactive text-highlight-silver font-bold rounded-lg text-xs uppercase hover:text-pure-white"
                                         >
                                             Cancel
                                         </button>
@@ -674,11 +677,11 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                 <div className="w-full flex flex-col md:flex-row gap-4">
                                     <div className="flex-1 w-full md:w-auto order-2 md:order-1">
                                         {jsonError ? (
-                                            <p className="text-xs font-bold text-red-500 bg-red-900/20 px-3 py-2 rounded border border-red-500/30 text-center md:text-left">
+                                            <p className="glass rounded-2xl px-3 py-2 text-xs font-bold text-tone-danger text-center md:text-left" style={alertTone('danger')}>
                                                 Syntax Error: {jsonError}
                                             </p>
                                         ) : (
-                                            <p className="text-[10px] md:text-xs text-highlight-silver opacity-60 text-center md:text-left hidden md:block">
+                                            <p className="text-[10px] md:text-xs text-highlight-silver text-center md:text-left hidden md:block">
                                                 Standard JSON format required. Keys must be quoted.
                                             </p>
                                         )}
@@ -688,7 +691,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                                             onClick={handleDeleteClick}
                                             disabled={isSaving}
                                             type="button"
-                                            className="px-4 py-3 md:py-2 bg-red-900/20 hover:bg-red-900/40 text-red-500 font-bold rounded-lg border border-red-500/30 text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
+                                            className="px-4 py-3 md:py-2 text-tone-danger font-bold rounded-lg border border-primary-red/40 hover:bg-primary-red hover:text-on-primary text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
                                         >
                                             <TrashIcon className="w-4 h-4" /> <span className="md:hidden">Delete</span>
                                         </button>
@@ -718,11 +721,11 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                 busy={isSaving}
                 busyLabel="Saving…"
             >
-                <p className={`rounded-lg border border-pure-white/10 bg-carbon-black px-3 py-2 text-xs text-highlight-silver ${NUMERIC}`}>
+                <p className={`glass-pill rounded-xl px-3 py-2 text-xs text-highlight-silver ${NUMERIC}`}>
                     {selectedCollection} / {selectedDoc?.id}
                 </p>
             </ConfirmModal>
-        </div>
+        </PageShell>
     );
 };
 

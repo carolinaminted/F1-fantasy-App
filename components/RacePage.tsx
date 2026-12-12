@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import HomePage from './HomePage.tsx';
 import SchedulePage from './SchedulePage.tsx';
-import { SegmentedControl, type Segment } from './ui/index.ts';
+import { SegmentedControl, PageShell, type Segment } from './ui/index.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { CalendarIcon } from './icons/CalendarIcon.tsx';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
@@ -45,8 +45,8 @@ interface RacePageProps {
  * with a flag set.
  *
  * The view lives in the URL (`/race?view=results`) so a specific view is linkable.
- * The two hosted components are unchanged: Picks is event-centric and keeps its own
- * event selector, while Weekend and Results are calendar views over the whole season.
+ * Picks is event-centric and keeps its own event selector, while Weekend and Results are
+ * calendar views over the whole season. Each draws the view switch under its own title.
  */
 const RacePage: React.FC<RacePageProps> = ({
   user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors,
@@ -56,11 +56,17 @@ const RacePage: React.FC<RacePageProps> = ({
   const raw = searchParams.get('view');
   const view: RaceView = isRaceView(raw) ? raw : 'picks';
 
-  const setView = (next: RaceView) => {
+  const setView = useCallback((next: RaceView) => {
     const params = new URLSearchParams(searchParams);
     params.set('view', next);
     setSearchParams(params, { replace: true });
-  };
+  }, [searchParams, setSearchParams]);
+
+  // Each view draws it under its own page title, so the title leads and the switch follows.
+  const viewSwitch = useMemo(
+    () => <SegmentedControl segments={VIEWS} value={view} onChange={setView} />,
+    [view, setView],
+  );
 
   const body = useMemo(() => {
     if (view === 'picks') {
@@ -78,6 +84,7 @@ const RacePage: React.FC<RacePageProps> = ({
           initialEventId={targetEventId}
           cancelledEventIds={cancelledEventIds}
           raceResults={raceResults}
+          viewSwitch={viewSwitch}
         />
       );
     }
@@ -94,23 +101,23 @@ const RacePage: React.FC<RacePageProps> = ({
         initialEventId={targetEventId}
         initialViewResults={view === 'results'}
         detailMode={view === 'results' ? 'inline' : 'modal'}
+        viewSwitch={viewSwitch}
       />
     );
   }, [
     view, user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers,
     allConstructors, events, cancelledEventIds, schedules, raceResults, onRefresh,
-    setActivePage, targetEventId,
+    setActivePage, targetEventId, viewSwitch,
   ]);
 
   return (
-    <div className="flex flex-col h-full w-full">
-      <div className="flex-none flex justify-center px-4 pt-2 md:pt-4">
-        <SegmentedControl segments={VIEWS} value={view} onChange={v => setView(v)} />
-      </div>
+    // The whole page is glass v2, the view switch included. The event modal and the pick sheets render inside
+    // the body, so they follow the scope.
+    <PageShell bare className="flex flex-col h-full w-full">
       <div className="flex-1 min-h-0 flex flex-col">
         {body}
       </div>
-    </div>
+    </PageShell>
   );
 };
 

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { GlassLayerSlot } from './liquid-glass/lazy.tsx';
 
 export interface ToastMessage {
   id: string;
@@ -29,10 +30,12 @@ const ToastItem: React.FC<{ toast: ToastMessage; onRemove: () => void }> = ({ to
     return () => clearTimeout(timer);
   }, [onRemove]);
 
-  const bgColors = {
-    success: 'bg-green-900/90 border-green-500 shadow-green-500/20',
-    error: 'bg-red-900/90 border-primary-red shadow-primary-red/20',
-    info: 'bg-accent-gray/90 border-highlight-silver shadow-pure-white/10',
+  // The tone's fill lives in styles/glass.css ([data-toast]). The accent edge is a stripe, not
+  // border-l-4: the glass's own border, and the engine once it draws, would erase a border.
+  const stripes = {
+    success: 'bg-green-500',
+    error: 'bg-primary-red',
+    info: 'bg-white/60',
   };
 
   const icons = {
@@ -54,18 +57,22 @@ const ToastItem: React.FC<{ toast: ToastMessage; onRemove: () => void }> = ({ to
       // ink would leave those unreadable while fixing only the neutral one. A dark snackbar
       // over a light page is also the conventional shape.
       data-theme="dark"
-      className={`pointer-events-auto flex items-start gap-3 p-4 rounded-lg border-l-4 shadow-xl backdrop-blur-md text-white animate-fade-in-down transition-all transform hover:scale-[1.02] cursor-pointer ${bgColors[toast.type]}`} 
+      data-toast={toast.type}
+      data-glass-host=""
+      className="pointer-events-auto relative isolate flex items-start gap-3 p-4 pl-6 rounded-3xl glass-raised text-white animate-fade-in-down transition-all transform hover:scale-[1.02] cursor-pointer"
       onClick={onRemove}
       role="alert"
       aria-live="assertive"
     >
-      <div className="shrink-0 pt-0.5">
+      <GlassLayerSlot tint={0.8} blur={6} swell={false} pull={false} />
+      <span aria-hidden="true" className={`absolute inset-y-3 left-2.5 z-20 w-1 rounded-full ${stripes[toast.type]}`} />
+      <div className="relative z-20 shrink-0 pt-0.5">
         {icons[toast.type]}
       </div>
-      <p className="text-sm font-medium flex-1 pt-0.5 leading-tight">{toast.message}</p>
+      <p className="relative z-20 text-sm font-medium flex-1 pt-0.5 leading-tight">{toast.message}</p>
       <button 
         onClick={(e) => { e.stopPropagation(); onRemove(); }} 
-        className="text-white/50 hover:text-white transition-colors"
+        className="relative z-20 text-white/50 hover:text-white transition-colors"
         aria-label="Close notification"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>

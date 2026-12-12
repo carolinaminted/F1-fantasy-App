@@ -1,11 +1,14 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScoringSettingsDoc, ScoringProfile, PointsSystem } from '../types.ts';
 import { saveScoringSettings } from '../services/firestoreService.ts';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { DEFAULT_POINTS_SYSTEM } from '../constants.ts';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
-import { Tile, EmptyState, Chip, CATEGORY_THEME } from './ui/index.ts';
+import { Tile, EmptyState, Chip, PageShell, CATEGORY_THEME } from './ui/index.ts';
+import { ROW_HOVER, PILL_FOCUS_WITHIN } from './ui/tokens.ts';
+import { useFloatingMenu } from './ui/useFloatingMenu.ts';
+import { createPortal } from 'react-dom';
 import { AdminToolShell, ConfirmModal, useUnsavedChanges, UnsavedChangesBanner } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { useSeason } from '../contexts/SeasonContext.tsx';
@@ -199,7 +202,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
     const isActiveProfile = editForm?.id === localSettings.activeProfileId;
 
     return (
-        <div className="w-full max-w-4xl mx-auto text-pure-white pb-24">
+        <PageShell bare className="w-full max-w-4xl mx-auto text-pure-white pb-24">
             <AdminToolShell
                 title="SCORING RULES"
                 icon={TrophyIcon}
@@ -245,7 +248,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                             <button
                                 onClick={handleCreateNew}
                                 disabled={isSaving}
-                                className="h-11 whitespace-nowrap rounded-xl border border-pure-white/15 bg-carbon-black px-5 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/5 disabled:opacity-50"
+                                className="h-11 whitespace-nowrap glass-pill glass-interactive rounded-full px-5 text-xs font-bold uppercase tracking-wider text-pure-white transition-colors disabled:opacity-50"
                             >
                                 New set of rules
                             </button>
@@ -266,7 +269,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                                 <button
                                     onClick={() => setShowActivateConfirm(true)}
                                     disabled={isSaving}
-                                    className="rounded-lg border border-green-500/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-green-400 transition-colors hover:bg-green-600 hover:text-on-primary disabled:opacity-40"
+                                    className="rounded-lg border border-green-500/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-tone-success transition-colors hover:bg-green-600 hover:text-on-primary disabled:opacity-40"
                                 >
                                     Use for league scoring
                                 </button>
@@ -280,14 +283,14 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Profile Name Field */}
-                            <div className="bg-carbon-fiber rounded-2xl border border-pure-white/10 p-6 shadow-xl flex flex-col h-full">
+                            <div className="glass g-surface rounded-3xl p-6 flex flex-col h-full">
                                 <div className="flex justify-between items-start mb-3">
                                     <label className="block text-[10px] font-black uppercase text-highlight-silver tracking-[0.2em]">Name for this set of rules</label>
                                     {!isActiveProfile && (
                                         <button
                                             onClick={handleDelete}
                                             disabled={isSaving}
-                                            className="text-highlight-silver/50 hover:text-primary-red transition-colors -mt-1 -mr-1 p-2 rounded-full hover:bg-pure-white/5"
+                                            className="text-highlight-silver hover:text-primary-red transition-colors -mt-1 -mr-1 p-2 rounded-full"
                                             title="Delete this profile"
                                         >
                                             <TrashIcon className="w-5 h-5" />
@@ -299,7 +302,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                                         type="text" 
                                         value={editForm.name}
                                         onChange={(e) => setEditForm({...editForm, name: e.target.value})}
-                                        className="w-full rounded-lg border border-pure-white/15 bg-carbon-black px-3 py-2.5 text-lg font-bold text-pure-white placeholder-highlight-silver/40 focus:border-primary-red focus:outline-none"
+                                        className="w-full glass-pill rounded-xl px-3 py-2.5 text-lg font-bold text-pure-white placeholder-highlight-silver/40"
                                         placeholder={`Season ${seasonId}`}
                                         disabled={isSaving}
                                     />
@@ -307,18 +310,18 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                             </div>
 
                             {/* Fastest Lap Field */}
-                            <div className="bg-carbon-fiber rounded-2xl border border-pure-white/10 p-6 shadow-xl flex flex-col h-full">
+                            <div className="glass g-surface rounded-3xl p-6 flex flex-col h-full">
                                 <label className="block text-[10px] font-black uppercase text-highlight-silver mb-4 tracking-[0.2em]">Fastest Lap Bonus</label>
                                 <div className="grow flex items-center">
                                     <div className="flex items-center gap-4 max-w-sm w-full">
-                                        <div className="bg-carbon-black p-3 rounded-xl border border-pure-white/5 shadow-inner">
-                                            <FastestLapIcon className="w-7 h-7 text-purple-500" />
+                                        <div className="glass-pill p-3 rounded-xl">
+                                            <FastestLapIcon className="w-7 h-7 text-category-fl-ink" />
                                         </div>
-                                        <div className="flex-1 flex items-center justify-between bg-carbon-black p-3 rounded-xl border border-pure-white/5 shadow-inner group focus-within:border-primary-red/50 transition-colors">
+                                        <div className={`flex-1 flex items-center justify-between glass-pill p-3 rounded-xl ${PILL_FOCUS_WITHIN}`}>
                                             <ScoringInput 
                                                 value={editForm.config.fastestLap}
                                                 onChange={handleScalarChange}
-                                                className="w-full bg-transparent text-2xl font-black text-pure-white focus:outline-none text-right pr-2"
+                                                className="w-full bg-transparent text-2xl font-black text-pure-white text-right pr-2"
                                                 disabled={isSaving}
                                             />
                                             <span className="text-[10px] font-black text-highlight-silver uppercase tracking-widest ml-1">pts</span>
@@ -411,7 +414,7 @@ const ScoringSettingsPage: React.FC<ScoringSettingsPageProps> = ({ settings, set
                 busy={isSaving}
                 busyLabel="Switching…"
             />
-        </div>
+        </PageShell>
     );
 };
 
@@ -422,54 +425,50 @@ const ProfileDropdown: React.FC<{
     onSelect: (id: string) => void;
     disabled?: boolean;
 }> = ({ profiles, activeProfileId, selectedProfileId, onSelect, disabled }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
+    const { placement, isOpen, toggle, close, triggerRef, menuRef } = useFloatingMenu<HTMLButtonElement>();
 
     const selectedProfile = profiles.find(p => p.id === selectedProfileId);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative">
             <button 
-                onClick={() => !disabled && setIsOpen(!isOpen)}
+                ref={triggerRef}
+                aria-expanded={isOpen}
+                onClick={(e) => !disabled && toggle(e)}
                 disabled={disabled}
-                className="w-full h-12 bg-carbon-black border border-pure-white/10 rounded-xl px-4 flex items-center justify-between hover:border-primary-red transition-all shadow-inner focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-12 glass-pill glass-interactive rounded-xl px-4 flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <div className="flex items-center gap-3 truncate">
                     <span className="font-black text-xl md:text-2xl text-pure-white truncate uppercase italic tracking-tighter">{selectedProfile?.name || 'Select Profile'}</span>
                     {selectedProfileId === activeProfileId && (
-                        <span className="bg-green-600/20 text-green-500 text-[10px] font-black px-2 py-1 rounded border border-green-500/30 uppercase tracking-widest">Active</span>
+                        <Chip label="Active" tone="success" size="sm" />
                     )}
                 </div>
                 <ChevronDownIcon className={`w-6 h-6 text-highlight-silver transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-accent-gray border border-pure-white/10 rounded-xl shadow-2xl z-[100] overflow-hidden animate-fade-in-down origin-top">
-                    <div className="max-h-60 overflow-y-auto custom-scrollbar">
+            {placement && createPortal(
+                <div
+                    ref={menuRef}
+                    style={{ top: placement.anchor.bottom + 8, left: placement.anchor.left, width: placement.anchor.width, zIndex: placement.zIndex }}
+                    className="fixed glass-raised rounded-3xl overflow-hidden animate-fade-in-down origin-top"
+                >
+                    <div className="max-h-60 overflow-y-auto custom-scrollbar p-1">
                         {profiles.map(p => (
                             <button
                                 key={p.id}
-                                onClick={() => { onSelect(p.id); setIsOpen(false); }}
-                                className={`w-full text-left px-4 py-4 hover:bg-pure-white/5 flex items-center justify-between transition-colors border-b border-pure-white/5 last:border-none ${selectedProfileId === p.id ? 'bg-pure-white/5' : ''}`}
+                                onClick={() => { onSelect(p.id); close(); }}
+                                className={`w-full text-left px-4 py-4 flex items-center justify-between ${selectedProfileId === p.id ? 'rounded-xl glass-dense' : `border-b border-pure-white/10 last:border-none ${ROW_HOVER}`}`}
                             >
                                 <span className="font-bold text-sm text-pure-white uppercase">{p.name}</span>
                                 {p.id === activeProfileId && (
-                                    <span className="bg-green-600/20 text-green-400 text-[8px] font-black px-1.5 py-0.5 rounded uppercase border border-green-600/30">Active System</span>
+                                    <Chip label="Active System" tone="success" size="xs" />
                                 )}
                             </button>
                         ))}
                     </div>
-                </div>
+                </div>,
+                placement.host
             )}
         </div>
     );
@@ -483,20 +482,19 @@ const PointArraySection: React.FC<{
     colorClass?: string;
     disabled?: boolean;
 }> = ({ title, subtitle, values, onChange, colorClass = "text-pure-white", disabled }) => (
-    <div className={`bg-carbon-fiber rounded-2xl p-5 border border-pure-white/10 shadow-lg relative overflow-hidden group ${disabled ? 'opacity-50' : ''}`}>
-        <div className="absolute inset-0 bg-gradient-to-br from-pure-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+    <div className={`glass g-surface rounded-3xl p-5 relative overflow-hidden ${disabled ? 'opacity-50' : ''}`}>
         <div className="flex justify-between items-baseline mb-4 relative z-10">
             <h3 className={`font-black text-xs uppercase tracking-widest ${colorClass}`}>{title}</h3>
-            <span className="text-[10px] text-highlight-silver/50 font-bold uppercase">{subtitle}</span>
+            <span className="text-[10px] text-highlight-silver font-bold uppercase">{subtitle}</span>
         </div>
         <div className="grid grid-cols-5 gap-2 relative z-10">
             {values.map((val, idx) => (
-                <div key={idx} className="flex flex-col items-center bg-carbon-black/60 rounded-lg p-2 border border-pure-white/5 shadow-inner">
-                    <span className="text-[8px] font-black text-highlight-silver/40 mb-1 uppercase">P{idx + 1}</span>
+                <div key={idx} className={`flex flex-col items-center glass-pill rounded-xl p-2 ${PILL_FOCUS_WITHIN}`}>
+                    <span className="text-[8px] font-black text-highlight-silver mb-1 uppercase">P{idx + 1}</span>
                     <ScoringInput 
                         value={val}
                         onChange={(newVal) => onChange(idx, newVal)}
-                        className="w-full bg-transparent text-center font-black text-lg text-pure-white focus:outline-none"
+                        className="w-full bg-transparent text-center font-black text-lg text-pure-white"
                         disabled={disabled}
                     />
                 </div>
@@ -539,7 +537,7 @@ const ScoringInput: React.FC<{
             onChange={handleChange}
             onFocus={(e) => e.target.select()}
             disabled={disabled}
-            className={`${className} appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed`}
+            className={`${className} appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus-visible:outline-none disabled:cursor-not-allowed`}
         />
     );
 };

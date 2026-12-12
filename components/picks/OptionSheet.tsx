@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Sheet, Meter, Chip, teamColor, withAlpha } from '../ui/index.ts';
+import { Sheet, Meter, Chip, teamColor } from '../ui/index.ts';
+import { pickOption } from '../ui/tokens.ts';
 import type { Constructor, Driver, EntityClass } from '../../types.ts';
 
 type Entity = (Constructor | Driver) & { constructorId?: string };
@@ -57,7 +58,7 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={entityType === 'drivers' ? 'Search drivers or teams…' : 'Search teams…'}
-          className="w-full mb-4 bg-carbon-black/70 border border-pure-white/10 rounded-lg px-3 py-2.5 text-sm text-pure-white placeholder:text-highlight-silver/50 focus:outline-none focus:border-primary-red/60"
+          className="w-full mb-4 glass-pill rounded-xl px-3 py-2.5 text-sm text-pure-white placeholder:text-highlight-silver/50 focus:outline-none focus:border-primary-red/60"
         />
       )}
 
@@ -75,6 +76,8 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
           const unavailable = isTaken || exhausted;
 
           const reason = isTaken ? 'Already picked' : exhausted ? 'Limit reached' : null;
+          // A control, so it stays glass in Open. The option already in the slot is lifted.
+          const { lit, style } = pickOption(unavailable ? undefined : color, isCurrent);
 
           return (
             <button
@@ -82,35 +85,30 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
               type="button"
               disabled={unavailable}
               onClick={() => { if (!unavailable) { onSelect(option.id); handleClose(); } }}
-              style={!unavailable && color ? {
-                borderColor: withAlpha(color, 0.6),
-                backgroundColor: withAlpha(color, 0.12),
-              } : undefined}
+              style={style}
               className={[
-                'rounded-xl border p-3 text-left transition-all duration-200',
-                unavailable
-                  ? 'border-pure-white/10 bg-carbon-black/40 opacity-45 cursor-not-allowed'
-                  : 'hover:scale-[1.02] cursor-pointer',
-                isCurrent ? 'ring-2 ring-pure-white/40' : '',
-              ].filter(Boolean).join(' ')}
+                lit ? 'glass-dense' : 'glass',
+                'rounded-xl p-3 text-left transition-all duration-200',
+                unavailable ? 'opacity-45 cursor-not-allowed' : 'hover:scale-[1.02] cursor-pointer',
+              ].join(' ')}
             >
               <div className="font-bold text-sm text-pure-white leading-tight">{option.name}</div>
               {entityType === 'drivers' && (
-                <div className="text-[10px] uppercase tracking-wider text-highlight-silver/80 mt-0.5 truncate">
+                <div className="text-[10px] uppercase tracking-wider text-highlight-silver mt-0.5 truncate">
                   {teamNameFor(option)}
                 </div>
               )}
 
               <Meter value={used} max={limit} color={color} size="sm" className="mt-2.5" />
               <div className="mt-1 flex items-center justify-between gap-1">
-                <span className="text-[10px] text-highlight-silver/80 font-mono tabular-nums">
+                <span className="text-[10px] text-highlight-silver font-mono tabular-nums">
                   {Math.max(0, limit - used)} left
                 </span>
                 {isCurrent && <Chip label="Current" tone="neutral" size="xs" />}
               </div>
 
               {reason && (
-                <div className="text-[10px] font-bold uppercase tracking-wider text-primary-red mt-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-tone-danger mt-1.5">
                   {reason}
                 </div>
               )}

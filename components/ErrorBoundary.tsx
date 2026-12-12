@@ -60,7 +60,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
             We hit an unexpected barrier on track. The session has been neutralized while we clear the debris.
           </p>
           
-          <div className="bg-carbon-black/80 p-4 rounded-lg border border-red-500/20 max-w-lg w-full mb-8 overflow-hidden text-left shadow-inner">
+          <div className="glass p-4 rounded-3xl max-w-lg w-full mb-8 overflow-hidden text-left" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
              <p className="text-[10px] font-bold text-highlight-silver uppercase tracking-wider mb-1">Telemetry Data:</p>
              <p className="text-xs font-mono text-red-400 break-words">
                 {this.state.error?.toString() || "Unknown Critical Failure"}

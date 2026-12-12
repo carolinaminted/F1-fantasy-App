@@ -232,10 +232,9 @@ export const EasterEggOverlay: React.FC<OverlayProps> = ({
       data-theme="dark"
       onPointerDown={armed ? react : undefined}
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none transition-colors duration-100 ${
-        phase === 'go' ? 'bg-stage-go' : 'bg-carbon-black/98'
+        phase === 'go' ? 'bg-stage-go' : 'bg-carbon-black' // glass:solid: the stage; the go flash needs an opaque field to read
       } ${armed ? 'cursor-pointer' : ''}`}
     >
-      <div className="absolute inset-0 bg-carbon-fiber opacity-[0.06] pointer-events-none" />
 
       {/* Speed lines, only while the clock is live. */}
       {phase === 'go' && (

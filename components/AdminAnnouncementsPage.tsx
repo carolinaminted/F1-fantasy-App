@@ -9,7 +9,8 @@ import { useGeneralAnnouncement } from '../hooks/useGeneralAnnouncement.ts';
 import { setMaintenanceMode, triggerResultsAnnouncement, clearResultsAnnouncement, triggerGeneralAnnouncement, clearGeneralAnnouncement } from '../services/firestoreService.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { auth } from '../services/firebase.ts';
-import { Countdown, SegmentedControl, Chip, EventSelector, type Segment } from './ui/index.ts';
+import { Countdown, SegmentedControl, Chip, EventSelector, PageShell, type Segment } from './ui/index.ts';
+import { alertTone } from './ui/tokens.ts';
 import { AdminToolShell, ConfirmModal } from './admin/index.ts';
 import type { AdminDestination } from '../routes.ts';
 import { findNextEvent } from '../utils/eventStatus.ts';
@@ -164,7 +165,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
     };
 
     return (
-        <div className="max-w-4xl mx-auto text-pure-white h-full flex flex-col">
+        <PageShell bare className="max-w-4xl mx-auto text-pure-white h-full flex flex-col">
             <AdminToolShell
                 title="ANNOUNCEMENTS"
                 icon={SpeakerphoneIcon}
@@ -188,16 +189,16 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     />
                 </div>
 
-                <div className="rounded-2xl border border-pure-white/10 bg-carbon-fiber shadow-2xl">
+                <div className="glass g-surface rounded-3xl">
                     {activeTab === 'maintenance' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="mb-6 flex flex-col items-center gap-4 text-center md:flex-row md:items-start md:text-left">
-                                <div className={`shrink-0 rounded-full p-4 ${maintenance?.enabled ? 'bg-primary-red text-white' : 'border border-pure-white/10 bg-carbon-black text-highlight-silver'}`}>
+                                <div className={`shrink-0 rounded-full p-4 ${maintenance?.enabled ? 'bg-primary-red text-white' : 'glass-pill text-highlight-silver'}`}>
                                     <AdminIcon className="h-8 w-8" />
                                 </div>
                                 <div>
                                     <div className="flex items-center justify-center gap-2 md:justify-start">
-                                        <h2 className={`text-2xl font-black uppercase tracking-wider ${maintenance?.enabled ? 'text-primary-red' : 'text-pure-white'}`}>
+                                        <h2 className={`text-2xl font-black uppercase tracking-wider ${maintenance?.enabled ? 'text-tone-danger' : 'text-pure-white'}`}>
                                             {maintenance?.enabled ? 'League paused' : 'League running'}
                                         </h2>
                                         <Chip
@@ -223,13 +224,13 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                         placeholder="e.g. We're adding the Australian GP results — back in about ten minutes."
                                         value={maintenanceMsg}
                                         onChange={e => setMaintenanceMsg(e.target.value)}
-                                        className="min-h-[110px] w-full resize-none rounded-xl border border-pure-white/15 bg-carbon-black p-4 text-sm text-pure-white focus:border-primary-red focus:outline-none"
+                                        className="min-h-[110px] w-full resize-none glass-pill rounded-xl p-4 text-sm text-pure-white"
                                     />
                                     {maintenance?.enabled && (
                                         <button
                                             onClick={saveMaintenanceMessage}
                                             disabled={isTogglingMaintenance}
-                                            className="mt-2 rounded-lg border border-pure-white/15 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-pure-white transition-colors hover:bg-pure-white/10 disabled:opacity-40"
+                                            className="mt-2 rounded-lg glass-pill glass-interactive px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-pure-white disabled:opacity-40"
                                         >
                                             Update the message
                                         </button>
@@ -254,25 +255,25 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     {activeTab === 'results' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-4 mb-8">
-                                <div className={`p-4 rounded-full ${announcement?.active ? 'bg-green-500 text-white animate-pulse shadow-[0_0_30px_rgba(34,197,94,0.4)]' : 'bg-carbon-black text-highlight-silver border border-pure-white/10'}`}>
+                                <div className={`p-4 rounded-full ${announcement?.active ? 'bg-green-500 text-white animate-pulse shadow-[0_0_30px_rgba(34,197,94,0.4)]' : 'glass-pill text-highlight-silver'}`}>
                                     <TrophyIcon className="w-8 h-8" />
                                 </div>
                                 <div>
-                                    <h2 className={`text-2xl font-black uppercase tracking-wider ${announcement?.active ? 'text-green-500' : 'text-pure-white'}`}>
+                                    <h2 className={`text-2xl font-black uppercase tracking-wider ${announcement?.active ? 'text-tone-success' : 'text-pure-white'}`}>
                                         {announcement?.active ? 'RESULTS ANNOUNCEMENT LIVE' : 'NEW RESULTS ANNOUNCEMENT'}
                                     </h2>
-                                    <p className="text-sm text-highlight-silver opacity-80 mt-1">
+                                    <p className="text-sm text-highlight-silver mt-1">
                                         {announcement?.active ? `Currently notifying users about ${announcement.eventName}.` : 'Trigger a banner notification to all users that new results are posted.'}
                                     </p>
                                 </div>
                             </div>
 
                             {announcement?.active ? (
-                                <div className="bg-green-900/20 border border-green-500/30 rounded-xl p-6 mb-6 text-center md:text-left">
+                                <div className="glass rounded-2xl p-6 mb-6 text-center md:text-left" style={alertTone('success')}>
                                     <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-2">
-                                        <span className="text-xs font-bold text-green-400 uppercase tracking-widest">Active Event</span>
+                                        <span className="text-xs font-bold text-tone-success uppercase tracking-widest">Active Event</span>
                                         {announcement.expiresAt?.toDate && (
-                                            <div className="text-xs flex items-center gap-1.5 text-highlight-silver/70">
+                                            <div className="text-xs flex items-center gap-1.5 text-highlight-silver">
                                                 <span>Expires in:</span>
                                                 <Countdown targetDate={announcement.expiresAt.toDate().toISOString()} expiredLabel="Expired" />
                                             </div>
@@ -284,7 +285,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                     <button 
                                         onClick={handleClearAnnouncement}
                                         disabled={isAnnouncing}
-                                        className="mt-6 w-full bg-red-600/20 hover:bg-red-600/40 text-red-400 border border-red-500/30 font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-widest transition-colors"
+                                        className="mt-6 w-full border border-primary-red/40 text-tone-danger hover:bg-primary-red hover:text-on-primary font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-widest transition-colors"
                                     >
                                         {isAnnouncing ? 'Clearing...' : 'Clear Announcement Early'}
                                     </button>
@@ -311,7 +312,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                             placeholder="e.g., Sprint results are now final!"
                                             value={announcementMessage}
                                             onChange={(e) => setAnnouncementMessage(e.target.value)}
-                                            className="w-full bg-carbon-black border border-accent-gray rounded-xl p-4 text-sm text-pure-white focus:border-green-500 outline-none"
+                                            className="w-full glass-pill rounded-xl p-4 text-sm text-pure-white"
                                         />
                                     </div>
                                     
@@ -331,25 +332,25 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                     {activeTab === 'general' && (
                         <div className="w-full p-6 md:p-8">
                             <div className="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-4 mb-8">
-                                <div className={`p-4 rounded-full ${generalAnnouncement?.active ? 'bg-indigo-500 text-white' : 'bg-carbon-black text-highlight-silver border border-pure-white/10'}`}>
+                                <div className={`p-4 rounded-full ${generalAnnouncement?.active ? 'bg-indigo-500 text-white' : 'glass-pill text-highlight-silver'}`}>
                                     <SpeakerphoneIcon className="w-8 h-8" />
                                 </div>
                                 <div>
-                                    <h2 className={`text-2xl font-black uppercase tracking-wider ${generalAnnouncement?.active ? 'text-indigo-300' : 'text-pure-white'}`}>
+                                    <h2 className={`text-2xl font-black uppercase tracking-wider ${generalAnnouncement?.active ? 'text-tone-info' : 'text-pure-white'}`}>
                                         {generalAnnouncement?.active ? 'GENERAL ANNOUNCEMENT LIVE' : 'LEAGUE ANNOUNCEMENT'}
                                     </h2>
-                                    <p className="text-sm text-highlight-silver opacity-80 mt-1">
+                                    <p className="text-sm text-highlight-silver mt-1">
                                         {generalAnnouncement?.active ? 'Currently notifying users with a general message.' : 'Post an official message to the league as a notification.'}
                                     </p>
                                 </div>
                             </div>
 
                             {generalAnnouncement?.active ? (
-                                <div className="bg-indigo-500/10 border border-indigo-500/40 rounded-xl p-6 mb-6 text-center md:text-left">
+                                <div className="glass rounded-2xl p-6 mb-6 text-center md:text-left" style={alertTone('info')}>
                                     <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-2">
-                                        <span className="text-xs font-bold text-indigo-300 uppercase tracking-widest">Active Message</span>
+                                        <span className="text-xs font-bold text-tone-info uppercase tracking-widest">Active Message</span>
                                         {generalAnnouncement.expiresAt?.toDate && (
-                                            <div className="text-xs flex items-center gap-1.5 text-highlight-silver/70">
+                                            <div className="text-xs flex items-center gap-1.5 text-highlight-silver">
                                                 <span>Expires in:</span>
                                                 <Countdown targetDate={generalAnnouncement.expiresAt.toDate().toISOString()} expiredLabel="Expired" />
                                             </div>
@@ -360,7 +361,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                     <button 
                                         onClick={handleClearGeneralAnnouncement}
                                         disabled={isGeneralAnnouncing}
-                                        className="mt-6 w-full bg-red-600/20 hover:bg-red-600/40 text-red-400 border border-red-500/30 font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-widest transition-colors"
+                                        className="mt-6 w-full border border-primary-red/40 text-tone-danger hover:bg-primary-red hover:text-on-primary font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-widest transition-colors"
                                     >
                                         {isGeneralAnnouncing ? 'Clearing...' : 'Clear Announcement Early'}
                                     </button>
@@ -373,7 +374,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                                             placeholder="Enter your official league announcement here..."
                                             value={generalMessage}
                                             onChange={(e) => setGeneralMessage(e.target.value)}
-                                            className="w-full bg-carbon-black border border-accent-gray rounded-xl p-4 text-sm text-pure-white focus:border-primary-red outline-none min-h-[120px] resize-none"
+                                            className="w-full glass-pill rounded-xl p-4 text-sm text-pure-white min-h-[120px] resize-none"
                                         />
                                     </div>
                                     
@@ -401,7 +402,7 @@ const AdminAnnouncementsPage: React.FC<AdminAnnouncementsPageProps> = ({ setAdmi
                 busy={isTogglingMaintenance}
                 busyLabel="Pausing…"
             />
-        </div>
+        </PageShell>
     );
 };
 

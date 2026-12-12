@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "tsc --noEmit",
-    "test": "node --experimental-transform-types --no-warnings --test services/*.test.ts",
+    "check:glass-chunk": "node scripts/check-glass-chunk.mjs",
+    "test": "node --experimental-transform-types --no-warnings --test services/*.test.ts utils/*.test.ts scripts/*.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -30,6 +31,9 @@
     "@vitejs/plugin-react": "^5.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

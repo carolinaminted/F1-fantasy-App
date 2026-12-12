@@ -13,9 +13,13 @@ const TRIGGERS = Object.freeze([
 ]);
 
 const CALLABLES = Object.freeze([
+  'createInvitationCodes',
   'manualLeaderboardSync',
+  'registerMember',
   'sendAuthCode',
   'sendPasswordResetLink',
+  'setAdminRole',
+  'submitPicks',
   'validateInvitationCode',
   'verifyAuthCode',
 ]);

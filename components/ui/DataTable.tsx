@@ -1,5 +1,5 @@
 import React from 'react';
-import { NUMERIC } from './tokens.ts';
+import { NUMERIC, YOU_OUTLINE, ROW_HOVER } from './tokens.ts';
 import { EmptyState } from './EmptyState.tsx';
 
 export interface Column<Row> {
@@ -42,13 +42,13 @@ export function DataTable<Row>({
   return (
     <div
       className={[
-        'w-full rounded-xl border border-pure-white/10 bg-accent-gray/30',
+        'w-full rounded-3xl glass-dense',
         scrollInside ? 'flex-1 min-h-0 overflow-auto' : 'overflow-x-auto',
         className,
       ].filter(Boolean).join(' ')}
     >
       <table className="w-full border-collapse">
-        <thead className="sticky top-0 z-10 bg-carbon-black/95 backdrop-blur-sm">
+        <thead className="sticky top-0 z-10 glass-chrome">
           <tr>
             {columns.map(col => (
               <th
@@ -70,10 +70,12 @@ export function DataTable<Row>({
             <tr
               key={rowKey(row, i)}
               onClick={onRowClick ? () => onRowClick(row, i) : undefined}
+              // A row is no glass element, so it is never lifted: hover draws a hairline outline, and the reader's own
+              // row takes the red outline a standings list gives yours.
+              style={isHighlighted?.(row, i) ? { outline: `1px solid ${YOU_OUTLINE}`, outlineOffset: -1 } : undefined}
               className={[
-                'border-b border-pure-white/5 transition-colors',
-                onRowClick ? 'cursor-pointer hover:bg-pure-white/5' : '',
-                isHighlighted?.(row, i) ? 'bg-pure-white/[0.07] ring-1 ring-inset ring-pure-white/25' : '',
+                'border-b border-pure-white/10',
+                onRowClick ? `cursor-pointer ${ROW_HOVER}` : '',
               ].filter(Boolean).join(' ')}
             >
               {columns.map(col => (

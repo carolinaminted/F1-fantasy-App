@@ -21,6 +21,17 @@
   --color-category-sprint: var(--color-yellow-500);
   --color-category-fl: var(--color-purple-500);
 
+  /* Category *text* ink. Glass over the light field puts a red-lit backdrop behind text, and
+     the exact category colours fall to 2:1 there. These shades keep each hue and move only in
+     luminance until text reaches 4.5:1 over every orb in every combination
+     (utils/glassContrast.test.ts). Text and glyphs use them through CATEGORY_THEME.text;
+     edges, fills, bars and charts keep the exact colours above. Literal values: the test
+     parses them. */
+  --color-category-gp-ink: #F4BFBB;
+  --color-category-quali-ink: #ACCAFB;
+  --color-category-sprint-ink: #EFC440;
+  --color-category-fl-ink: #DCBBFC;
+
   /* ---- Animations --------------------------------------------------------------- */
   --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
   --animate-fade-in-down: fadeInDown 0.5s ease-out forwards;
@@ -137,8 +148,18 @@
   --color-tone-success: oklch(79.2% .209 151.711);  /* exactly green-400  */
   --color-tone-warning: oklch(82.8% .189 84.429);   /* exactly amber-400  */
   --color-tone-info:    oklch(78.5% .115 274.713);  /* exactly indigo-300 */
+  /* Read text in red. The brand red itself is 3.8:1 on dark glass over the red orb; this is the
+     gp ink's shade, the same hue lifted until it holds. */
+  --color-tone-danger:  #F4BFBB;
   --color-status-live:  #EF4444;  /* red-500    — session in progress */
   --color-status-done:  #10B981;  /* emerald-500 — session complete   */
+
+  /* ---- Medals: P1–P3 ink, consumed through MEDAL_TEXT in components/ui/tokens.ts ----
+     The dark values are the yellow-400 / gray-300 / orange-400 that RaceChart, the
+     champion hero and the Hall of Fame each hardcoded; those never flipped for light. */
+  --color-medal-gold:   oklch(85.2% .199 91.936);  /* exactly yellow-400 */
+  --color-medal-silver: oklch(87.2% .01 258.338);  /* exactly gray-300   */
+  --color-medal-bronze: oklch(75% .183 55.934);    /* exactly orange-400 */
 
   /* ---- Stage: colors that belong to the set pieces ------------------------------
      RedFlagScreen and EasterEgg pin themselves to dark (see the [data-theme="dark"]
@@ -159,22 +180,22 @@
    not literal colors. `text-pure-white` renders near-black here and `bg-carbon-black`
    renders near-white. Renaming them to --color-ink / --color-canvas would be honest
    but is a ~1,800-site rewrite; flipping the values is a 40-line change. Read the
-   names as: carbon-black = canvas, accent-gray = surface, pure-white = ink,
+   names as: carbon-black = canvas, accent-gray = borders and a few text accents
+   (surfaces are glass materials, styles/glass.css), pure-white = ink,
    ghost-white = body copy, highlight-silver = muted.
 
    Left unlayered on purpose — unlayered CSS beats every layered rule, so this wins
    over the @theme output regardless of source order (same reasoning as the
    @layer components note in base.css).
 
-   The canvas is #F7F7F5 rather than pure white so the surface token can sit *darker*
-   than it: TILE_BASE paints `bg-accent-gray/40`, and a 40% tint needs somewhere to go
-   in both directions to still read as a lifted surface.                              */
+   The canvas is #F7F7F5 rather than pure white so white glass still reads as a
+   lifted surface over it.                                                            */
 :root[data-theme="light"] {
   --color-carbon-black:     #F7F7F5;  /* canvas            */
-  --color-accent-gray:      #D9D9D4;  /* surface (used /40) */
+  --color-accent-gray:      #D9D9D4;  /* borders, text accents */
   --color-pure-white:       #0A0A0A;  /* ink + hairlines    */
   --color-ghost-white:      #1C1C1C;  /* body copy          */
-  --color-highlight-silver: #56565A;  /* muted / micro-labels */
+  --color-highlight-silver: #424247;  /* muted / micro-labels */
   --color-primary-red:      #C41E12;  /* same hue, darkened for AA on light */
 
   /* Category colors shift luminance only — never hue. DESIGN.md protects the
@@ -185,7 +206,13 @@
   --color-category-quali:   #2563EB;  /* blue-600   */
   --color-category-sprint:  #A16207;  /* yellow-700 — 600 only reaches 2.7:1 on this canvas */
   --color-category-fl:      #9333EA;  /* purple-600 */
-  /* category-gp follows --color-primary-red automatically. */
+  /* category-gp follows --color-primary-red automatically. The text inks sit darker than the
+     category colours: Clear glass is see-through over a strong field, and each shade is the
+     lightest of its hue that holds 4.5:1 there (glassContrast.test.ts). */
+  --color-category-gp-ink:      #8B150D;
+  --color-category-quali-ink:   #184099;
+  --color-category-sprint-ink:  #643D04;
+  --color-category-fl-ink:      #62229C;
 
   --color-elev-0: #E4E4DF;  /* ramp inverts: recessed is darker than canvas */
   --color-elev-1: #FFFFFF;
@@ -197,11 +224,17 @@
   --color-neutral-fill: #C9C9C3;
   --color-neutral-edge: #9A9A94;
 
-  --color-tone-success: #15803D;  /* green-700 — 600 only reaches 3.1:1 */
-  --color-tone-warning: #B45309;  /* amber-700 — 600 only reaches 3.0:1 */
-  --color-tone-info:    #4F46E5;  /* indigo-600 */
+  /* Tones and medals: the same rule as the category inks. */
+  --color-tone-success: #0D5126;
+  --color-tone-warning: #733506;
+  --color-tone-info:    #3A34A9;
+  --color-tone-danger:  #8B150D;
   --color-status-live:  #DC2626;  /* red-600     */
   --color-status-done:  #059669;  /* emerald-600 */
+
+  --color-medal-gold:   #653E04;
+  --color-medal-silver: #3E4752;
+  --color-medal-bronze: #7E2A08;
 }
 
 /* ---- Pinning a subtree to dark --------------------------------------------------
@@ -228,6 +261,10 @@
   --color-category-quali:   var(--color-blue-500);
   --color-category-sprint:  var(--color-yellow-500);
   --color-category-fl:      var(--color-purple-500);
+  --color-category-gp-ink:      #F4BFBB;
+  --color-category-quali-ink:   #ACCAFB;
+  --color-category-sprint-ink:  #EFC440;
+  --color-category-fl-ink:      #DCBBFC;
 
   --color-elev-0: #050505;
   --color-elev-1: #111111;
@@ -241,6 +278,11 @@
   --color-tone-success: oklch(79.2% .209 151.711);
   --color-tone-warning: oklch(82.8% .189 84.429);
   --color-tone-info:    oklch(78.5% .115 274.713);
+  --color-tone-danger:  #F4BFBB;
   --color-status-live:  #EF4444;
   --color-status-done:  #10B981;
+
+  --color-medal-gold:   oklch(85.2% .199 91.936);
+  --color-medal-silver: oklch(87.2% .01 258.338);
+  --color-medal-bronze: oklch(75% .183 55.934);
 }

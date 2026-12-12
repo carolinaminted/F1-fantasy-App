@@ -1,6 +1,7 @@
 import { EntityClass } from '../types.ts';
 import type { PickSelection, RaceResults, EventResult, UsageRollup, ClassUsage, PointsSystem, Driver, Constructor, EventPointsBreakdown, User } from '../types.ts';
 import type { ScoredEventIds } from './seasonConfig.ts';
+import { hasEventResults } from '../utils/eventStatus.ts';
 
 /**
  * Tally season selections per entity *and per class*.
@@ -51,6 +52,48 @@ const getDriverPoints = (driverId: string | null, results: (string | null)[] | u
   return pos !== -1 ? (points[pos] || 0) : 0;
 };
 
+/** One entity's points in one event, by session. Fastest Lap is its own pick and not in here. */
+export interface SessionPoints { gp: number; sprint: number; gpQuali: number; sprintQuali: number }
+const ZERO_SESSIONS: SessionPoints = { gp: 0, sprint: 0, gpQuali: 0, sprintQuali: 0 };
+export const sessionTotal = (p: SessionPoints) => p.gp + p.sprint + p.gpQuali + p.sprintQuali;
+
+/**
+ * Every constructor's points in one event. It scans the results, so each team gets the points of
+ * whoever drove for it that weekend (the result's driverTeams snapshot, falling back to the current
+ * driver list), scored by the result's own scoringSnapshot when it has one.
+ */
+export const teamSessionPoints = (results: EventResult, activeSystem: PointsSystem, driversList: Driver[]): Record<string, SessionPoints> => {
+    const pointsSystem = results.scoringSnapshot || activeSystem;
+    const teamScores: Record<string, SessionPoints> = {};
+    const constructorFor = (driverId: string): string | undefined =>
+        // || not ??: an empty snapshot entry falls back to the driver list, as it always has (and as functions/scoring.js does).
+        results.driverTeams?.[driverId] || driversList.find(d => d.id === driverId)?.constructorId;
+    const award = (driverId: string | null, posIndex: number, pointsArray: number[], type: keyof SessionPoints) => {
+        if (!driverId) return;
+        const constructorId = constructorFor(driverId);
+        if (!constructorId) return;
+        teamScores[constructorId] ??= { ...ZERO_SESSIONS };
+        // Defensive check: ensure pointsArray exists before accessing index
+        teamScores[constructorId][type] += (pointsArray && pointsArray[posIndex]) ? pointsArray[posIndex] : 0;
+    };
+    results.grandPrixFinish?.forEach((dId, idx) => award(dId, idx, pointsSystem.grandPrixFinish, 'gp'));
+    results.sprintFinish?.forEach((dId, idx) => award(dId, idx, pointsSystem.sprintFinish, 'sprint'));
+    results.gpQualifying?.forEach((dId, idx) => award(dId, idx, pointsSystem.gpQualifying, 'gpQuali'));
+    results.sprintQualifying?.forEach((dId, idx) => award(dId, idx, pointsSystem.sprintQualifying, 'sprintQuali'));
+    return teamScores;
+};
+
+/** One driver's points in one event, scored by the result's own scoringSnapshot when it has one. */
+export const driverSessionPoints = (driverId: string, results: EventResult, activeSystem: PointsSystem): SessionPoints => {
+    const pointsSystem = results.scoringSnapshot || activeSystem;
+    return {
+        gp: getDriverPoints(driverId, results.grandPrixFinish, pointsSystem.grandPrixFinish),
+        sprint: getDriverPoints(driverId, results.sprintFinish, pointsSystem.sprintFinish),
+        gpQuali: getDriverPoints(driverId, results.gpQualifying, pointsSystem.gpQualifying),
+        sprintQuali: getDriverPoints(driverId, results.sprintQualifying, pointsSystem.sprintQualifying),
+    };
+};
+
 export const calculatePointsForEvent = (
   picks: PickSelection,
   results: EventResult,
@@ -62,54 +105,7 @@ export const calculatePointsForEvent = (
     // Otherwise, fallback to the currently active system passed in.
     const pointsSystem = results.scoringSnapshot || activeSystem;
 
-    // --- Data structures to hold points per entity ---
-    const teamScores: Record<string, { gp: number, sprint: number, gpQuali: number, sprintQuali: number }> = {};
-    
-    // Helper: Initialize score object if missing
-    const initTeamScore = (id: string) => {
-        if (!teamScores[id]) teamScores[id] = { gp: 0, sprint: 0, gpQuali: 0, sprintQuali: 0 };
-    };
-
-    // Helper: Resolve Constructor ID (Snapshot -> Fallback)
-    const getConstructorForDriver = (driverId: string): string | undefined => {
-        // Priority 1: Use the snapshot stored with the results (historical accuracy)
-        if (results.driverTeams && results.driverTeams[driverId]) {
-            return results.driverTeams[driverId];
-        }
-        // Priority 2: Fallback to dynamic driver list passed in
-        return driversList.find(d => d.id === driverId)?.constructorId;
-    };
-
-    // --- 1. SCAN RESULTS & AWARD POINTS TO TEAMS ---
-    // Instead of iterating user picks, we iterate the RESULTS.
-
-    const awardTeamPoints = (driverId: string | null, posIndex: number, pointsArray: number[], type: 'gp'|'sprint'|'gpQuali'|'sprintQuali') => {
-        if (!driverId) return;
-        const constructorId = getConstructorForDriver(driverId);
-        if (constructorId) {
-            initTeamScore(constructorId);
-            // Defensive check: ensure pointsArray exists before accessing index
-            const points = (pointsArray && pointsArray[posIndex]) ? pointsArray[posIndex] : 0;
-            teamScores[constructorId][type] += points;
-        }
-    };
-
-    // Scan Grand Prix
-    if (results.grandPrixFinish) {
-        results.grandPrixFinish.forEach((dId, idx) => awardTeamPoints(dId, idx, pointsSystem.grandPrixFinish, 'gp'));
-    }
-    // Scan Sprint
-    if (results.sprintFinish) {
-        results.sprintFinish.forEach((dId, idx) => awardTeamPoints(dId, idx, pointsSystem.sprintFinish, 'sprint'));
-    }
-    // Scan GP Quali
-    if (results.gpQualifying) {
-        results.gpQualifying.forEach((dId, idx) => awardTeamPoints(dId, idx, pointsSystem.gpQualifying, 'gpQuali'));
-    }
-    // Scan Sprint Quali
-    if (results.sprintQualifying) {
-        results.sprintQualifying.forEach((dId, idx) => awardTeamPoints(dId, idx, pointsSystem.sprintQualifying, 'sprintQuali'));
-    }
+    const teamScores = teamSessionPoints(results, activeSystem, driversList);
 
     // --- 2. CALCULATE USER TOTALS FROM PICKS ---
 
@@ -119,7 +115,8 @@ export const calculatePointsForEvent = (
     let teamSprintQualifyingPoints = 0;
 
     // Sum Team Points
-    const pickedTeams = [...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[];
+    // A team counts once however many slots hold it, as in functions/scoring.js.
+    const pickedTeams = new Set([...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[]);
     pickedTeams.forEach(teamId => {
         const scores = teamScores[teamId];
         if (scores) {
@@ -138,14 +135,11 @@ export const calculatePointsForEvent = (
 
     const allPickedDrivers = [...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean) as string[];
     allPickedDrivers.forEach(driverId => {
-        driverGrandPrixPoints += getDriverPoints(driverId, results.grandPrixFinish, pointsSystem.grandPrixFinish);
-        if (results.sprintFinish) {
-            driverSprintPoints += getDriverPoints(driverId, results.sprintFinish, pointsSystem.sprintFinish);
-        }
-        driverGpQualifyingPoints += getDriverPoints(driverId, results.gpQualifying, pointsSystem.gpQualifying);
-        if (results.sprintQualifying) {
-            driverSprintQualifyingPoints += getDriverPoints(driverId, results.sprintQualifying, pointsSystem.sprintQualifying);
-        }
+        const p = driverSessionPoints(driverId, results, activeSystem);
+        driverGrandPrixPoints += p.gp;
+        driverSprintPoints += p.sprint;
+        driverGpQualifyingPoints += p.gpQuali;
+        driverSprintQualifyingPoints += p.sprintQuali;
     });
 
     // Fastest Lap
@@ -178,6 +172,49 @@ export const calculatePointsForEvent = (
     }
 
     return { totalPoints, grandPrixPoints, sprintPoints, fastestLapPoints, gpQualifyingPoints, sprintQualifyingPoints, penaltyPoints, p22Count };
+};
+
+export interface SelectionYield { picks: number; points: number; average: number }
+
+/**
+ * For every driver and team this member picked: the selections that counted, the slot points they
+ * earned (GP, Sprint, Qualifying, Sprint Quali; no Fastest Lap, no penalty) and the average per pick.
+ * A selection counts once its race is scored, as in calculateScoreRollup. Uses the same per-entity
+ * maths as calculatePointsForEvent, so a race's yields add up to its total. Client-side over data
+ * the Profile already holds: no reads or writes of its own.
+ */
+export const calculateSelectionYield = (
+  seasonPicks: { [eventId: string]: PickSelection },
+  raceResults: RaceResults,
+  activeSystem: PointsSystem,
+  driversList: Driver[],
+  scoredEventIds: ScoredEventIds,
+  cancelledEventIds: Set<string> = new Set()
+): { drivers: Record<string, SelectionYield>; teams: Record<string, SelectionYield> } => {
+    const drivers: Record<string, SelectionYield> = {};
+    const teams: Record<string, SelectionYield> = {};
+    const add = (map: Record<string, SelectionYield>, id: string, points: number) => {
+        map[id] ??= { picks: 0, points: 0, average: 0 };
+        map[id].picks += 1;
+        map[id].points += points;
+    };
+
+    Object.entries(seasonPicks).forEach(([eventId, picks]) => {
+        if (!scoredEventIds.has(eventId) || cancelledEventIds.has(eventId)) return;
+        const results: EventResult | undefined = raceResults[eventId];
+        if (!hasEventResults(results)) return;
+        const teamScores = teamSessionPoints(results!, activeSystem, driversList);
+        // A team counts once however many slots hold it, as in calculatePointsForEvent.
+        new Set([...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[])
+            .forEach(id => add(teams, id, sessionTotal(teamScores[id] ?? ZERO_SESSIONS)));
+        ([...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean) as string[])
+            .forEach(id => add(drivers, id, sessionTotal(driverSessionPoints(id, results!, activeSystem))));
+    });
+
+    for (const map of [drivers, teams]) {
+        for (const y of Object.values(map)) y.average = y.points / y.picks;
+    }
+    return { drivers, teams };
 };
 
 export const calculateScoreRollup = (

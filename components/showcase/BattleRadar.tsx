@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tile, StatTile, SectionHeader, Chip, CATEGORY_THEME, NUMERIC } from '../ui/index.ts';
+import { Tile, StatTile, SectionHeader, Chip, RankedTile, CATEGORY_THEME, NUMERIC } from '../ui/index.ts';
 import { TrophyIcon } from '../icons/TrophyIcon.tsx';
 import { TrendingUpIcon } from '../icons/TrendingUpIcon.tsx';
 import { EyeIcon } from '../icons/EyeIcon.tsx';
@@ -27,7 +27,7 @@ const RivalCard: React.FC<{
   <Tile padding="sm">
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
-        <span className={`w-7 h-7 rounded-lg bg-carbon-black border border-pure-white/15 text-highlight-silver flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0`}>
+        <span className={`w-7 h-7 rounded-lg border border-pure-white/15 text-highlight-silver flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0`}>
           {user.rank}
         </span>
         <div className="min-w-0">
@@ -49,7 +49,7 @@ const RivalCard: React.FC<{
     <CategoryStrip user={user} className="mt-2.5" />
     <button
       onClick={() => onInspect(user)}
-      className="mt-2 w-full py-1.5 rounded-lg bg-pure-white/5 border border-pure-white/10 text-highlight-silver hover:bg-primary-red hover:border-primary-red hover:text-on-primary text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5"
+      className="mt-2 w-full py-1.5 rounded-lg border border-pure-white/10 text-highlight-silver hover:bg-primary-red hover:border-primary-red hover:text-on-primary text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5"
     >
       <EyeIcon className="w-3 h-3" />
       <span>Inspect</span>
@@ -93,7 +93,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
             const next = users.find(u => u.id === e.target.value);
             if (next) onSelectSubject(next);
           }}
-          className="w-full bg-carbon-black border border-pure-white/10 rounded-xl px-3 py-2.5 text-sm font-bold text-pure-white focus:outline-none focus:border-primary-red transition-colors"
+          className="w-full glass-pill rounded-xl px-3 py-2.5 text-sm font-bold text-pure-white focus:outline-none focus:border-primary-red transition-colors"
         >
           {users.map(u => (
             <option key={u.id} value={u.id} className="bg-carbon-black text-pure-white">
@@ -103,7 +103,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
         </select>
       </div>
 
-      <Tile padding="md" className={isYou ? 'ring-1 ring-inset ring-pure-white/25' : ''}>
+      <RankedTile place={0} isYou={isYou} padding="md">
         <div className="flex items-center gap-3">
           <span className={`w-12 h-12 rounded-xl bg-primary-red text-on-primary flex items-center justify-center text-lg font-black ${NUMERIC} shrink-0`}>
             {subject.rank}
@@ -119,10 +119,12 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
             </span>
           </div>
         </div>
-      </Tile>
+      </RankedTile>
 
+      {/* In a drawer, and a drawer never bends: the frame-rate budget is per page. */}
       <div className="grid grid-cols-2 gap-3">
         <StatTile
+          lens={false}
           label="To Overtake"
           value={ahead ? pointsOf(ahead) - points : '—'}
           unit={ahead ? 'pts' : undefined}
@@ -130,6 +132,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
           icon={TrendingUpIcon}
         />
         <StatTile
+          lens={false}
           label="Cushion Behind"
           value={behind ? points - pointsOf(behind) : '—'}
           unit={behind ? 'pts' : undefined}
@@ -172,7 +175,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
                   </span>
                   <span
                     className={`text-sm font-black shrink-0 ${NUMERIC} ${
-                      delta > 0 ? 'text-green-400' : delta < 0 ? 'text-primary-red' : 'text-highlight-silver'
+                      delta > 0 ? 'text-tone-success' : delta < 0 ? 'text-tone-danger' : 'text-highlight-silver'
                     }`}
                   >
                     {delta > 0 ? '+' : ''}{delta}

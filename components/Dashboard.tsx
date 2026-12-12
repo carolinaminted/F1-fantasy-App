@@ -5,8 +5,8 @@ import {
   User, RaceResults, PointsSystem, Driver, Constructor, Event, PickSelection, LeaderboardCache,
 } from '../types.ts';
 import {
-  Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell,
-  CATEGORY_THEME, teamColor, withAlpha, NUMERIC,
+  Tile, StatTile, SectionHeader, Chip, Countdown, EmptyState, PageShell, GlassButton,
+  CATEGORY_THEME, teamColor, withAlpha, NUMERIC, MEDAL_TEXT, standingsRow, listRowClass,
 } from './ui/index.ts';
 import { PicksIcon } from './icons/PicksIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
@@ -17,6 +17,7 @@ import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { calculatePointsForEvent, calculateScoreRollup } from '../services/scoringService.ts';
 import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
 import ChampionHero from './ChampionHero.tsx';
+import { Skeleton } from './LoadingSkeleton.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 import { rankInCategory } from '../utils/categoryRank.ts';
 
@@ -36,6 +37,8 @@ interface DashboardProps {
   leaderboardCache?: LeaderboardCache | null;
   /** True while the sign-in overlay still covers the page. */
   introPlaying?: boolean;
+  /** Claims the champion confetti a real sign-in is owed. */
+  takeCelebration: () => boolean;
 }
 
 const isPicksComplete = (p?: PickSelection) =>
@@ -53,7 +56,7 @@ const hasAnyResult = (r?: RaceResults[string]) =>
  */
 const Dashboard: React.FC<DashboardProps> = ({
   user, setActivePage, raceResults = {}, pointsSystem, allDrivers = [], allConstructors = [],
-  events, schedulesLoaded, cancelledEventIds, seasonPicks = {}, leaderboardCache, introPlaying = false,
+  events, schedulesLoaded, cancelledEventIds, seasonPicks = {}, leaderboardCache, introPlaying = false, takeCelebration,
 }) => {
   const egg = useRaceStartEasterEgg();
   const scoredEventIds = useScoredEventIds();
@@ -98,6 +101,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const leagueUsers = leaderboardCache?.users ?? [];
   const topSix = useMemo(() => leagueUsers.slice(0, 6), [leaderboardCache]);
+  const topSixRows = topSix.map((u, i) => standingsRow(i + 1, u.id === user?.id));
 
   const topFinishers = useMemo(() => {
     if (!lastScored) return [];
@@ -116,27 +120,26 @@ const Dashboard: React.FC<DashboardProps> = ({
       {/* ---- Next race ---------------------------------------------------------- */}
       <div className="pt-4 md:pt-6">
         {seasonOver ? (
-          <ChampionHero label={label} finalPodium={finalPodium} p22Award={p22Award} holdConfetti={introPlaying} onViewStandings={() => setActivePage('leaderboard')}
+          <ChampionHero label={label} finalPodium={finalPodium} p22Award={p22Award} holdConfetti={introPlaying} takeCelebration={takeCelebration} onViewStandings={() => setActivePage('leaderboard')}
             onOpenHallOfFame={status === 'archived'
-              ? () => setActivePage('leaderboard', { search: `view=hall&season=${seasonId}` })
+              ? () => setActivePage('league-hub', { search: `view=hall&season=${seasonId}` })
               : undefined} />
         ) : !schedulesLoaded ? (
           <Tile glow padding="lg">
-            <div className="animate-pulse flex flex-col lg:flex-row lg:items-center gap-6">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-6">
               <div className="flex-1 flex flex-col items-center lg:items-start gap-3">
-                <div className="h-4 w-40 rounded bg-pure-white/10" />
-                <div className="h-10 w-64 max-w-full rounded bg-pure-white/10" />
-                <div className="h-4 w-48 rounded bg-pure-white/10" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-10 w-64 max-w-full" />
+                <Skeleton className="h-4 w-48" />
               </div>
               <div className="lg:w-72 shrink-0 flex flex-col gap-3">
-                <div className="h-16 rounded-xl bg-pure-white/10" />
-                <div className="h-12 rounded-xl bg-pure-white/10" />
+                <Skeleton className="h-16 rounded-xl" />
+                <Skeleton className="h-12 rounded-xl" />
               </div>
             </div>
           </Tile>
         ) : nextEvent ? (
-          <Tile glow padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 bg-carbon-fiber opacity-[0.07] pointer-events-none" />
+          <Tile glow lens padding="lg" className="relative overflow-hidden">
             <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
               <div className="flex-1 min-w-0 text-center lg:text-left">
                 <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap mb-2">
@@ -172,12 +175,9 @@ const Dashboard: React.FC<DashboardProps> = ({
               <div className="lg:w-72 shrink-0 flex flex-col gap-3">
                 <Countdown targetDate={nextEvent.lockAtUtc} label="Picks lock in" size="md"
                            expiredLabel="Picks Locked" />
-                <button
-                  onClick={() => setActivePage('picks', { eventId: nextEvent.id })}
-                  className="w-full h-12 rounded-xl bg-primary-red hover:opacity-90 text-on-primary font-bold uppercase tracking-wider text-sm transition-opacity shadow-lg shadow-primary-red/25"
-                >
+                <GlassButton size="lg" className="w-full" onClick={() => setActivePage('picks', { eventId: nextEvent.id })}>
                   {picksReady ? 'Edit Picks' : 'Make Picks'}
-                </button>
+                </GlassButton>
                 <div className="flex justify-center">
                   {picksReady
                     ? <Chip label="Lineup submitted" tone="success" size="xs" />
@@ -268,34 +268,33 @@ const Dashboard: React.FC<DashboardProps> = ({
             } />
           {topSix.length > 0 ? (
             <Tile padding="sm">
-              {topSix.map((u, i) => {
-                const isYou = u.id === user?.id;
-                return (
-                  <div key={u.id}
-                    className={`flex items-center gap-3 px-2 py-2.5 rounded-lg ${
-                      isYou ? 'bg-pure-white/[0.07] ring-1 ring-inset ring-pure-white/25' : ''
-                    } ${i > 0 ? 'mt-0.5' : ''}`}>
-                    <span className={`w-6 text-center font-black ${NUMERIC} ${i === 0 ? 'text-yellow-400' : 'text-highlight-silver'}`}>
-                      {i + 1}
-                    </span>
-                    <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
-                    <span className={`text-sm font-bold ${NUMERIC} text-highlight-silver`}>
-                      {(u.totalPoints ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                );
-              })}
+              <div className="flex flex-col gap-1">
+                {topSix.map((u, i) => {
+                  return (
+                    <div key={u.id} style={topSixRows[i].style}
+                      className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(topSixRows, i)}`}>
+                      <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[i + 1] ?? 'text-highlight-silver'}`}>
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
+                      <span className={`text-sm font-bold ${NUMERIC} text-highlight-silver`}>
+                        {(u.totalPoints ?? 0).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </Tile>
           ) : (
             /* The league table is fetched on sign-in, so this is a brief wait rather than a
                dead end — no "go and load it yourself" prompt. */
             <Tile padding="sm">
-              <div className="animate-pulse space-y-1">
+              <div className="space-y-1">
                 {[0, 1, 2, 3, 4, 5].map(i => (
                   <div key={i} className="flex items-center gap-3 px-2 py-2.5">
-                    <div className="w-6 h-4 rounded bg-pure-white/10" />
-                    <div className="h-4 flex-1 rounded bg-pure-white/10" style={{ maxWidth: `${70 - i * 6}%` }} />
-                    <div className="w-12 h-4 rounded bg-pure-white/10" />
+                    <Skeleton className="w-6 h-4" />
+                    <div className="flex-1" style={{ maxWidth: `${70 - i * 6}%` }}><Skeleton className="h-4 w-full" /></div>
+                    <Skeleton className="w-12 h-4" />
                   </div>
                 ))}
               </div>
@@ -318,18 +317,26 @@ const Dashboard: React.FC<DashboardProps> = ({
                   {lastScored.name}
                 </span>
                 {lastEventPoints !== null && (
-                  <span className={`text-sm font-bold ${NUMERIC} text-primary-red shrink-0`}>
+                  <span className={`text-sm font-bold ${NUMERIC} text-tone-danger shrink-0`}>
                     +{lastEventPoints} pts
                   </span>
                 )}
               </div>
-              <div className="space-y-1.5">
+              <div>
                 {topFinishers.map((d, i) => {
                   const color = teamColor(d.constructorId, allConstructors);
+                  // Every row has the same box (1px border, 3px left edge, transparent without a team colour) so the
+                  // P# and team columns line up. The edge is inline so it lands on the winner's glass row too: a
+                  // border class loses to the material's shorthand.
+                  const edge: React.CSSProperties = { borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: color || 'transparent' };
+                  const hairline = i > 0 && i < topFinishers.length - 1;
                   return (
                     <div key={d.id}
-                      style={color ? { borderColor: withAlpha(color, 0.45), backgroundColor: withAlpha(color, 0.1) } : undefined}
-                      className="flex items-center gap-3 rounded-lg border border-pure-white/10 px-3 py-2">
+                      style={i === 0 && color ? { ...edge, backgroundColor: withAlpha(color, 0.1) } : edge}
+                      className={`flex items-center gap-3 px-3 py-2 ${
+                        i === 0 ? 'rounded-xl glass-dense'
+                          : hairline ? 'border border-transparent border-b-pure-white/10' : 'border border-transparent'
+                      }`}>
                       <span className={`w-5 text-center text-xs font-black ${NUMERIC} text-highlight-silver`}>
                         P{i + 1}
                       </span>

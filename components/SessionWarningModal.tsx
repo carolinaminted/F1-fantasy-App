@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { HistoryIcon } from './icons/HistoryIcon.tsx';
+import { SECONDARY_PILL } from './ui/tokens.ts';
 
 interface SessionWarningModalProps {
     isOpen: boolean;
@@ -38,8 +39,8 @@ const SessionWarningModal: React.FC<SessionWarningModalProps> = ({ isOpen, expir
     const formattedTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4 animate-fade-in">
-            <div className="bg-accent-gray border border-primary-red/50 rounded-xl p-8 max-w-sm w-full text-center shadow-[0_0_50px_rgba(218,41,28,0.2)] ring-1 ring-pure-white/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in">
+            <div className="glass-raised rounded-3xl p-8 max-w-sm w-full text-center">
                 <div className="w-16 h-16 bg-primary-red/20 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
                     <HistoryIcon className="w-8 h-8 text-primary-red" />
                 </div>
@@ -56,13 +57,13 @@ const SessionWarningModal: React.FC<SessionWarningModalProps> = ({ isOpen, expir
                 <div className="space-y-3">
                     <button
                         onClick={onContinue}
-                        className="w-full bg-primary-red hover:bg-red-600 text-on-primary font-bold py-3 px-6 rounded-lg transition-all transform hover:scale-105 shadow-lg shadow-primary-red/20"
+                        className="w-full rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90"
                     >
                         Continue Session
                     </button>
                     <button
                         onClick={onLogout}
-                        className="w-full bg-transparent hover:bg-pure-white/5 text-highlight-silver font-bold py-3 px-6 rounded-lg transition-colors border border-transparent hover:border-pure-white/10"
+                        className={`${SECONDARY_PILL} w-full`}
                     >
                         Log Out Now
                     </button>

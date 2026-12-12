@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { stripComments, sweptFiles, exemptLine, WIDE, PERMANENT_LINES, wideHits } from './glassSweep.ts';
+
+/**
+ * Every surface goes through a glass material utility (DESIGN.md, Material). This test finds
+ * hand-rolled surface classes in components/ and App.tsx, translucent or solid. An unlisted file
+ * must contain none; a file in NOT_YET_SWEPT must still contain one, so the list can only shrink.
+ */
+const ROOT = new URL('..', import.meta.url).pathname;
+const SURFACE = /bg-accent-gray\/\d+|bg-carbon-black\/\d+|backdrop-blur|bg-carbon-fiber/;
+// A solid surface token hides the light field as surely as a translucent one. A line keeps one
+// only with a `glass:solid` note on it or the line above (the canvas itself, an opaque
+// transition), or on a native <option>, whose popup the OS paints.
+const SOLID = /(?<![\w-])bg-(?:carbon-black|accent-gray)(?![\w/-])/;
+
+// Empty: every surface is a material. A new entry here is a regression.
+const NOT_YET_SWEPT = new Set<string>([]);
+
+const files = sweptFiles(ROOT);
+const hasSolid = (src: string) => {
+  const lines = src.split('\n');
+  return lines.some((line, i) => SOLID.test(stripComments(line)) && !exemptLine(lines, i));
+};
+
+const offending = files.filter(f => {
+  const src = readFileSync(join(ROOT, f), 'utf8');
+  return SURFACE.test(stripComments(src)) || hasSolid(src);
+});
+
+test('no hand-rolled surface outside the not-yet-swept list', () => {
+  const stray = offending.filter(f => !NOT_YET_SWEPT.has(f));
+  assert.deepEqual(stray, [], 'Use a glass material utility (see the sweep rules in the plan)');
+});
+
+test('the not-yet-swept list only names files that still need sweeping', () => {
+  const done = [...NOT_YET_SWEPT].filter(f => !offending.includes(f));
+  assert.deepEqual(done, [], 'Remove these from NOT_YET_SWEPT: they are clean now');
+});
+
+// ── The wide sweep (v2 rollout spec, section 2, Guard) ──
+test('the wide sweep catches the fills the rollout names, and only those', () => {
+  for (const cls of ['bg-black/20', 'bg-white/5', 'bg-pure-white/[0.07]', 'bg-elev-1', 'bg-[#008CFF]',
+    'bg-red-900/30', 'bg-amber-900/30', 'bg-indigo-900/90', 'hover:bg-pure-white/10']) {
+    assert.ok(WIDE.test(`className="${cls}"`), cls);
+  }
+  for (const cls of ['bg-primary-red/10', 'bg-green-500/10', 'text-white/50', 'border-pure-white/10',
+    'bg-pure-white', 'from-black/20', 'glass-dense']) {
+    assert.ok(!WIDE.test(`className="${cls}"`), cls);
+  }
+});
+
+// Empty since promotion: a fill that must stay is a documented exception in glassSweep.ts. A new entry here is a
+// regression. Keyed by the start of the trimmed line rather than a line number, which drifts with every edit above it.
+const ALLOWLIST: [file: string, substring: string][] = [];
+
+const hits = wideHits(ROOT);
+
+test('no hand-rolled fill outside the allowlist', () => {
+  const stray = hits.filter(([f, line]) => !ALLOWLIST.some(([af, sub]) => af === f && line.includes(sub)));
+  assert.deepEqual(stray, [], 'Put the fill on its own glass layer, or a documented exception in glassSweep.ts');
+});
+
+test('every allowlist entry still matches a line, so fixed ones get removed', () => {
+  const stale = ALLOWLIST.filter(([af, sub]) => !hits.some(([f, line]) => f === af && line.includes(sub)));
+  assert.deepEqual(stale, [], 'Remove these from ALLOWLIST: the line is fixed or gone');
+});
+
+test('every permanent line exception still names a line with a fill', () => {
+  const stale = PERMANENT_LINES.filter(([f, sub]) =>
+    !readFileSync(join(ROOT, f), 'utf8').split('\n').some(line => line.includes(sub) && WIDE.test(line)));
+  assert.deepEqual(stale, [], 'Remove these from PERMANENT_LINES');
+});

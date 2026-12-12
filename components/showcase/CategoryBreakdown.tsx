@@ -22,7 +22,7 @@ export const CategoryBar: React.FC<BarProps> = ({ user, className = '', height =
 
   return (
     <div
-      className={`w-full flex rounded-full overflow-hidden bg-carbon-black/80 ${
+      className={`w-full flex rounded-full overflow-hidden bg-pure-white/10 ${
         height === 'sm' ? 'h-1.5' : 'h-2.5'
       } ${className}`}
       role="img"
@@ -61,7 +61,8 @@ export const CategoryStrip: React.FC<StripProps> = ({ user, longLabels, classNam
       return (
         <div
           key={k}
-          className={`rounded-lg border ${theme.border}/25 bg-carbon-black/60 px-1.5 py-1 text-center`}
+          style={{ borderColor: `color-mix(in srgb, ${theme.css} 25%, transparent)` }}
+          className="rounded-xl glass g-surface px-1.5 py-1 text-center"
         >
           <span className={`block text-[9px] font-bold uppercase tracking-wider ${theme.text} opacity-90 truncate`}>
             {longLabels ? theme.label : SHORT_LABEL[k]}

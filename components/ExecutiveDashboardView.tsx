@@ -89,7 +89,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             <span className="hidden sm:inline">My Position</span>
             <span className="sm:hidden">Position</span>
             {you && (
-              <span className={`rounded bg-carbon-black/40 px-1.5 py-0.5 ${NUMERIC}`}>
+              <span className={`rounded bg-black/40 px-1.5 py-0.5 ${NUMERIC}`}>
                 P{you.rank}
               </span>
             )}

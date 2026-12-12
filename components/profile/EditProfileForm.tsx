@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { updateUserProfile } from '../../services/firestoreService.ts';
 import { validateDisplayName, validateRealName, sanitizeString } from '../../services/validation.ts';
 import type { User } from '../../types.ts';
+import { SECONDARY_PILL } from '../ui/tokens.ts';
 
 interface EditProfileFormProps {
   user: User;
@@ -9,7 +10,7 @@ interface EditProfileFormProps {
 }
 
 const FIELD_CLASS =
-  'w-full rounded border border-pure-white/15 bg-carbon-black p-2 text-pure-white focus:border-primary-red focus:outline-none';
+  'w-full glass-pill rounded-xl p-2 text-pure-white';
 
 /**
  * The account-edit form, extracted in Gate 12. Validation and the `updateUserProfile`
@@ -98,27 +99,27 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ user, onDone }
         </label>
         <input
           type="email" readOnly value={form.email}
-          className="w-full cursor-not-allowed rounded border border-pure-white/15 bg-carbon-black/50 p-2 text-highlight-silver outline-none"
+          className="w-full cursor-not-allowed glass-pill rounded-xl p-2 text-highlight-silver outline-none"
         />
-        <p className="mt-1 text-[10px] italic text-highlight-silver/50">
+        <p className="mt-1 text-[10px] italic text-highlight-silver">
           Email cannot be changed after registration.
         </p>
       </div>
 
-      {error && <p className="text-center text-sm text-primary-red">{error}</p>}
+      {error && <p className="text-center text-sm text-tone-danger">{error}</p>}
 
       <div className="flex justify-center gap-3 pt-2">
         <button
           type="button"
           onClick={onDone}
-          className="rounded border border-pure-white/15 px-4 py-2 text-sm font-bold text-highlight-silver transition-colors hover:border-highlight-silver hover:text-pure-white"
+          className={SECONDARY_PILL}
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSaving}
-          className="rounded bg-primary-red px-4 py-2 text-sm font-bold text-on-primary transition-colors hover:bg-red-600 disabled:opacity-50"
+          className="rounded-lg bg-primary-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {isSaving ? 'Saving…' : 'Save Changes'}
         </button>

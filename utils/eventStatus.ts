@@ -1,4 +1,4 @@
-import { Event, EventResult, RaceResults } from '../types.ts';
+import type { Event, EventResult, RaceResults } from '../types.ts';
 import { parseLeagueDate } from './dateUtils.ts';
 
 /**

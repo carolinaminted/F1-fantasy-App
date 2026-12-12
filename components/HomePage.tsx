@@ -21,9 +21,11 @@ interface HomePageProps {
   initialEventId?: string | null;
   cancelledEventIds: Set<string>;
   raceResults: RaceResults;
+  /** The Race page's view switch, drawn under the title. */
+  viewSwitch?: React.ReactNode;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors, events, initialEventId, cancelledEventIds, raceResults }) => {
+const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors, events, initialEventId, cancelledEventIds, raceResults, viewSwitch }) => {
   // Default to the first upcoming (open) event.
   const [selectedEvent, setSelectedEvent] = useState<Event>(() => {
     // 0. Pre-selection from navigation
@@ -96,7 +98,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
           // 🔴 Locked WITHOUT picks — Red + MISSED badge
           return (
               <div className="flex items-center gap-1.5">
-                  <span className="text-[8px] font-bold text-primary-red uppercase tracking-wider">MISSED</span>
+                  <span className="text-[8px] font-bold text-tone-danger uppercase tracking-wider">MISSED</span>
                   <span className="w-2 h-2 rounded-full bg-primary-red shadow-[0_0_5px_rgba(218,41,28,0.5)]"></span>
               </div>
           );
@@ -122,18 +124,22 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
       <PageHeader 
           title="Grand Prix Picks" 
           icon={PicksIcon} 
-          rightAction={
-              <EventSelector 
-                  events={events}
-                  selectedEventId={selectedEvent.id}
-                  onSelect={setSelectedEvent}
-                  raceResults={raceResults}
-                  cancelledEventIds={cancelledEventIds}
-                  orderBy="upcoming-first"
-                  align="right"
-                  renderStatus={renderEventStatus}
-                  placeholder="Select GP..."
-              />
+          below={
+              // The race selector sits centred under the view switch at every width. On a phone
+              // it is as wide as the switch; from md up EventSelector holds its own 16rem.
+              <div className="flex flex-col items-center gap-3">
+                  {viewSwitch}
+                  <EventSelector 
+                      events={events}
+                      selectedEventId={selectedEvent.id}
+                      onSelect={setSelectedEvent}
+                      raceResults={raceResults}
+                      cancelledEventIds={cancelledEventIds}
+                      orderBy="upcoming-first"
+                      renderStatus={renderEventStatus}
+                      placeholder="Select GP..."
+                  />
+              </div>
           }
       />
       

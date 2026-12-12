@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Tile, SectionHeader, Meter, NUMERIC } from '../ui/index.ts';
+import { ROW_HOVER } from '../ui/tokens.ts';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon.tsx';
 import { GarageIcon } from '../icons/GarageIcon.tsx';
+import { listedEntities, remainingBudget } from '../../utils/entityVisibility.ts';
 
 export interface UsageEntity {
   id: string;
   name: string;
   color?: string;
+  isActive: boolean;
 }
 
 interface UsageListProps {
@@ -29,28 +32,26 @@ const UsageList: React.FC<UsageListProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const sorted = [...entities].sort((a, b) => {
+  const listed = listedEntities(entities, id => (usageData[id] || 0) + (otherClassUsage?.[id] || 0) > 0);
+  const sorted = [...listed].sort((a, b) => {
     const ua = usageData[a.id] || 0;
     const ub = usageData[b.id] || 0;
     if (ua !== ub) return ub - ua;
     return a.name.localeCompare(b.name);
   });
 
-  const spent = sorted.reduce((n, e) => n + (usageData[e.id] || 0), 0);
-  // Every entity carries the same per-season allowance, so the group's remaining budget is
-  // simply the whole pool less what has gone.
-  const remaining = Math.max(0, sorted.length * limit - spent);
+  const remaining = remainingBudget(sorted, usageData, limit);
 
   return (
     <div>
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-pure-white/5"
+        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left"
       >
         <span className="text-sm font-black uppercase tracking-wider text-pure-white">{title}</span>
         <span className="flex items-center gap-2">
-          <span className={`text-[11px] ${NUMERIC} ${remaining === 0 ? 'text-primary-red font-bold' : 'text-highlight-silver'}`}>
+          <span className={`text-[11px] ${NUMERIC} ${remaining === 0 ? 'text-tone-danger font-bold' : 'text-highlight-silver'}`}>
             {remaining} left
           </span>
           <ChevronDownIcon className={`w-5 h-5 text-highlight-silver transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
@@ -63,17 +64,20 @@ const UsageList: React.FC<UsageListProps> = ({
             <button
               key={e.id}
               onClick={() => onItemClick(e.id, e.name)}
-              className="group -mx-1.5 w-full rounded-lg p-1.5 text-left transition-colors hover:bg-pure-white/5 focus:outline-none focus:ring-1 focus:ring-pure-white/20"
+              className={`group -mx-1.5 w-full rounded-lg p-1.5 text-left ${ROW_HOVER}`}
             >
               <Meter
                 label={e.name}
                 value={usageData[e.id] || 0}
                 max={limit}
                 color={e.color}
-                showRemaining
+                showRemaining={e.isActive}
               />
+              {!e.isActive && (
+                <span className="mt-1 block text-[10px] text-highlight-silver">Retired</span>
+              )}
               {(otherClassUsage?.[e.id] ?? 0) > 0 && (
-                <span className={`mt-1 block text-[10px] text-highlight-silver/80 ${NUMERIC}`}>
+                <span className={`mt-1 block text-[10px] text-highlight-silver ${NUMERIC}`}>
                   {otherClassUsage![e.id]} spent earlier as {otherClassLabel}
                 </span>
               )}

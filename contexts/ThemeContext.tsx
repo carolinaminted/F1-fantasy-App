@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, ReactNode } from 'react';
+import {
+  GLASS_STORAGE_KEY, REDUCED_TRANSPARENCY_QUERY, parseStoredGlass, resolveGlass, type GlassStyle,
+} from '../utils/glassPreference.ts';
 
 /**
  * Theme state. The actual repaint is done entirely in CSS — `styles/theme.css` redefines
@@ -60,6 +63,25 @@ const applyTheme = (theme: ResolvedTheme): void => {
   root.style.colorScheme = theme;
 };
 
+const readStoredGlass = (): GlassStyle => {
+  try {
+    return parseStoredGlass(localStorage.getItem(GLASS_STORAGE_KEY));
+  } catch {
+    return parseStoredGlass(null);
+  }
+};
+
+const writeStoredGlass = (style: GlassStyle): void => {
+  try {
+    localStorage.setItem(GLASS_STORAGE_KEY, style);
+  } catch {
+    /* Preference is lost on reload; the session still honours it. */
+  }
+};
+
+const prefersReducedTransparency = (): boolean =>
+  window.matchMedia?.(REDUCED_TRANSPARENCY_QUERY).matches ?? false;
+
 interface ThemeContextType {
   /** What the user chose. */
   mode: ThemeMode;
@@ -68,6 +90,13 @@ interface ThemeContextType {
   setMode: (mode: ThemeMode) => void;
   /** Light <-> dark, for the one-tap header button. From 'system', flips away from whatever the OS is doing. */
   toggle: () => void;
+  /** What the glass renders as: the choice, unless the OS asks for reduced transparency. */
+  glass: GlassStyle;
+  /** What the member picked in Profile → Appearance. */
+  glassChoice: GlassStyle;
+  /** True while the OS forces Frosted; Appearance disables the switch and says why. */
+  glassForced: boolean;
+  setGlass: (style: GlassStyle) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -75,6 +104,26 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
   const [theme, setTheme] = useState<ResolvedTheme>(() => resolveTheme(readStoredMode()));
+  const [glassChoice, setGlassChoice] = useState<GlassStyle>(readStoredGlass);
+  const [glassForced, setGlassForced] = useState<boolean>(prefersReducedTransparency);
+  const glass = resolveGlass(glassChoice, glassForced);
+
+  const setGlass = useCallback((next: GlassStyle) => {
+    setGlassChoice(next);
+    writeStoredGlass(next);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.glass = glass;
+  }, [glass]);
+
+  useEffect(() => {
+    const query = window.matchMedia?.(REDUCED_TRANSPARENCY_QUERY);
+    if (!query) return;
+    const onChange = () => setGlassForced(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
@@ -107,7 +156,10 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return () => query.removeEventListener('change', onChange);
   }, [mode]);
 
-  const value = useMemo(() => ({ mode, theme, setMode, toggle }), [mode, theme, setMode, toggle]);
+  const value = useMemo(
+    () => ({ mode, theme, setMode, toggle, glass, glassChoice, glassForced, setGlass }),
+    [mode, theme, setMode, toggle, glass, glassChoice, glassForced, setGlass],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

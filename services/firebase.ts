@@ -1,7 +1,12 @@
 
 // Fix: Use scoped @firebase packages for imports to resolve module errors.
 import { initializeApp } from "@firebase/app";
-import { getAuth } from "@firebase/auth";
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from "@firebase/auth";
 import { getFirestore } from "@firebase/firestore";
 import { getFunctions } from "@firebase/functions";
 import { getAnalytics } from "@firebase/analytics";
@@ -14,7 +19,12 @@ const app = initializeApp(firebaseConfig);
 export const analytics = firebaseConfig.measurementId ? getAnalytics(app) : null;
 
 // Export Firebase services
-export const auth = getAuth(app);
+// getAuth() with its popup/redirect resolver left out. Sign-in is email and password only, and
+// the resolver would load apis.google.com/js/api.js and a firebaseapp.com iframe on every
+// mobile and Safari page load, which the Content-Security-Policy does not allow.
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+});
 export const db = getFirestore(app);
 
 // IMPORTANT: The region here must match your Google Cloud deployment region.

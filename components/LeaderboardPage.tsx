@@ -1,21 +1,20 @@
 
 import React, { useMemo, useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { SegmentedControl, Drawer, type Segment, type Category } from './ui/index.ts';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { SegmentedControl, Drawer, PageShell, Tile, type Segment, type Category } from './ui/index.ts';
 import PointsTransparency from './PointsTransparency.tsx';
 import { P22View } from './standings/P22View.tsx';
 import { InsightsView } from './standings/InsightsView.tsx';
 import { TrendsView } from './standings/TrendsView.tsx';
 import { EntityPointsView } from './standings/EntityPointsView.tsx';
-import HallOfFameView from './standings/HallOfFameView.tsx';
+import { RaceChart } from './standings/RaceChart.tsx';
 import { calculateScoreRollup, calculatePointsForEvent, processLeaderboardStats } from '../services/scoringService.ts';
-import { User, RaceResults, PickSelection, PointsSystem, Event, Driver, Constructor, EventResult, LeaderboardCache } from '../types.ts';
+import { User, RaceResults, PickSelection, PointsSystem, Event, Driver, Constructor, EventResult, LeaderboardCache, PickTrends } from '../types.ts';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
 import { TrendingUpIcon } from './icons/TrendingUpIcon.tsx';
 import { LightbulbIcon } from './icons/LightbulbIcon.tsx';
 import { BackIcon } from './icons/BackIcon.tsx';
-import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
@@ -29,10 +28,12 @@ import { TrashIcon } from './icons/TrashIcon.tsx';
 import { ListSkeleton, ProfileSkeleton } from './LoadingSkeleton.tsx';
 import { CONSTRUCTORS } from '../constants.ts';
 import { PageHeader } from './ui/PageHeader.tsx';
-import { DEFAULT_PAGE_SIZE, getAllUsersAndPicks, fetchAllUserPicks, getUserPicks } from '../services/firestoreService.ts';
+import { DEFAULT_PAGE_SIZE, getAllUsersAndPicks, getPickTrends, getUserPicks } from '../services/firestoreService.ts';
 import ProfilePage from './ProfilePage.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 const ExecutiveDashboardView = lazy(() => import('./ExecutiveDashboardView.tsx'));
+
+const PAGE_ROOT = 'flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto';
 
 // --- Configuration ---
 const REFRESH_COOLDOWN_SECONDS = 60;
@@ -41,7 +42,7 @@ const LOCKOUT_DURATION_MS = 10 * 60 * 1000; // 10 minutes
 
 // --- Shared Types & Helpers ---
 
-type ViewState = 'standings' | 'popular' | 'insights' | 'entities' | 'p22' | 'executive' | 'hall';
+type ViewState = 'standings' | 'popular' | 'insights' | 'entities' | 'p22' | 'executive';
 
 const VIEWS: Segment<ViewState>[] = [
     { value: 'standings', label: 'Standings' },
@@ -50,7 +51,6 @@ const VIEWS: Segment<ViewState>[] = [
     { value: 'entities',  label: 'Driver & Team Points' },
     { value: 'insights',  label: 'Insights' },
     { value: 'p22',       label: 'P22' },
-    { value: 'hall',      label: 'Hall of Fame' },
 ];
 
 const isCategory = (v: string | null): v is Category =>
@@ -70,6 +70,8 @@ interface RefreshPolicy {
 
 interface LeaderboardPageProps {
   currentUser: User | null;
+  /** The reader's own season picks, for the Popular view's alignment stat. */
+  seasonPicks: { [eventId: string]: PickSelection };
   raceResults: RaceResults;
   pointsSystem: PointsSystem;
   allDrivers: Driver[];
@@ -122,10 +124,10 @@ const RefreshControl: React.FC<{
                 onClick={onClick}
                 disabled={isRefreshing || cooldown > 0}
                 className={`
-                    flex items-center justify-center gap-2 p-2 rounded-lg transition-all duration-200 border min-w-[100px]
+                    flex items-center justify-center gap-2 p-2 glass-pill rounded-full transition-all duration-200 min-w-[100px]
                     ${(isRefreshing || cooldown > 0)
-                        ? 'bg-carbon-black border-accent-gray text-highlight-silver/50 cursor-not-allowed'
-                        : 'bg-carbon-black border-accent-gray text-highlight-silver hover:text-pure-white hover:border-primary-red hover:shadow-[0_0_10px_rgba(218,41,28,0.2)]'
+                        ? 'text-highlight-silver/50 cursor-not-allowed'
+                        : 'glass-interactive text-highlight-silver hover:text-pure-white hover:border-primary-red'
                     }
                 `}
                 title={cooldown > 0 ? (isLocked ? "Daily Limit Reached" : "Cooling Down") : `${remainingDaily} refreshes remaining today`}
@@ -143,118 +145,12 @@ const RefreshControl: React.FC<{
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
                         <span className="text-sm font-bold uppercase">Refresh</span>
-                        <span className="text-[9px] bg-pure-white/10 px-1.5 py-0.5 rounded-full text-highlight-silver ml-1 font-mono">
+                        <span className="text-[9px] border border-pure-white/15 px-1.5 py-0.5 rounded-full text-highlight-silver ml-1 font-mono">
                             {remainingDaily}
                         </span>
                     </div>
                 )}
             </button>
-        </div>
-    );
-};
-
-const RaceChart: React.FC<{ users: ProcessedUser[], currentUser: User | null, hasMore: boolean, onFetchMore: () => void, isPaging: boolean, onSelectUser?: (user: ProcessedUser) => void }> = ({ users, currentUser, hasMore, onFetchMore, isPaging, onSelectUser }) => {
-    // Safety check: ensure users is defined
-    if (!users || users.length === 0) return null;
-
-    const maxPoints = Math.max(...users.map(u => u.totalPoints || 0), 1);
-    
-    return (
-        <div className="w-full py-2 px-1 md:px-2 md:py-4 lg:py-6 pt-12 md:pt-16">
-            <div className="relative">
-                {/* Finish Line Icon */}
-                <div className="absolute -top-10 right-8 sm:right-10 md:right-14 lg:right-16 transform translate-x-1/2 z-0">
-                     <CheckeredFlagIcon className="w-8 h-8 text-pure-white opacity-50" />
-                </div>
-
-                <div className="absolute top-0 bottom-0 right-8 sm:right-10 md:right-14 lg:right-16 w-px border-r-2 border-dashed border-pure-white/10 z-0"></div>
-
-                <div className="space-y-1 relative z-10 pb-8 pt-4">
-                    {users.map((user, idx) => {
-                        const points = user.totalPoints || 0;
-                        const rank = user.rank || idx + 1;
-                        const percent = (points / maxPoints) * 100;
-                        
-                        let carColor = "text-primary-red"; 
-                        let rankColor = "text-highlight-silver";
-                        
-                        if (rank === 1) {
-                            carColor = "text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.6)]";
-                            rankColor = "text-yellow-400";
-                        } else if (rank === 2) {
-                            carColor = "text-gray-300 drop-shadow-[0_0_10px_rgba(209,213,219,0.6)]";
-                            rankColor = "text-gray-300";
-                        } else if (rank === 3) {
-                            carColor = "text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.6)]";
-                            rankColor = "text-orange-400";
-                        }
-
-                        // Safe display name handling
-                        const displayName = user.displayName || "Unknown Team";
-                        const shortName = displayName.length > 12 ? `${displayName.substring(0, 12)}...` : displayName;
-
-                        const isCurrentUser = user.id === currentUser?.id || (currentUser?.displayName && user.displayName?.toLowerCase() === currentUser.displayName.toLowerCase());
-
-                        return (
-                            <div key={user.id} className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 h-10 md:h-12 lg:h-14 group md:hover:bg-pure-white/5 rounded-lg px-1 md:px-2 transition-colors ${isCurrentUser ? 'bg-pure-white/[0.07] border border-pure-white/25 shadow-md ring-1 ring-pure-white/20' : ''}`}>
-                                <div className={`w-5 sm:w-6 md:w-8 text-center font-black text-xs sm:text-sm md:text-lg lg:text-xl ${rankColor} shrink-0`}>
-                                    {rank}
-                                </div>
-                                <div className="w-[4.5rem] sm:w-24 md:w-60 lg:w-72 text-left font-semibold md:font-bold text-[10px] md:text-sm lg:text-base text-highlight-silver md:group-hover:text-pure-white transition-colors shrink-0 flex items-center gap-1.5">
-                                    <span className="md:hidden truncate">
-                                        {shortName}
-                                    </span>
-                                    <span className="hidden md:inline truncate">
-                                        {displayName}
-                                    </span>
-                                    {isCurrentUser && (
-                                        <span className="text-[8px] font-mono font-bold bg-pure-white/15 text-pure-white px-1.5 py-0.2 rounded border border-pure-white/30 shrink-0">
-                                            YOU
-                                        </span>
-                                    )}
-                                </div>
-                                <div className="flex-1 relative h-full flex items-center ml-2 sm:ml-4 md:ml-6 mr-1 md:mr-2">
-                                    <div className="absolute left-0 right-0 h-px bg-pure-white/10 w-full rounded-full"></div>
-                                    <div 
-                                        className="relative h-full flex items-center justify-end transition-all duration-1000 ease-out pr-5 sm:pr-6 md:pr-14 lg:pr-16 cursor-pointer"
-                                        style={{ width: `${percent}%` }}
-                                        onClick={() => onSelectUser?.(user)}
-                                    >
-                                        <div className="relative group/car">
-                                            <F1CarIcon className={`w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 transform -rotate-90 ${carColor} transition-transform group-hover/car:scale-125`} />
-                                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-black/80 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover/car:opacity-10 whitespace-nowrap pointer-events-none transition-opacity font-bold uppercase tracking-wider shadow-lg border border-pure-white/10 z-20">
-                                                Inspect
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="w-8 md:w-12 text-right font-mono font-bold text-xs md:text-sm text-pure-white shrink-0">
-                                    {points}
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {/* Pagination [S1C-01] */}
-                    {hasMore && (
-                        <div className="flex justify-center pt-8">
-                            <button 
-                                // Fix: use onFetchMore from props instead of handleFetchMore
-                                onClick={onFetchMore}
-                                disabled={isPaging}
-                                className="bg-carbon-black hover:bg-accent-gray text-pure-white font-bold py-2.5 px-8 rounded-lg border border-pure-white/10 shadow-lg flex items-center gap-3 transition-all transform active:scale-95"
-                            >
-                                {isPaging ? (
-                                    <svg className="animate-spin h-5 w-5 text-pure-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                ) : (
-                                    <CheckeredFlagIcon className="w-5 h-5 text-primary-red" />
-                                )}
-                                Load More Grid
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
         </div>
     );
 };
@@ -271,12 +167,16 @@ const StandingsView: React.FC<{
 }> = ({ users, currentUser, hasMore, onFetchMore, isPaging, onSelectUser }) => {
     
     return (
-        <div className="flex flex-col md:h-full animate-fade-in pb-safe overflow-hidden">
-            <div className="flex flex-col md:h-full bg-carbon-fiber border border-pure-white/10 rounded-xl overflow-hidden shadow-2xl">
+        // No overflow-hidden here: it cut the panel's lift shadow off square below the rounded corners.
+        <div className="flex flex-col md:h-full animate-fade-in pb-safe">
+            {/* A plain Tile, like Home's Last Grand Prix. Not TILE_DENSE: in Clear the dense tint (0.58) hid
+                the light field on the page members look at most. Not a lens either: across a tile this tall
+                the refraction warped the orbs into large dark blobs behind the rows. */}
+            <Tile padding="none" className="flex flex-col md:h-full overflow-hidden">
                 <div className="md:flex-1 md:overflow-y-auto custom-scrollbar p-4 md:min-h-0 pb-24 md:pb-4">
                     <RaceChart users={users} currentUser={currentUser} hasMore={hasMore} onFetchMore={onFetchMore} isPaging={isPaging} onSelectUser={onSelectUser} />
                 </div>
-            </div>
+            </Tile>
         </div>
     );
 };
@@ -289,6 +189,7 @@ const ViewLoadingFallback: React.FC = () => (
 
 const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ 
     currentUser, 
+    seasonPicks,
     raceResults, 
     pointsSystem, 
     allDrivers, 
@@ -315,6 +216,14 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
       setSearchParams(next, { replace: true });
   };
   const setView = (v: ViewState) => setParam('view', v);
+
+  // The Hall of Fame moved to the League page; old /standings?view=hall links follow it there.
+  const navigate = useNavigate();
+  const hallSeason = searchParams.get('view') === 'hall' ? (searchParams.get('season') ?? '') : null;
+  useEffect(() => {
+    if (hallSeason === null) return;
+    navigate(`/league?view=hall${hallSeason ? `&season=${encodeURIComponent(hallSeason)}` : ''}`, { replace: true });
+  }, [hallSeason, navigate]);
   const [processedUsers, setProcessedUsers] = useState<ProcessedUser[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPaging, setIsPaging] = useState(false);
@@ -323,7 +232,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
   const [hasMore, setHasMore] = useState(true);
   
   // New: Global league picks for popularity calculation
-  const [allLeaguePicks, setAllLeaguePicks] = useState<{ [uid: string]: { [eid: string]: PickSelection } }>({});
+  const [pickTrends, setPickTrends] = useState<PickTrends | null>(null);
   const [isFetchingGlobalPicks, setIsFetchingGlobalPicks] = useState(false);
 
   // New: Modal User State
@@ -484,19 +393,20 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   // Global Picks Fetch Effect for Popularity View
   useEffect(() => {
-    if (view === 'popular' && Object.keys(allLeaguePicks).length === 0 && !isFetchingGlobalPicks) {
+    if (view === 'popular' && !pickTrends && !isFetchingGlobalPicks) {
         setIsFetchingGlobalPicks(true);
-        fetchAllUserPicks()
-            .then(picks => {
-                setAllLeaguePicks(picks);
+        getPickTrends()
+            .then(trends => {
+                setPickTrends(trends);
                 setIsFetchingGlobalPicks(false);
             })
             .catch(err => {
-                console.error("Failed to fetch global league picks:", err);
+                console.error("Failed to fetch pick trends:", err);
+                setPickTrends({ events: {} });
                 setIsFetchingGlobalPicks(false);
             });
     }
-  }, [view, allLeaguePicks, isFetchingGlobalPicks]);
+  }, [view, pickTrends, isFetchingGlobalPicks]);
 
   // [S1A-03] Handle external system updates (scoring rules/results changes)
   // We process with a slight delay to ensure UI stays responsive during rapid changes
@@ -555,8 +465,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
           // If on popular view, also refresh global picks
           if (view === 'popular') {
               setIsFetchingGlobalPicks(true);
-              const picks = await fetchAllUserPicks();
-              setAllLeaguePicks(picks);
+              setPickTrends(await getPickTrends());
               setIsFetchingGlobalPicks(false);
           }
           setRefreshStatus('success');
@@ -596,13 +505,14 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   const isLoading = !leaderboardCache && processedUsers.length === 0;
 
-  if (isLoading) return <ListSkeleton rows={10} />;
+  // Inside the scope, so the placeholders are glass as well.
+  if (isLoading) return <PageShell bare className={PAGE_ROOT}><ListSkeleton rows={10} /></PageShell>;
 
   // Scoring rules belong beside the numbers they explain, not on a page of their own.
   const rulesAction = (
       <button
           onClick={() => setParam('rules', '1')}
-          className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors bg-carbon-black/50 px-4 py-2 rounded-lg border border-pure-white/10 hover:border-pure-white/30"
+          className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors glass-pill glass-interactive px-4 py-2 rounded-full"
       >
           <TrophyIcon className="w-4 h-4" />
           <span className="text-sm font-bold">Scoring rules</span>
@@ -629,7 +539,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
     : selectedUserProfile;
 
   return (
-      <div ref={pageRef} className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
+      <PageShell bare ref={pageRef} className={PAGE_ROOT}>
           <div className="flex-none">
               <PageHeader 
                   title={headerProps.title} 
@@ -654,20 +564,10 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
           <div className="md:flex-1 md:overflow-hidden px-2 md:px-0 pb-4">
             {view === 'executive' && <Suspense fallback={<ViewLoadingFallback />}><ExecutiveDashboardView users={processedUsers} currentUser={currentUser} onSelectUser={setSelectedUserProfile} /></Suspense>}
             {view === 'standings' && <StandingsView users={processedUsers} currentUser={currentUser} hasMore={hasMore} onFetchMore={handleFetchMore} isPaging={isPaging} onSelectUser={setSelectedUserProfile} />}
-            {view === 'popular' && <TrendsView allLeaguePicks={allLeaguePicks} allDrivers={allDrivers} allConstructors={allConstructors} events={events} isLoading={isFetchingGlobalPicks} cancelledEventIds={cancelledEventIds} currentUser={currentUser} />}
+            {view === 'popular' && <TrendsView trends={pickTrends ?? { events: {} }} ownPicks={currentUser ? seasonPicks : null} allDrivers={allDrivers} allConstructors={allConstructors} events={events} isLoading={isFetchingGlobalPicks || !pickTrends} />}
             {view === 'insights' && <InsightsView users={processedUsers} currentUser={currentUser} initialCategory={insightsCategory} />}
             {view === 'entities' && <EntityPointsView raceResults={raceResults} pointsSystem={pointsSystem} allDrivers={allDrivers} allConstructors={allConstructors} events={events} />}
             {view === 'p22' && <P22View users={processedUsers} currentUser={currentUser} />}
-            {view === 'hall' && (
-              <HallOfFameView
-                seasonId={searchParams.get('season')}
-                onSelectSeason={(id) => setParam('season', id)}
-                // Read-only: no profile modal from archived rows, which would show live data.
-                renderLeaderboard={(users) => (
-                  <RaceChart users={users} currentUser={currentUser} hasMore={false} onFetchMore={() => {}} isPaging={false} />
-                )}
-              />
-            )}
           </div>
 
           <Drawer
@@ -687,11 +587,11 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
           {/* User Profile Modal */}
           {selectedUserProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-carbon-black/90 backdrop-blur-sm p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
-                <div className="bg-carbon-black border border-pure-white/10 rounded-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
+                <div className="glass-raised rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative" onClick={e => e.stopPropagation()}>
                     {/* Header - Centered with Red Icon */}
-                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10 bg-carbon-fiber">
-                        <div className="flex items-center gap-3">
+                    <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10">
+                        <div className="flex items-center gap-3 px-12">
                             <div className="bg-primary-red/20 p-2 rounded-full border border-primary-red/50 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
                                 <F1CarIcon className="w-5 h-5 text-primary-red" />
                             </div>
@@ -701,14 +601,14 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                         </div>
                         <button 
                             onClick={() => setSelectedUserProfile(null)} 
-                            className="absolute right-4 top-1/2 -translate-y-1/2 p-2 hover:bg-pure-white/10 rounded-full text-highlight-silver hover:text-pure-white transition-colors"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white transition-colors"
                         >
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                     </div>
                     
                     {/* Content */}
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 bg-carbon-black/50">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6">
                         {isLoadingPicks ? (
                             <ProfileSkeleton />
                         ) : (
@@ -728,7 +628,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                 </div>
             </div>
           )}
-      </div>
+      </PageShell>
   );
 };
 

@@ -2,20 +2,16 @@ import React, { useState } from 'react';
 import { F1FantasyLogo } from './icons/F1FantasyLogo.tsx';
 import { auth } from '../services/firebase.ts';
 // Fix: Use scoped @firebase packages for imports to resolve module errors.
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, deleteUser, fetchSignInMethodsForEmail } from '@firebase/auth';
-import { createUserProfileDocument } from '../services/firestoreService.ts';
+import { signInWithEmailAndPassword } from '@firebase/auth';
 import { getCallable } from '../services/callableService.ts';
 import { validateDisplayName, validateRealName, sanitizeString } from '../services/validation.ts';
 import { SESSION_STORAGE_KEY } from '../constants.ts';
 import { useRaceStartEasterEgg, EasterEggOverlay } from './EasterEgg.tsx';
 import { EyeIcon } from './icons/EyeIcon.tsx';
 import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
-import {
-  sendApiEmailCode,
-  sendApiPasswordReset,
-  validateApiInvitationCode,
-  verifyApiEmailCode,
-} from '../services/apiService.ts';
+import { GlassButton, PageShell } from './ui/index.ts';
+import { alertTone } from './ui/tokens.ts';
+import { sendApiPasswordReset } from '../services/apiService.ts';
 
 const AuthScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -38,7 +34,8 @@ const AuthScreen: React.FC = () => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [codeInput, setCodeInput] = useState('');
-  
+  const [verificationToken, setVerificationToken] = useState('');
+
   // UI State
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +85,7 @@ const AuthScreen: React.FC = () => {
       setIsResetting(false);
       setSignupStep('invitation');
       setCodeInput('');
+      setVerificationToken('');
       setResetAttempts(0);
       setPassword('');
       setConfirmPassword('');
@@ -129,15 +127,9 @@ const AuthScreen: React.FC = () => {
       setIsLoading(true);
       try {
           const codeToSubmit = invitationCode.trim().toUpperCase();
-          const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-          let data: { valid?: boolean };
-          if (apiBaseUrl) {
-              data = await validateApiInvitationCode(apiBaseUrl, codeToSubmit);
-          } else {
-              const validateFn = getCallable('validateInvitationCode');
-              const result = await validateFn({ code: codeToSubmit });
-              data = result.data as { valid?: boolean };
-          }
+          const validateFn = getCallable('validateInvitationCode');
+          const result = await validateFn({ code: codeToSubmit });
+          const data = result.data as { valid?: boolean };
 
           if (data.valid) {
               setInvitationCode(codeToSubmit);
@@ -176,20 +168,11 @@ const AuthScreen: React.FC = () => {
 
     setIsLoading(true);
     try {
-        const methods = await fetchSignInMethodsForEmail(auth, email);
-        if (methods.length > 0) {
-            setIsLoading(false);
-            return setError("An account with this email already exists. Please log in.");
-        }
+        // No "account already exists" pre-check: it is an enumeration leak, and with email
+        // enumeration protection on it always comes back empty. registerMember reports it instead.
+        const sendAuthCode = getCallable('sendAuthCode');
+        await sendAuthCode({ email, invitationCode });
 
-        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-        if (apiBaseUrl) {
-            await sendApiEmailCode(apiBaseUrl, email);
-        } else {
-            const sendAuthCode = getCallable('sendAuthCode');
-            await sendAuthCode({ email });
-        }
-        
         setSignupStep('code');
 
     } catch (err: any) {
@@ -217,17 +200,12 @@ const AuthScreen: React.FC = () => {
 
       try {
         try {
-            const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-            let data: { valid?: boolean; message?: string };
-            if (apiBaseUrl) {
-                data = await verifyApiEmailCode(apiBaseUrl, email, codeInput);
-            } else {
-                const verifyAuthCode = getCallable('verifyAuthCode');
-                const result = await verifyAuthCode({ email, code: codeInput });
-                data = result.data as { valid?: boolean; message?: string };
-            }
-            
+            const verifyAuthCode = getCallable('verifyAuthCode');
+            const result = await verifyAuthCode({ email, code: codeInput });
+            const data = result.data as { valid?: boolean; message?: string; verificationToken?: string };
+
             if (data.valid) {
+                 setVerificationToken(data.verificationToken || '');
                  setSignupStep('details');
             } else {
                 setError(data.message || "Invalid code. Please try again.");
@@ -264,42 +242,45 @@ const AuthScreen: React.FC = () => {
 
       setIsLoading(true);
       try {
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-          const user = userCredential.user;
-          
-          // Force token refresh so Firestore security rules see the new auth identity immediately.
-          // Without this, isOwner(userId) checks can fail due to token propagation delay.
-          await user.getIdToken(true);
-          
-          try {
-              await createUserProfileDocument(user, { 
-                  displayName: cleanDisplayName, 
-                  firstName: cleanFirstName, 
-                  lastName: cleanLastName,
-                  invitationCode: invitationCode
-              });
-              
-              // Prime the session guard so we don't immediately expire the fresh session
-              localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
-
-          } catch (profileError) {
-              console.error("Profile creation failed:", profileError);
-              // Use the user ref from userCredential, NOT auth.currentUser (which can be stale)
-              try {
-                  await deleteUser(user);
-              } catch (rollbackError) {
-                  console.error("CRITICAL: Failed to rollback orphaned auth user:", user.uid, rollbackError);
-              }
-              throw new Error("Failed to create user profile.");
-          }
+          const registerMember = getCallable('registerMember');
+          await registerMember({
+              email,
+              invitationCode,
+              password,
+              firstName: cleanFirstName,
+              lastName: cleanLastName,
+              displayName: cleanDisplayName,
+              verificationToken,
+          });
       } catch (error: any) {
-          if (error.code === 'auth/email-already-in-use') {
-            setError('This email is already in use.');
-          } else {
-            setError('Failed to sign up. Please try again.');
-          }
           console.error(error);
           setIsLoading(false);
+          if (error.code === 'functions/already-exists') {
+              resetFlows();
+              setIsLogin(true);
+              setError(error.message);
+              return;
+          }
+          if (error.code === 'functions/failed-precondition') {
+              setSignupStep('email');
+              setError(error.message);
+              return;
+          }
+          setError(error.message || 'Failed to sign up. Please try again.');
+          return;
+      }
+
+      try {
+          await signInWithEmailAndPassword(auth, email, password);
+          // Prime the session guard so we don't immediately expire the fresh session
+          localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
+      } catch (error) {
+          // The account exists; only the automatic sign-in failed.
+          console.error(error);
+          setIsLoading(false);
+          resetFlows();
+          setIsLogin(true);
+          setError('Your account was created. Please sign in.');
       }
   };
 
@@ -370,8 +351,8 @@ const AuthScreen: React.FC = () => {
                       </div>
                       
                       {isBlocked ? (
-                          <div className="bg-red-900/30 border border-primary-red/50 rounded-lg p-4 text-center animate-pulse">
-                              <p className="text-primary-red font-bold uppercase text-xs mb-1">Access Blocked</p>
+                          <div className="glass rounded-2xl p-4 text-center" style={alertTone('danger')}>
+                              <p className="text-tone-danger font-bold uppercase text-xs mb-1">Access Blocked</p>
                               <p className="text-pure-white font-mono text-xl">
                                   {mins}:{secs.toString().padStart(2, '0')}
                               </p>
@@ -386,23 +367,24 @@ const AuthScreen: React.FC = () => {
                               placeholder="LOL-XXXX-XXXX"
                               maxLength={13}
                               required
-                              className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-primary-red focus:border-primary-red uppercase"
+                              className="block w-full glass-pill rounded-xl py-3 px-4 text-pure-white text-center text-lg tracking-widest font-mono uppercase"
                             />
                             {failedAttempts > 0 && failedAttempts < 5 && (
-                                <p className="text-xs text-yellow-500 mt-2 text-center">
+                                <p className="text-xs text-tone-warning mt-2 text-center">
                                     Incorrect code. Please try again.
                                 </p>
                             )}
                           </div>
                       )}
 
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading || isBlocked || !invitationCode.trim()}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-not-allowed"
                       >
                         {isLoading ? 'Validating...' : 'Validate Code'}
-                      </button>
+                      </GlassButton>
                   </form>
               );
 
@@ -418,16 +400,17 @@ const AuthScreen: React.FC = () => {
                           onChange={(e) => { setEmail(e.target.value); setError(null); }}
                           placeholder="principal@example.com"
                           required
-                          className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                         />
                       </div>
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                       >
                         {isLoading ? 'Checking...' : 'Send Verification Code'}
-                      </button>
+                      </GlassButton>
                   </form>
               );
           case 'code':
@@ -447,16 +430,17 @@ const AuthScreen: React.FC = () => {
                           placeholder="123456"
                           required
                           maxLength={6}
-                          className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white text-center text-2xl tracking-widest focus:outline-none focus:ring-primary-red focus:border-primary-red"
+                          className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white text-center text-2xl tracking-widest"
                         />
                       </div>
-                      <button
+                      <GlassButton
                         type="submit"
+                        size="lg"
+                        className="w-full"
                         disabled={isLoading}
-                        className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20"
                       >
                         {isLoading ? 'Verifying...' : 'Verify Code'}
-                      </button>
+                      </GlassButton>
                       <button
                         type="button"
                         onClick={() => setSignupStep('email')}
@@ -479,7 +463,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="John"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                                 />
                             </div>
                             <div>
@@ -491,7 +475,7 @@ const AuthScreen: React.FC = () => {
                                     placeholder="Doe"
                                     required
                                     maxLength={50}
-                                    className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                    className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                                 />
                             </div>
                         </div>
@@ -504,7 +488,7 @@ const AuthScreen: React.FC = () => {
                                 placeholder="Team Name"
                                 required
                                 maxLength={20}
-                                className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                                className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                             />
                         </div>
                         <div>
@@ -516,13 +500,13 @@ const AuthScreen: React.FC = () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
-                                    minLength={6}
-                                    className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    minLength={8}
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
@@ -538,36 +522,39 @@ const AuthScreen: React.FC = () => {
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
-                                    className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                                    className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
                                 </button>
                             </div>
                         </div>
-                        <button
+                        <GlassButton
                             type="submit"
+                            size="lg"
+                            className="w-full"
                             disabled={isLoading}
-                            className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                         >
                             {isLoading ? 'Creating Account...' : 'Complete Registration'}
-                        </button>
+                        </GlassButton>
                   </form>
                );
       }
   };
 
   return (
-    <div className="max-w-md mx-auto w-full relative">
+    // The card is carbon glass, the form's own panel, so Open keeps it. Pinned dark: the weave is a
+    // dark material, and its inks and fields must not flip on the light theme.
+    <PageShell bare className="max-w-md mx-auto w-full relative">
       {/* Race Start Easter Egg Overlay */}
       <EasterEggOverlay {...egg} />
 
-      <div className="bg-carbon-fiber rounded-xl p-8 border border-pure-white/10 shadow-2xl relative z-10">
+      <div data-theme="dark" className="glass-carbon rounded-3xl p-8 relative z-10">
         <div 
           className="flex flex-col items-center mb-6 cursor-pointer select-none active:scale-95 transition-transform"
           onClick={handleLogoClick}
@@ -594,16 +581,17 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); setResetMessage(null); }}
                         required
-                        className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                     />
                 </div>
-                <button
+                <GlassButton
                     type="submit"
+                    size="lg"
+                    className="w-full"
                     disabled={isLoading || resetCooldownTime > 0}
-                    className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-not-allowed"
                 >
                     {isLoading ? 'Sending...' : resetCooldownTime > 0 ? `Resend in ${resetCooldownTime}s` : 'Send Reset Link'}
-                </button>
+                </GlassButton>
                 {resetAttempts > 0 && resetAttempts < 3 && (
                     <p className="text-xs text-highlight-silver text-center">Attempts remaining: {3 - resetAttempts}</p>
                 )}
@@ -618,7 +606,7 @@ const AuthScreen: React.FC = () => {
                         value={email}
                         onChange={(e) => { setEmail(e.target.value); setError(null); }}
                         required
-                        className="mt-1 block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red"
+                        className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                     />
                 </div>
                 <div>
@@ -630,27 +618,28 @@ const AuthScreen: React.FC = () => {
                             value={password}
                             onChange={(e) => { setPassword(e.target.value); setError(null); }}
                             required
-                            className="block w-full bg-carbon-black/50 border border-accent-gray rounded-md shadow-sm py-2 px-3 text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red pr-10"
+                            className="block w-full glass-pill rounded-xl py-2 px-3 text-pure-white pr-10"
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md focus:outline-none"
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-highlight-silver hover:text-pure-white rounded-r-md"
                             aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                             {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
                         </button>
                     </div>
                 </div>
-                <button
+                <GlassButton
                     type="submit"
+                    size="lg"
+                    className="w-full"
                     disabled={isLoading}
-                    className="w-full bg-primary-red hover:opacity-90 text-on-primary font-bold py-3 px-4 rounded-lg shadow-lg shadow-primary-red/20 disabled:bg-accent-gray disabled:cursor-wait"
                 >
                     {isLoading ? 'Logging In...' : 'Log In'}
-                </button>
+                </GlassButton>
                 <div className="text-center">
-                    <button type="button" onClick={() => { resetFlows(); setIsResetting(true); }} className="text-xs text-highlight-silver hover:text-primary-red">
+                    <button type="button" onClick={() => { resetFlows(); setIsResetting(true); }} className="text-xs text-highlight-silver hover:text-tone-danger">
                         Forgot Password?
                     </button>
                 </div>
@@ -660,12 +649,12 @@ const AuthScreen: React.FC = () => {
             renderSignupStep()
         )}
 
-        {error && <p className="text-sm text-yellow-500 text-center pt-4 font-semibold animate-pulse">{error}</p>}
-        {resetMessage && <p className="text-sm text-green-500 text-center pt-4 font-bold">{resetMessage}</p>}
+        {error && <p className="text-sm text-tone-warning text-center pt-4 font-semibold">{error}</p>}
+        {resetMessage && <p className="text-sm text-tone-success text-center pt-4 font-bold">{resetMessage}</p>}
 
-        <div className="mt-6 text-center space-y-2 border-t border-pure-white/5 pt-4">
+        <div className="mt-6 text-center space-y-2 border-t border-pure-white/8 pt-4">
             {!isResetting ? (
-                <button onClick={() => { setIsLogin(!isLogin); resetFlows(); }} className="text-sm text-highlight-silver hover:text-primary-red transition-colors">
+                <button onClick={() => { setIsLogin(!isLogin); resetFlows(); }} className="text-sm text-highlight-silver hover:text-tone-danger transition-colors">
                     {isLogin ? "Don't have an account? Sign Up" : 'Already have an account? Log In'}
                 </button>
             ) : (
@@ -678,7 +667,7 @@ const AuthScreen: React.FC = () => {
             )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 

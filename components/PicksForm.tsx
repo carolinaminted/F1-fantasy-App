@@ -8,34 +8,23 @@ import { SlotCard } from './picks/SlotCard.tsx';
 import { LineupReview } from './picks/LineupReview.tsx';
 import { TeamIcon } from './icons/TeamIcon.tsx';
 import { DriverIcon } from './icons/DriverIcon.tsx';
-import { teamColor } from './ui/tokens.ts';
+import { CATEGORY_THEME, pickOption, teamColor } from './ui/tokens.ts';
 import { SubmitIcon } from './icons/SubmitIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { LockIcon } from './icons/LockIcon.tsx';
 import { F1CarIcon } from './icons/F1CarIcon.tsx';
-import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { CONSTRUCTORS } from '../constants.ts';
 import { validateLineup } from '../services/pickValidation.ts';
-import { useScoredEventIds, useSeason } from '../contexts/SeasonContext.tsx';
+import { submitPicksErrorMessage, isLockedRefusal, OFFLINE_MESSAGE } from '../services/submitPicksErrors.ts';
+import { useScoredEventIds } from '../contexts/SeasonContext.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
-import { Countdown } from './ui/index.ts';
+import { Banner, Countdown, GlassButton, Tile } from './ui/index.ts';
 import { parseLeagueDate, LEAGUE_TIMEZONE, pickSubmittedAt, formatLeagueDateTime } from '../utils/dateUtils.ts';
 
 export type SubmitState = 'idle' | 'saving' | 'slow' | 'error';
 
-/** After this long without an ack the sheet says it is still waiting; the write keeps retrying. */
+/** After this long without an answer the sheet says it is still waiting; the call gives up at 30s. */
 const SLOW_SAVE_MS = 8000;
-
-const friendlySaveError = (err: unknown): string => {
-  const code = (err as { code?: string } | null)?.code;
-  if (code === 'permission-denied' || code === 'unauthenticated') {
-    return 'Your session has expired. Sign in again to lock in your picks.';
-  }
-  if (code === 'unavailable' || code === 'deadline-exceeded') {
-    return "Couldn't reach the server. Check your connection and try again.";
-  }
-  return 'Your picks were not saved. Try again.';
-};
 
 const getInitialPicks = (): PickSelection => ({
   aTeams: [null, null],
@@ -73,6 +62,14 @@ interface ExhaustionStatus {
   uniqueAvailable: number;
 }
 
+/** One pick class: its teams on top, its drivers below. */
+const ClassSection: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+    <section className="glass g-surface rounded-3xl p-3 md:p-4 flex flex-col gap-4">
+        <h3 className="text-lg md:text-xl font-black uppercase italic tracking-wide text-pure-white">{label}</h3>
+        {children}
+    </section>
+);
+
 const PicksForm: React.FC<PicksFormProps> = ({
   user,
   event,
@@ -92,10 +89,8 @@ const PicksForm: React.FC<PicksFormProps> = ({
   cancelledEventIds
 }) => {
   const scoredEventIds = useScoredEventIds();
-  const { seasonId } = useSeason();
   const [picks, setPicks] = useState<PickSelection>(initialPicksForEvent || getInitialPicks());
   const [isEditing, setIsEditing] = useState<boolean>(!initialPicksForEvent);
-  const [modalContent, setModalContent] = useState<React.ReactNode | null>(null);
   /** Which slot the option sheet is currently editing. */
   const [showReview, setShowReview] = useState(false);
   /** Problems found by the confirm-time re-check; normally empty. */
@@ -118,24 +113,29 @@ const PicksForm: React.FC<PicksFormProps> = ({
       return event.lockAtUtc ? parseLeagueDate(event.lockAtUtc).getTime() <= Date.now() : false;
   });
 
+  /** The server refused a save as locked, which the local clock or listeners may not know yet. */
+  const [serverLocked, setServerLocked] = useState(false);
+
   const { showToast } = useToast();
 
   const isSubmitted = !!initialPicksForEvent;
   const isEventCancelled = cancelledEventIds.has(event.id);
-  
+
   // Unified lock variables
-  const isEffectiveLocked = formLocks[event.id] || isTimeLocked || isEventCancelled;
-  const isFormDisabled = isEffectiveLocked && !user.isAdmin;
+  const isEffectiveLocked = formLocks[event.id] || isTimeLocked || isEventCancelled || serverLocked;
+  // No admin exception: submitPicks holds everyone's own picks to the lock. Admins change another
+  // member's lineup from Admin > Users, which has its own path.
+  const isFormDisabled = isEffectiveLocked;
 
   // Handle expiration from the Timer component
   const handleTimerExpire = useCallback(() => {
       if (!isTimeLocked) {
           setIsTimeLocked(true);
-          if (isEditing && !user.isAdmin) {
+          if (isEditing) {
               showToast("Time's up! Picks for this event are now locked.", 'error');
           }
       }
-  }, [isTimeLocked, isEditing, user.isAdmin, showToast]);
+  }, [isTimeLocked, isEditing, showToast]);
 
   // Sync state if event changes
   useEffect(() => {
@@ -146,6 +146,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     syncedEventId.current = event.id;
     if (eventChanged) {
       holdDraft.current = false;
+      setServerLocked(false);
       setJustConfirmed(false);
       setSubmitState('idle');
       setSubmitError(null);
@@ -279,12 +280,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
         showToast("This event is locked. Picks cannot be submitted.", 'error');
         return;
     }
-    if (user.isAdmin && isTimeLocked) {
-        if (!confirm("Admin Override: This event is time-locked. Submit anyway?")) {
-            return;
-        }
-    }
-    
     if (!isSelectionComplete()) {
         showToast("Please complete all available selections before submitting.", 'error');
         return;
@@ -314,10 +309,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
         showToast(issues[0].message, 'error');
         return;
     }
-    // Offline, setDoc would neither resolve nor reject; say so rather than spin.
     if (!navigator.onLine) {
         setSubmitState('error');
-        setSubmitError("You're offline. Reconnect and try again.");
+        setSubmitError(OFFLINE_MESSAGE);
         return;
     }
 
@@ -325,7 +319,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     holdDraft.current = true;
     setSubmitError(null);
     setSubmitState('saving');
-    // No hard timeout: Firestore keeps retrying a pending write, so "failed" could be untrue.
+    // The call rejects at its own timeout, so an unanswered save ends as an error, never as saved.
     const slowTimer = setTimeout(() => setSubmitState(s => (s === 'saving' ? 'slow' : s)), SLOW_SAVE_MS);
     try {
         await onPicksSubmit(event.id, picks);
@@ -335,8 +329,17 @@ const PicksForm: React.FC<PicksFormProps> = ({
         setShowReview(false);
         setIsEditing(false);
     } catch (err) {
+        if (isLockedRefusal(err)) {
+            // The lock passed while the sheet was open: show the locked view, not a retry button.
+            holdDraft.current = false;
+            setShowReview(false);
+            setIsEditing(false);
+            setSubmitState('idle');
+            setServerLocked(true);
+            return;
+        }
         setSubmitState('error');
-        setSubmitError(friendlySaveError(err));
+        setSubmitError(submitPicksErrorMessage(err, navigator.onLine));
     } finally {
         clearTimeout(slowTimer);
         submitInFlight.current = false;
@@ -347,9 +350,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
   if (isEventCancelled) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-        <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-primary-red/30 shadow-2xl animate-fade-in-up relative overflow-hidden">
+        <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 animate-fade-in-up relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
           {/* Diagonal CANCELLED watermark */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
+          <div className="g-wash absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
             <span className="text-9xl font-black text-primary-red -rotate-12 select-none whitespace-nowrap">
               CANCELLED
             </span>
@@ -360,7 +363,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
               </svg>
             </div>
-            <h2 className="text-3xl font-black text-primary-red mb-2 uppercase tracking-wider">Event Cancelled</h2>
+            <h2 className="text-3xl font-black text-tone-danger mb-2 uppercase tracking-wider">Event Cancelled</h2>
             <p className="text-ghost-white text-lg mb-2">{event.name} has been cancelled.</p>
             <p className="text-highlight-silver text-sm">
               Picks for this event do not count against your selection limits.<br/>
@@ -372,12 +375,12 @@ const PicksForm: React.FC<PicksFormProps> = ({
     );
   }
 
-  // PRIMARY LOCK GATE: If locked for a non-admin, show the lock screen immediately.
+  // PRIMARY LOCK GATE: If locked, show the lock screen immediately.
   if (isFormDisabled) {
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-primary-red/30 shadow-2xl ring-1 ring-primary-red/50 relative overflow-hidden">
-                <div className="absolute inset-0 bg-checkered-flag opacity-[0.02] pointer-events-none"></div>
+            <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 relative overflow-hidden" style={{ borderColor: 'rgba(218, 41, 28, 0.5)' }}>
+                <div className="g-wash absolute inset-0 bg-checkered-flag opacity-[0.02] pointer-events-none"></div>
                 <LockIcon className="w-16 h-16 text-primary-red mx-auto mb-4 relative z-10" />
                 <h2 className="text-3xl font-bold text-ghost-white mb-2 relative z-10">Picks Are Locked</h2>
                 <p className="text-highlight-silver relative z-10">
@@ -387,7 +390,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
                     }
                 </p>
                 {isSubmitted && (
-                    <p className="text-xs text-highlight-silver/60 mt-4 relative z-10">
+                    <p className="text-xs text-highlight-silver mt-4 relative z-10">
                         Your picks were submitted before the lock. Good luck!
                     </p>
                 )}
@@ -402,7 +405,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
     const submittedAt = pickSubmittedAt(initialPicksForEvent);
     return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] p-4">
-            <div className="max-w-4xl w-full text-center bg-carbon-fiber rounded-xl p-8 border border-pure-white/10 shadow-2xl animate-fade-in-up relative overflow-hidden">
+            <div className="max-w-4xl w-full text-center glass g-surface rounded-3xl p-8 animate-fade-in-up relative overflow-hidden">
                 <h2 className="text-3xl font-black uppercase italic text-ghost-white mb-4 relative z-10">
                     {justConfirmed ? 'Picks Locked In' : 'Picks Submitted'}
                 </h2>
@@ -415,20 +418,16 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 )}
 
                 {!isEffectiveLocked && (
-                    <div className="mt-6 p-4 bg-carbon-black/40 rounded-lg inline-block border border-pure-white/5 backdrop-blur-sm relative z-10">
+                    <div className="mt-6 p-4 glass g-surface rounded-2xl inline-block relative z-10">
                         <p className="text-[10px] text-highlight-silver uppercase tracking-widest font-bold mb-2">Time Remaining to Edit</p>
                         <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
                     </div>
                 )}
 
                 <div className="mt-8 relative z-10">
-                    <button 
-                        onClick={() => setIsEditing(true)} 
-                        disabled={isFormDisabled}
-                        className="bg-primary-red hover:opacity-90 text-on-primary font-bold py-2 px-6 rounded-lg disabled:bg-accent-gray disabled:cursor-not-allowed transition-transform hover:scale-105 shadow-lg shadow-primary-red/20"
-                    >
+                    <GlassButton onClick={() => setIsEditing(true)} disabled={isFormDisabled}>
                         {isFormDisabled ? 'Editing Locked' : 'Edit Picks'}
-                    </button>
+                    </GlassButton>
                 </div>
             </div>
         </div>
@@ -449,137 +448,108 @@ const PicksForm: React.FC<PicksFormProps> = ({
   return (
     <>
       <form onSubmit={handleSubmit} className="max-w-6xl mx-auto space-y-4">
-        <div className="bg-carbon-fiber rounded-lg p-4 ring-1 ring-pure-white/10 flex flex-col md:flex-row justify-between md:items-center gap-4 flex-none border border-pure-white/5 relative overflow-hidden">
-          {/* CANCELLED WATERMARK */}
-          {isEventCancelled && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none overflow-hidden z-0">
-                  <span className="text-[15vw] font-black uppercase tracking-tighter -rotate-12 whitespace-nowrap">CANCELLED</span>
-              </div>
-          )}
-          
-          <div className="grow text-center md:text-left z-10">
-            <div className="flex items-center justify-center md:justify-start gap-3">
-                <h2 className="text-2xl md:text-3xl font-bold text-pure-white leading-tight">{event.name}</h2>
-                {isEventCancelled && (
-                    <span className="bg-red-500 text-on-primary px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest animate-pulse">
-                        Cancelled
-                    </span>
-                )}
+        {/* The page's top tile, built as the Race hero and Home's next-race tile are: it bends, and its glow marks
+            the live countdown. */}
+        <Tile lens glow padding="none" className="relative overflow-hidden">
+          <div className="p-4 flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <div className="grow text-center md:text-left">
+              <h2 className="text-2xl md:text-3xl font-bold text-pure-white leading-tight">{event.name}</h2>
+              <p className="text-highlight-silver text-sm md:text-base mt-1">Round {event.round} - {event.country} ({event.location})</p>
+              <p className="text-pure-white/80 font-semibold text-sm md:text-base mt-1 flex items-center justify-center md:justify-start gap-2">
+                  <span>{(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: LEAGUE_TIMEZONE })}</span>
+                  <span className="text-highlight-silver">•</span>
+                  <span className="font-mono text-tone-danger">
+                      {(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: LEAGUE_TIMEZONE })} ET
+                  </span>
+              </p>
             </div>
-            <p className="text-highlight-silver text-sm md:text-base mt-1">Round {event.round} - {event.country} ({event.location})</p>
-            <p className="text-pure-white/80 font-semibold text-sm md:text-base mt-1 flex items-center justify-center md:justify-start gap-2">
-                <span>{(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: LEAGUE_TIMEZONE })}</span>
-                <span className="text-highlight-silver">•</span>
-                <span className="font-mono text-primary-red">
-                    {(parseLeagueDate(event.lockAtUtc) || new Date(event.lockAtUtc)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: LEAGUE_TIMEZONE })} ET
-                </span>
-            </p>
-          </div>
-          <div className="flex flex-col items-center justify-center py-2 md:py-0 md:px-6 z-10 border-y md:border-y-0 md:border-x border-pure-white/5 bg-black/10 md:bg-transparent rounded-lg md:rounded-none">
-              <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1 opacity-80">Time Remaining</p>
-              {isEventCancelled ? (
-                  <span className="text-red-500 font-black text-xl md:text-2xl italic tracking-tighter">N/A</span>
-              ) : (
-                  <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
-              )}
-          </div>
-          <div className="text-center bg-carbon-black/20 p-2 rounded-lg md:bg-transparent md:p-0 flex flex-col items-center justify-center gap-2 min-w-[120px] z-10">
-              <div>
-                  <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
-                      {isEventCancelled ? "Event Status" : isEffectiveLocked ? "Picks Locked" : "Picks Open"}
-                  </p>
-                  <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEventCancelled || isEffectiveLocked ? "text-primary-red" : "text-pure-white"}`}>
-                      {isEventCancelled ? "CANCELLED" : isEffectiveLocked ? "LOCKED" : "OPEN"}
-                  </p>
-              </div>
-              <div>
-                {isSubmitted ? (
-                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-green-600/80 text-on-primary px-3 py-1 rounded-full shadow-lg shadow-green-900/20">Submitted</span>
-                ) : (
-                    <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-accent-gray/50 text-ghost-white px-3 py-1 rounded-full border border-pure-white/10">Unsubmitted</span>
-                )}
-              </div>
-          </div>
-        </div>
-
-        {/* CANCELLED STAMP PANEL */}
-        {isEventCancelled && (
-            <div className="bg-red-950/10 border border-red-500/30 rounded-xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 animate-fade-in">
-                <div className="w-16 h-16 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
-                    <XCircleIcon className="w-8 h-8 text-red-500" />
-                </div>
-                <div className="flex-1 text-center md:text-left">
-                    <h3 className="text-xl md:text-2xl font-black text-pure-white uppercase tracking-tighter italic mb-1">Session Officially Cancelled</h3>
-                    <p className="text-highlight-silver text-sm leading-relaxed max-w-2xl">
-                        This Grand Prix has been removed from the {seasonId} championship calendar. 
-                        Picks for this event will <span className="text-red-500 font-bold">not count</span> towards usage limits or seasonal scoring.
+            <div className="glass g-surface rounded-2xl flex flex-col items-center justify-center py-2 px-4 md:px-6">
+                <p className="text-[9px] md:text-[10px] text-highlight-silver uppercase tracking-[0.2em] font-bold mb-1">Time Remaining</p>
+                <Countdown targetDate={event.lockAtUtc} onExpire={handleTimerExpire} />
+            </div>
+            <div className="glass g-surface rounded-2xl text-center p-2 md:px-4 flex flex-col items-center justify-center gap-2 min-w-[120px]">
+                <div>
+                    <p className="hidden md:block text-[10px] md:text-sm uppercase tracking-wider font-semibold text-highlight-silver">
+                        {isEffectiveLocked ? "Picks Locked" : "Picks Open"}
+                    </p>
+                    <p className={`text-xl md:text-3xl font-bold tracking-tighter ${isEffectiveLocked ? "text-tone-danger" : "text-pure-white"}`}>
+                        {isEffectiveLocked ? "LOCKED" : "OPEN"}
                     </p>
                 </div>
-                <div className="flex flex-col gap-2 min-w-[140px]">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver bg-carbon-black/40 px-3 py-1.5 rounded border border-pure-white/5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Scoring: Disabled
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-highlight-silver bg-carbon-black/40 px-3 py-1.5 rounded border border-pure-white/5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Usage: Exempt
-                    </div>
+                <div>
+                  {isSubmitted ? (
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider bg-green-600/80 text-on-primary px-3 py-1 rounded-full shadow-lg shadow-green-900/20">Submitted</span>
+                  ) : (
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider glass-pill text-ghost-white px-3 py-1 rounded-full">Unsubmitted</span>
+                  )}
                 </div>
             </div>
-        )}
+          </div>
+        </Tile>
 
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${isEventCancelled ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {hasExhaustedCategory && (
-              <div className="lg:col-span-2 bg-amber-900/30 border border-amber-500/50 rounded-lg p-4 flex items-start gap-3 animate-fade-in-up">
-                 <span className="text-amber-400 text-xl shrink-0 mt-0.5">⚠️</span>
-                 <div>
-                     <p className="text-amber-200 font-bold text-sm">Usage Limits Reached</p>
-                     <p className="text-amber-300/80 text-xs mt-1">
-                         You've used all available picks for: {Object.entries(exhaustionReport).filter(([_, r]: [string, any]) => r.isExhausted).map(([key]) => {
-                            const labels: Record<string, string> = { aTeams: 'Class A Teams', bTeam: 'Class B Team', aDrivers: 'Class A Drivers', bDrivers: 'Class B Drivers' };
-                            return labels[key];
-                         }).join(', ')}.
-                         Empty slots are allowed and will score 0 points.
-                     </p>
-                 </div>
-              </div>
+              <Banner
+                tone="warning"
+                title="Usage Limits Reached"
+                className="lg:col-span-2 rounded-2xl"
+                message={<>
+                  You've used all available picks for: {Object.entries(exhaustionReport).filter(([_, r]: [string, any]) => r.isExhausted).map(([key]) => {
+                     const labels: Record<string, string> = { aTeams: 'Class A Teams', bTeam: 'Class B Team', aDrivers: 'Class A Drivers', bDrivers: 'Class B Drivers' };
+                     return labels[key];
+                  }).join(', ')}. Empty slots are allowed and will score 0 points.
+                </>}
+              />
             )}
-            <SlotGroup
-                title="Class A Teams" icon={TeamIcon} slots={2} options={aTeams} selected={picks.aTeams}
-                entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
-                onOpenSlot={(i) => setOpenSlot({ category: 'aTeams', index: i })}
-                onClearSlot={(i) => handleSelect('aTeams', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.aTeams.isExhausted}
-            />
-            <SlotGroup
-                title="Class A Drivers" icon={DriverIcon} slots={3} options={aDrivers} selected={picks.aDrivers}
-                entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
-                onOpenSlot={(i) => setOpenSlot({ category: 'aDrivers', index: i })}
-                onClearSlot={(i) => handleSelect('aDrivers', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.aDrivers.isExhausted}
-            />
-            <SlotGroup
-                title="Class B Team" icon={TeamIcon} slots={1} options={bTeams} selected={[picks.bTeam]}
-                entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
-                onOpenSlot={() => setOpenSlot({ category: 'bTeam', index: 0 })}
-                onClearSlot={() => handleSelect('bTeam', null, 0)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.bTeam.isExhausted}
-            />
-            <SlotGroup
-                title="Class B Drivers" icon={DriverIcon} slots={2} options={bDrivers} selected={picks.bDrivers}
-                entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
-                onOpenSlot={(i) => setOpenSlot({ category: 'bDrivers', index: i })}
-                onClearSlot={(i) => handleSelect('bDrivers', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.bDrivers.isExhausted}
-            />
+            {/* One section per class: teams on top, drivers below as one-line rows, so long names never
+                squeeze into narrow cards. */}
+            <ClassSection label="Class A">
+                <SlotGroup
+                    title="Teams" icon={TeamIcon} slots={2} options={aTeams} selected={picks.aTeams}
+                    entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'aTeams', index: i })}
+                    onClearSlot={(i) => handleSelect('aTeams', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.aTeams.isExhausted}
+                    bare
+                />
+                <SlotGroup
+                    title="Drivers" icon={DriverIcon} slots={3} options={aDrivers} selected={picks.aDrivers}
+                    entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'aDrivers', index: i })}
+                    onClearSlot={(i) => handleSelect('aDrivers', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.aDrivers.isExhausted}
+                    bare layout="row"
+                />
+            </ClassSection>
+            <ClassSection label="Class B">
+                <SlotGroup
+                    title="Team" icon={TeamIcon} slots={1} options={bTeams} selected={[picks.bTeam]}
+                    entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
+                    onOpenSlot={() => setOpenSlot({ category: 'bTeam', index: 0 })}
+                    onClearSlot={() => handleSelect('bTeam', null, 0)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.bTeam.isExhausted}
+                    bare
+                />
+                <SlotGroup
+                    title="Drivers" icon={DriverIcon} slots={2} options={bDrivers} selected={picks.bDrivers}
+                    entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'bDrivers', index: i })}
+                    onClearSlot={(i) => handleSelect('bDrivers', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.bDrivers.isExhausted}
+                    bare layout="row"
+                />
+            </ClassSection>
         </div>
 
-        <div className="bg-carbon-fiber rounded-lg p-4 md:p-6 ring-1 ring-pure-white/10 flex flex-col md:flex-row items-end gap-4 md:gap-8 border border-pure-white/5">
+        <div className="glass g-surface rounded-3xl p-4 md:p-6 flex flex-col md:flex-row items-end gap-4 md:gap-8">
              <div className="w-full md:flex-1 space-y-2">
                 <div className="flex items-center gap-2">
-                    <FastestLapIcon className="w-5 h-5 text-primary-red" />
+                    {/* Fastest Lap is the purple category everywhere (DESIGN.md, Scoring Categories). */}
+                    <FastestLapIcon className={`w-5 h-5 ${CATEGORY_THEME.fl.text}`} />
                     <h3 className="text-lg font-bold text-pure-white">Fastest Lap</h3>
                 </div>
                 <SlotCard
@@ -593,14 +563,15 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 />
             </div>
             <div className="w-full md:flex-1">
-                <button
+                <GlassButton
                     type="submit"
+                    size="xl"
+                    className="w-full"
                     disabled={!isSelectionComplete() || isFormDisabled}
-                    className="w-full h-14 flex items-center justify-center gap-3 bg-primary-red hover:opacity-90 text-on-primary font-bold text-xl rounded-xl transition-all transform hover:scale-[1.02] shadow-lg shadow-primary-red/30 disabled:bg-accent-gray disabled:shadow-none disabled:cursor-not-allowed disabled:scale-100"
                 >
                     {isFormDisabled ? <LockIcon className="w-6 h-6" /> : <SubmitIcon className="w-6 h-6" />}
                     {isFormDisabled ? 'Event Locked' : (hasEmptySlots() && hasExhaustedCategory ? 'Lock In Partial Lineup' : 'Lock In Picks')}
-                </button>
+                </GlassButton>
             </div>
         </div>
       </form>
@@ -663,23 +634,6 @@ const PicksForm: React.FC<PicksFormProps> = ({
           />
         );
       })()}
-      
-      {modalContent && (
-        <div 
-          className="fixed inset-0 bg-carbon-black/80 flex items-end md:items-center justify-center z-[999] md:p-4 pb-safe md:pb-4" 
-          onClick={() => setModalContent(null)}
-        >
-          <div 
-            className="bg-carbon-fiber rounded-t-2xl md:rounded-lg w-full md:max-w-3xl max-h-[85vh] md:max-h-[80vh] overflow-y-auto animate-slide-up shadow-2xl ring-1 ring-pure-white/10 border border-pure-white/10" 
-            onClick={(e) => e.stopPropagation()}
-          >
-              <div className="md:hidden w-full flex justify-center pt-3 pb-1" onClick={() => setModalContent(null)}>
-                  <div className="w-12 h-1.5 bg-pure-white/20 rounded-full"></div>
-              </div>
-              {modalContent}
-          </div>
-        </div>
-      )}
     </>
   );
 };
@@ -688,9 +642,6 @@ interface SelectorCardProps {
     option: { id: string, name: string } | null;
     isSelected: boolean;
     onClick: () => void;
-    isDropdown?: boolean;
-    options?: { id: string, name: string, class: EntityClass }[];
-    onSelect?: (id: string | null) => void;
     placeholder?: string;
     usage?: string;
     disabled?: boolean;
@@ -699,68 +650,32 @@ interface SelectorCardProps {
     subtitle?: string;
 }
 
-export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, onClick, isDropdown, options, onSelect, placeholder, usage, disabled, color, forceColor, subtitle }) => {
+export const SelectorCard: React.FC<SelectorCardProps> = ({ option, isSelected, onClick, placeholder, usage, disabled, color, forceColor, subtitle }) => {
     
-    const hexToRgba = (hex: string, alpha: number) => {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    };
-
     const showColor = (isSelected || forceColor) && color;
-
-    const cardStyle: React.CSSProperties = showColor && !disabled ? {
-        borderColor: color,
-        backgroundColor: hexToRgba(color, isSelected ? 0.25 : 0.1),
-        boxShadow: isSelected ? `0 10px 15px -3px ${hexToRgba(color, 0.2)}` : undefined
-    } : {};
-    
-    if (isDropdown && options && onSelect) { // This path is not currently used but kept for potential future UI variants
-        return (
-            <div className="relative">
-                <select
-                    value={option?.id || ''}
-                    onChange={(e) => onSelect(e.target.value || null)}
-                    disabled={disabled}
-                    style={color && isSelected ? { borderColor: color, boxShadow: `0 0 0 1px ${color}` } : {}}
-                    className="w-full bg-carbon-black/70 border border-accent-gray rounded-md shadow-sm py-2 px-4 text-sm text-pure-white focus:outline-none focus:ring-primary-red focus:border-primary-red appearance-none disabled:bg-accent-gray disabled:cursor-not-allowed transition-all"
-                >
-                    <option value="">{placeholder}</option>
-                    {options.map(opt => (
-                        <option key={opt.id} value={opt.id} disabled={disabled || (usage?.includes('0') && opt.id !== option?.id)}>
-                            {opt.name}
-                        </option>
-                    ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-highlight-silver">
-                    <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-                </div>
-            </div>
-        );
-    }
+    // As the pick sheet's option cards: the team colour is a tint beneath the material and its edge, and the chosen
+    // driver is lifted. Inline, because a class loses to the material's shorthands.
+    const { lit, style: cardStyle } = pickOption(showColor && !disabled ? color : undefined, isSelected && !disabled);
     
     return (
         <div 
             onClick={disabled ? undefined : onClick}
             style={cardStyle}
             className={`
-                p-1.5 rounded-lg border-2 flex flex-col justify-center items-center h-full text-center
-                transition-all duration-200 min-h-[3.5rem]
-                ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'cursor-pointer'}
-                ${isSelected && !color && !disabled ? 'bg-primary-red/20 border-primary-red shadow-lg shadow-primary-red/20' : ''}
-                ${!showColor && !isSelected && !disabled ? 'border-accent-gray bg-carbon-black/50 hover:border-highlight-silver' : ''}
+                p-1.5 rounded-xl ${lit ? 'glass-dense' : 'glass-pill'} flex flex-col justify-center items-center h-full text-center
+                min-h-[3.5rem]
+                ${disabled ? 'opacity-40 cursor-not-allowed pointer-events-none grayscale' : 'glass-interactive'}
             `}
         >
             <p className={`font-bold text-sm md:text-base leading-tight ${isSelected || forceColor ? 'text-pure-white' : 'text-ghost-white'}`}>
                 {option ? option.name : placeholder}
             </p>
             {subtitle && option && (
-                <p className="text-[10px] text-highlight-silver uppercase tracking-wider opacity-80 leading-none mt-0.5">
+                <p className="text-[10px] text-highlight-silver uppercase tracking-wider leading-none mt-0.5">
                     {subtitle}
                 </p>
             )}
-            {usage && <p className={`text-[10px] md:text-xs mt-0.5 ${isSelected ? (color ? 'text-pure-white' : 'text-primary-red') : 'text-highlight-silver'}`}>{usage}</p>}
+            {usage && <p className={`text-[10px] md:text-xs mt-0.5 ${isSelected ? (color ? 'text-pure-white' : 'text-tone-danger') : 'text-highlight-silver'}`}>{usage}</p>}
         </div>
     );
 };

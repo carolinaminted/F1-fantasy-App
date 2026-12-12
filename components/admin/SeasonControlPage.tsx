@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Tile, Chip } from '../ui/index.ts';
+import { Tile, Chip, PageShell } from '../ui/index.ts';
 import { AdminToolShell } from './AdminToolShell.tsx';
 import { ConfirmModal } from './ConfirmModal.tsx';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
@@ -111,7 +111,7 @@ const SeasonControlPage: React.FC<SeasonControlPageProps> = ({ setAdminSubPage }
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
+    <PageShell bare className="w-full max-w-3xl mx-auto px-2 md:px-0 pb-20 md:pb-12">
       <AdminToolShell
         title="SEASON CONTROL"
         icon={CheckeredFlagIcon}
@@ -146,7 +146,7 @@ const SeasonControlPage: React.FC<SeasonControlPageProps> = ({ setAdminSubPage }
                     type="button"
                     disabled={!current || busy}
                     onClick={() => setConfirming(step.id)}
-                    className="shrink-0 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-pure-white disabled:opacity-40"
+                    className="shrink-0 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary-red text-on-primary disabled:opacity-40"
                   >
                     {current && done ? 'Re-run' : 'Run'}
                   </button>
@@ -217,7 +217,7 @@ const SeasonControlPage: React.FC<SeasonControlPageProps> = ({ setAdminSubPage }
         busy={busy}
         busyLabel="Opening…"
       />
-    </div>
+    </PageShell>
   );
 };
 

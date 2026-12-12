@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   PageShell, SectionHeader, Tile, StatTile, DataTable, Sheet, Modal,
   SegmentedControl, Chip, Meter, Countdown, EmptyState, Banner,
-  CATEGORY_THEME, teamColor, type Category, type Column, type Segment,
+  GlassButton, CATEGORY_THEME, teamColor, type Category, type Column, type Segment,
 } from './ui/index.ts';
 import { ConfirmModal, Toggle } from './admin/index.ts';
 import { CONSTRUCTORS, USAGE_LIMITS } from '../constants.ts';
@@ -21,7 +21,7 @@ import { CalendarIcon } from './icons/CalendarIcon.tsx';
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="mb-8">
-    <div className="text-[10px] uppercase tracking-widest text-highlight-silver/60 font-bold mb-2">{label}</div>
+    <div className="text-[10px] uppercase tracking-widest text-highlight-silver font-bold mb-2">{label}</div>
     {children}
   </div>
 );
@@ -60,6 +60,13 @@ const COLUMNS: Column<DemoRow>[] = [
 
 const CATEGORIES: Category[] = ['gp', 'quali', 'sprint', 'fl'];
 
+const MATERIALS = [
+  { cls: 'glass',        use: 'Tiles, lists, cards' },
+  { cls: 'glass-dense',  use: 'Long data: tables, standings' },
+  { cls: 'glass-raised', use: 'Modal, Sheet, Drawer' },
+  { cls: 'glass-chrome', use: 'Header, tab bar, rail' },
+] as const;
+
 const DevUiGallery: React.FC = () => {
   const [tab, setTab] = useState<RaceTab>('picks');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -80,6 +87,27 @@ const DevUiGallery: React.FC = () => {
           Every primitive, every state. Nothing here is wired to real data or consumed by a page yet.
         </p>
       </div>
+
+      <SectionHeader title="Materials" subtitle="Every surface is one of these, labeled by utility" />
+      <Row label="Surfaces">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {MATERIALS.map(m => (
+            <div key={m.cls} className={`${m.cls} rounded-3xl p-4`}>
+              <div className="text-sm font-bold text-pure-white">{m.cls}</div>
+              <div className="text-[11px] text-highlight-silver mt-0.5">{m.use}</div>
+            </div>
+          ))}
+        </div>
+      </Row>
+      <Row label="Controls">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="glass-pill rounded-full px-4 py-2 text-sm font-bold text-pure-white">glass-pill</span>
+          <span className="glass-pill rounded-full p-1">
+            <span className="glass-lens inline-block rounded-full px-4 py-1.5 text-sm font-bold text-pure-white">glass-lens</span>
+          </span>
+          <GlassButton>GlassButton</GlassButton>
+        </div>
+      </Row>
 
       <SectionHeader title="Tiles" subtitle="One tile spec, four accents" icon={TrophyIcon} />
       <Row label="Plain / interactive / glow">
@@ -203,11 +231,11 @@ const DevUiGallery: React.FC = () => {
             Open Sheet
           </button>
           <button onClick={() => setModalOpen(true)}
-            className="bg-accent-gray hover:bg-accent-gray/80 text-pure-white font-bold py-2 px-5 rounded-lg text-sm transition-colors">
+            className="glass-pill glass-interactive text-pure-white font-bold py-2 px-5 rounded-full text-sm transition-colors">
             Open Modal
           </button>
           <button onClick={() => setUrgentOpen(true)}
-            className="bg-accent-gray hover:bg-accent-gray/80 text-pure-white font-bold py-2 px-5 rounded-lg text-sm transition-colors">
+            className="glass-pill glass-interactive text-pure-white font-bold py-2 px-5 rounded-full text-sm transition-colors">
             Open Urgent Modal
           </button>
         </div>
@@ -235,7 +263,7 @@ const DevUiGallery: React.FC = () => {
             Destructive
           </button>
           <button onClick={() => setGuardOpen(true)}
-            className="bg-accent-gray text-pure-white font-bold py-2 px-5 rounded-lg text-sm">
+            className="glass-pill glass-interactive text-pure-white font-bold py-2 px-5 rounded-full text-sm">
             Typed guard
           </button>
         </div>
@@ -266,7 +294,7 @@ const DevUiGallery: React.FC = () => {
                     className={exhausted ? 'opacity-40' : ''}>
                 <div className="text-sm font-bold">{c.name}</div>
                 <Meter value={used} max={limit} color={c.color} className="mt-2" showRemaining />
-                {exhausted && <div className="text-[10px] text-primary-red font-bold mt-1.5">Limit reached</div>}
+                {exhausted && <div className="text-[10px] text-tone-danger font-bold mt-1.5">Limit reached</div>}
               </Tile>
             );
           })}
