@@ -8,12 +8,12 @@ import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { PolePositionIcon } from './icons/PolePositionIcon.tsx';
 import { FastestLapIcon } from './icons/FastestLapIcon.tsx';
 import { EventSelector } from './ui/EventSelector.tsx';
-import { alertTone, alphaOf, CATEGORY_THEME, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
+import { alertTone, CATEGORY_THEME, eventEdge, eventState, EVENT_HUE } from './ui/tokens.ts';
 import { Tile } from './ui/Tile.tsx';
 import { Page } from '../App.tsx';
-import { BackIcon } from './icons/BackIcon.tsx';
-import { parseLeagueDate, LEAGUE_TIMEZONE, leagueZoneName } from '../utils/dateUtils.ts';
+import { parseLeagueDate, LEAGUE_TIMEZONE } from '../utils/dateUtils.ts';
 import { hasEventResults } from '../utils/eventStatus.ts';
+import { weekendSessionDays, type WeekendSessionId } from '../utils/weekendSessions.ts';
 import { useSeason } from '../contexts/SeasonContext.tsx';
 
 interface SchedulePageProps {
@@ -33,6 +33,8 @@ interface SchedulePageProps {
      * three views read as pages, not as a page with a modal on top of it.
      */
     detailMode?: 'modal' | 'inline';
+    /** The Race page's view switch, drawn under the title. */
+    viewSwitch?: React.ReactNode;
 }
 
 /**
@@ -72,7 +74,8 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
     allConstructors = [],
     initialEventId,
     initialViewResults = false,
-    detailMode = 'modal'
+    detailMode = 'modal',
+    viewSwitch
 }) => {
   const { label: seasonLabel } = useSeason();
     const [viewMode, setViewMode] = useState<'upcoming' | 'full'>('upcoming');
@@ -193,15 +196,6 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
         </div>
     );
     
-    const hubAction = (
-        <button 
-            onClick={() => setActivePage('league-hub')}
-            className="flex items-center gap-2 text-highlight-silver hover:text-pure-white transition-colors glass-pill glass-interactive px-4 py-2 rounded-full"
-        >
-            <BackIcon className="w-4 h-4" /> 
-            <span className="text-sm font-bold">League Hub</span>
-        </button>
-    );
 
     // Inline detail mode: render the selected event as the page. No calendar, no overlay.
     if (detailMode === 'inline') {
@@ -209,10 +203,9 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
             return (
                 <div className="flex flex-col h-full w-full max-w-7xl mx-auto">
                     <div className="flex-none">
-                        <PageHeader
+                        <PageHeader below={viewSwitch}
                             title="RACE RESULTS"
                             icon={CheckeredFlagIcon}
-                            subtitle="Official GP finishing orders in Eastern Time"
                         />
                     </div>
                     <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
@@ -237,10 +230,9 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
 
         return (
             <div className="w-full max-w-7xl mx-auto pb-8">
-                <PageHeader
+                <PageHeader below={viewSwitch}
                     title="RACE RESULTS"
                     icon={CheckeredFlagIcon}
-                    subtitle="Official GP finishing orders in Eastern Time"
                 />
                 <EventDetailsModal
                     inline
@@ -267,7 +259,7 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
         return (
             <div className="flex flex-col h-full w-full max-w-7xl mx-auto">
                 <div className="flex-none">
-                    <PageHeader title="SCHEDULE & RESULTS" icon={CalendarIcon} leftAction={hubAction} />
+                    <PageHeader below={viewSwitch} title="SCHEDULE" icon={CalendarIcon} />
                 </div>
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
                     <CalendarIcon className="w-24 h-24 text-accent-gray opacity-20 mb-6" />
@@ -285,12 +277,10 @@ const SchedulePage: React.FC<SchedulePageProps> = ({
         <>
             <div className="flex flex-col md:h-full md:overflow-hidden w-full max-w-7xl mx-auto">
                 <div className="flex-none">
-                    <PageHeader 
-                        title="SCHEDULE & RESULTS" 
+                    <PageHeader below={viewSwitch} 
+                        title="SCHEDULE" 
                         icon={CalendarIcon} 
-                        subtitle="Race schedules & official GP finishing orders in Eastern Time"
                         rightAction={RightAction}
-                        leftAction={hubAction}
                     />
                 </div>
 
@@ -611,150 +601,92 @@ const EventDetailsModal: React.FC<{
             onClick={inline ? undefined : e => e.stopPropagation()}
         >
                 <div className={`relative w-full p-5 md:p-8 ${inline ? '' : 'overflow-y-auto custom-scrollbar h-full'}`}>
-                    {/* Header bar controls: Event Selector + Close */}
-                    <div className="flex items-center justify-between gap-3 mb-4 z-30 relative">
-                        <div className="max-w-[220px] sm:max-w-xs">
-                            <EventSelector 
-                                events={events}
-                                selectedEventId={event.id}
-                                onSelect={(e) => onSelectEvent(e)}
-                                placeholder="Switch Grand Prix..."
-                                raceResults={raceResults}
-                                cancelledEventIds={cancelledEventIds}
-                                orderBy="upcoming-first"
-                            />
-                        </div>
-                        <button 
-                            onClick={onClose} 
-                            className={`glass-pill glass-interactive text-pure-white rounded-full p-2 hover:scale-110 shrink-0 ${inline ? 'hidden' : ''}`}
-                            aria-label="Close modal"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    
                     <div className={`g-wash absolute inset-0 bg-gradient-to-br ${gradientClass} via-transparent to-transparent pointer-events-none h-48`}></div>
-                    
-                    {/* Event Title Header */}
-                    <div className="relative z-10 mb-4">
-                        <div className="flex items-center gap-2 mb-2 flex-wrap">
-                            <span className="text-[10px] md:text-xs font-bold text-highlight-silver glass-pill px-3 py-1 rounded-full uppercase tracking-wider">
-                                Round {event.round}
-                            </span>
 
-                            {event.hasSprint && (
-                                <div className="px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[10px] md:text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-[0_0_8px_rgba(234,179,8,0.2)]">
-                                    <SprintIcon className="w-3.5 h-3.5 text-category-sprint-ink" />
-                                    <span>SPRINT WEEKEND</span>
-                                </div>
-                            )}
-
-                            {isCancelled ? (
-                                <div className="px-3 py-1 rounded-full bg-red-600/20 border border-red-500/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(239,68,68,0.3)]">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                    <span>CANCELLED</span>
-                                </div>
-                            ) : eventIsScored ? (
-                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
-                                    <span>RESULTS IN</span>
-                                </div>
-                            ) : isCompleted ? (
-                                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-                                    <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
-                                    <span>EVENT COMPLETE</span>
-                                </div>
-                            ) : isNext ? (
-                                <div className="px-3 py-1 rounded-full bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
-                                    <span>NEXT RACE</span>
-                                </div>
-                            ) : null}
-                        </div>
-                        
-                        <h2 className="text-3xl md:text-5xl font-black text-pure-white mb-1 leading-none tracking-tight">{event.name}</h2>
-                        
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <p className="text-base md:text-lg text-highlight-silver"><span className="font-bold text-pure-white">{event.country}</span>, {event.location}</p>
-                            <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver">
-                                <CircuitRoute eventId={event.id} className="w-5 h-5 text-highlight-silver" />
-                                {event.circuit}
+                    {/* A phone stacks selector, header and switch. From md up the header takes the left and the
+                        controls the right: the selector level with the round line, the switch with the location.
+                        z-30, above the body below, so the selector's menu opens over it. */}
+                    <div className="relative z-30 mb-5 flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_1fr] md:gap-x-8">
+                        <div className="flex items-center justify-between gap-3 md:col-start-2 md:row-start-1 md:justify-end">
+                            <div className="max-w-[220px] sm:max-w-xs md:w-72">
+                                <EventSelector 
+                                    events={events}
+                                    selectedEventId={event.id}
+                                    onSelect={(e) => onSelectEvent(e)}
+                                    placeholder="Switch Grand Prix..."
+                                    raceResults={raceResults}
+                                    cancelledEventIds={cancelledEventIds}
+                                    orderBy="upcoming-first"
+                                />
                             </div>
+                            <button 
+                                onClick={onClose} 
+                                className={`glass-pill glass-interactive text-pure-white rounded-full p-2 hover:scale-110 shrink-0 ${inline ? 'hidden' : ''}`}
+                                aria-label="Close modal"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+
+                        {/* Event header: one quiet line of facts, the status, the name, and where it is. */}
+                        <div className="md:col-start-1 md:row-start-1 md:row-span-2">
+                            <div className="flex items-center gap-x-3 gap-y-2 mb-2 flex-wrap">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-highlight-silver">
+                                    Round {event.round}
+                                    {event.hasSprint && <> · <span className="text-category-sprint-ink">Sprint weekend</span></>}
+                                </p>
+                                {isCancelled ? (
+                                    <div className="px-3 py-1 rounded-full bg-red-600/20 border border-red-500/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(239,68,68,0.3)]">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                                        <span>CANCELLED</span>
+                                    </div>
+                                ) : eventIsScored ? (
+                                    <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                                        <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
+                                        <span>RESULTS IN</span>
+                                    </div>
+                                ) : isCompleted ? (
+                                    <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/60 text-tone-success text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                                        <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
+                                        <span>EVENT COMPLETE</span>
+                                    </div>
+                                ) : isNext ? (
+                                    <div className="px-3 py-1 rounded-full bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+                                        <span>NEXT RACE</span>
+                                    </div>
+                                ) : null}
+                            </div>
+                            <h2 className="text-3xl md:text-5xl font-black text-pure-white mb-1 leading-none tracking-tight">{event.name}</h2>
+                            <p className="text-sm md:text-base text-highlight-silver">
+                                <span className="font-bold text-pure-white">{event.location}, {event.country}</span> · {event.circuit}
+                            </p>
+                        </div>
+
+                        {/* Opens on Results once the race is scored (SchedulePage picks initialView), otherwise Timetable. */}
+                        <div role="tablist" aria-label="Event details" className="self-start inline-flex items-center gap-1 glass-pill p-1 rounded-full md:col-start-2 md:row-start-2 md:self-end md:justify-self-end">
+                            {(['timetable', 'results'] as const).map(view => (
+                                <button
+                                    key={view}
+                                    role="tab"
+                                    aria-selected={activeModalView === view}
+                                    onClick={() => setActiveModalView(view)}
+                                    className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                                        activeModalView === view ? 'glass-lens text-pure-white' : 'text-highlight-silver hover:text-pure-white'
+                                    }`}
+                                >
+                                    {view === 'timetable' ? 'Timetable' : 'Results'}
+                                    {view === 'results' && eventIsScored && (
+                                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    )}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
-                    {/* Session Timetable vs. Race Results, selected as the view switch above the page selects. */}
-                    <div role="tablist" aria-label="Event details" className="relative z-10 flex items-center gap-2 glass-pill p-1.5 rounded-xl my-4">
-                        <button
-                            role="tab"
-                            aria-selected={activeModalView === 'timetable'}
-                            onClick={() => setActiveModalView('timetable')}
-                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-colors ${
-                                activeModalView === 'timetable' ? 'glass-lens text-pure-white' : 'text-highlight-silver hover:text-pure-white'
-                            }`}
-                        >
-                            <CalendarIcon className="w-4 h-4" />
-                            <span>Session Timetable</span>
-                        </button>
-                        <button
-                            role="tab"
-                            aria-selected={activeModalView === 'results'}
-                            onClick={() => setActiveModalView('results')}
-                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs md:text-sm font-bold transition-colors ${
-                                activeModalView === 'results' ? 'glass-lens text-pure-white' : 'text-highlight-silver hover:text-pure-white'
-                            }`}
-                        >
-                            <CheckeredFlagIcon className="w-4 h-4" />
-                            <span>Race Results</span>
-                            {eventIsScored && (
-                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Modal Content Body */}
-                    <div className="relative z-10 mt-4">
+                    <div className="relative z-10">
                         {activeModalView === 'timetable' ? (
-                            <div className="flex flex-col md:flex-row gap-6">
-                                <div className="flex-1 glass g-surface p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ borderColor: alphaOf(accentColor, 0.25) }}>
-                                    <p className="text-xs uppercase tracking-widest font-black mb-3" style={{ color: accentColor }}>
-                                        Grand Prix Start
-                                    </p>
-                                    <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 my-1">
-                                        <span className="text-3xl md:text-4xl font-black text-pure-white tracking-tight">{formatSessionDate(raceRaw)}</span>
-                                        <span className="hidden sm:inline text-2xl text-highlight-silver/40 font-light">•</span>
-                                        <span className="text-3xl md:text-4xl font-black text-pure-white tracking-tight">{formatSessionTime(raceRaw)}</span>
-                                    </div>
-                                    <p className="text-highlight-silver mt-4 text-[10px] md:text-xs uppercase font-bold tracking-widest">
-                                        {/* Derived from this race's own date: October is EDT, January EST. */}
-                                        {leagueZoneName(raceRaw) ?? 'Eastern Time'}
-                                    </p>
-                                </div>
-                                
-                                <div className="flex-1 glass g-surface rounded-2xl p-5 md:p-6">
-                                    <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-3 flex items-center gap-2">
-                                        <CalendarIcon className="w-4 h-4 text-highlight-silver" /> Session Timetable
-                                    </h3>
-                                    <div className="space-y-3">
-                                        {!event.hasSprint ? (
-                                            <>
-                                                <SessionRow label="Practice 1" time={schedule?.fp1} />
-                                                <SessionRow label="Practice 2" time={schedule?.fp2} />
-                                                <SessionRow label="Practice 3" time={schedule?.fp3} />
-                                                <SessionRow label="Qualifying" time={schedule?.qualifying} highlight />
-                                            </>
-                                        ) : (
-                                            <>
-                                                <SessionRow label="Practice 1" time={schedule?.fp1} />
-                                                <SessionRow label="Sprint Quali" time={schedule?.sprintQualifying} />
-                                                <SessionRow label="Sprint" time={schedule?.sprint} highlight accentColor="var(--color-category-sprint)" />
-                                                <SessionRow label="Qualifying" time={schedule?.qualifying} highlight />
-                                            </>
-                                        )}
-                                        <SessionRow label="Grand Prix" time={raceRaw} isRace accentColor={accentColor} />
-                                    </div>
-                                </div>
-                            </div>
+                            <WeekendTimetable schedule={schedule} hasSprint={!!event.hasSprint} raceTime={raceRaw} raceColor={accentColor} />
                         ) : (
                             <EventResultsView 
                                 event={event} 
@@ -1050,6 +982,69 @@ const FastestLapDisplay: React.FC<{
                     </div>
                 )}
             </div>
+        </div>
+    );
+};
+
+/**
+ * The weekend's sessions by league day: stacked on a phone, one column per day from md up. The
+ * Grand Prix takes the race's hue and Sprint its category yellow. One footer names the zone, unless
+ * New York changes its clocks that weekend, when every time carries its own EST or EDT.
+ */
+const WeekendTimetable: React.FC<{
+    schedule?: EventSchedule;
+    hasSprint: boolean;
+    raceTime?: string;
+    raceColor: string;
+}> = ({ schedule, hasSprint, raceTime, raceColor }) => {
+    const { days, tba, zoneName } = useMemo(() => weekendSessionDays(schedule, hasSprint, raceTime), [schedule, hasSprint, raceTime]);
+    const labelStyle = (id: WeekendSessionId): { className: string; style?: React.CSSProperties } =>
+        id === 'race' ? { className: 'font-black uppercase', style: { color: raceColor } }
+            : id === 'sprint' ? { className: 'font-bold text-category-sprint-ink' }
+                : id === 'qualifying' ? { className: 'font-bold text-pure-white' }
+                    : { className: 'font-medium text-highlight-silver' };
+
+    return (
+        <div className="glass g-surface rounded-2xl p-5 md:p-6">
+            <div className="grid gap-5 md:gap-6 md:grid-flow-col md:auto-cols-fr">
+                {days.map(day => (
+                    <section key={day.heading}>
+                        <h3 className="text-[10px] font-bold uppercase tracking-wider text-highlight-silver pb-2 mb-3 border-b border-pure-white/10">{day.heading}</h3>
+                        <ul className="space-y-2.5">
+                            {day.sessions.map(session => {
+                                const { className, style } = labelStyle(session.id);
+                                return (
+                                    <li key={session.id} className="flex items-baseline justify-between gap-3">
+                                        <span className={`text-sm ${className}`} style={style}>{session.label}</span>
+                                        <span
+                                            className={`font-mono tabular-nums text-sm whitespace-nowrap ${session.id === 'race' ? 'font-bold' : 'text-pure-white'}`}
+                                            style={session.id === 'race' ? { color: raceColor } : undefined}
+                                        >
+                                            {session.time}{!zoneName && session.zone && <span className="text-highlight-silver font-normal"> {session.zone}</span>}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                ))}
+                {tba.length > 0 && (
+                    <section>
+                        <h3 className="text-[10px] font-bold uppercase tracking-wider text-highlight-silver pb-2 mb-3 border-b border-pure-white/10">To be announced</h3>
+                        <ul className="space-y-2.5">
+                            {tba.map(session => (
+                                <li key={session.id} className="flex items-baseline justify-between gap-3">
+                                    <span className={`text-sm ${labelStyle(session.id).className}`} style={labelStyle(session.id).style}>{session.label}</span>
+                                    <span className="text-xs font-bold text-highlight-silver">TBA</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+            </div>
+            <p className="mt-5 pt-3 border-t border-pure-white/10 text-[10px] font-bold uppercase tracking-wider text-highlight-silver">
+                {zoneName ? `All times ${zoneName}` : 'Eastern Time · the clocks change this weekend'}
+            </p>
         </div>
     );
 };

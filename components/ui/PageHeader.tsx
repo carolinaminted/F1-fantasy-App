@@ -7,9 +7,11 @@ interface PageHeaderProps {
     rightAction?: React.ReactNode;
     leftAction?: React.ReactNode;
     onIconClick?: () => void;
+    /** Sits centred under the title and subtitle: the Race page's view switch. */
+    below?: React.ReactNode;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon: Icon, subtitle, rightAction, leftAction, onIconClick }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon: Icon, subtitle, rightAction, leftAction, onIconClick, below }) => {
     return (
         <div className="w-full max-w-7xl mx-auto px-4 md:px-0 flex-none mb-4 md:mb-6 pt-4 md:pt-6">
             <div className="flex flex-col md:grid md:grid-cols-[1fr_auto_1fr] items-center gap-4 md:gap-0">
@@ -37,6 +39,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon: Icon, subti
                             {subtitle}
                         </p>
                     )}
+                    {below && <div className="mt-3 md:mt-4 pointer-events-auto">{below}</div>}
                 </div>
 
                 {/* Right Action Column (Centered on Mobile, End-aligned on Desktop) */}

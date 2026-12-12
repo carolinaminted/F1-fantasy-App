@@ -21,9 +21,11 @@ interface HomePageProps {
   initialEventId?: string | null;
   cancelledEventIds: Set<string>;
   raceResults: RaceResults;
+  /** The Race page's view switch, drawn under the title. */
+  viewSwitch?: React.ReactNode;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors, events, initialEventId, cancelledEventIds, raceResults }) => {
+const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors, events, initialEventId, cancelledEventIds, raceResults, viewSwitch }) => {
   // Default to the first upcoming (open) event.
   const [selectedEvent, setSelectedEvent] = useState<Event>(() => {
     // 0. Pre-selection from navigation
@@ -122,6 +124,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
       <PageHeader 
           title="Grand Prix Picks" 
           icon={PicksIcon} 
+          below={viewSwitch}
           rightAction={
               <EventSelector 
                   events={events}
