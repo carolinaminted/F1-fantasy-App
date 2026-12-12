@@ -29,6 +29,7 @@ const { resolveClientIp } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
+const { purgeMember } = require("./purge-member");
 const { resolvePointsSystem, scoreLeague } = require("./scoring");
 const { countPickTrends } = require("./pick-trends");
 const { submitPicks } = require("./submit-picks");
@@ -297,6 +298,23 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
         changes: `${grant ? 'Granted' : 'Revoked'} admin for ${uid}`,
         target: uid,
         admin: grant,
+    });
+    return result;
+});
+
+exports.purgeMember = onCall({ cors: true }, async (request) => {
+    const actor = requireAdmin(request, 'purge_member');
+    await checkRateLimit(request, 'purge_member', 10, 300);
+
+    const uid = request.data?.uid;
+    const result = await purgeMember({ auth: getAuth(), db, FieldValue }, { actorUid: actor.uid, uid });
+    await auditAdminAction(actor, {
+        action: 'purge_member',
+        changes: `Deleted member ${uid}`,
+        target: uid,
+        accountDeleted: result.accountDeleted,
+        duesDeleted: result.duesDeleted,
+        invitesReopened: result.invitesReopened,
     });
     return result;
 });

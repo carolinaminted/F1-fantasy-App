@@ -121,47 +121,13 @@ export const updateUserProfile = async (uid: string, data: Partial<User>) => {
     await batch.commit();
 };
 
-export const purgeUserData = async (uid: string) => {
-    // 1. Delete User Profile
-    const userRef = doc(db, 'users', uid);
-    await deleteDoc(userRef);
-
-    // 2. Delete Public Profile
-    const publicRef = doc(db, 'public_users', uid);
-    await deleteDoc(publicRef);
-
-    // 3. Delete Picks
-    const picksRef = doc(db, 'userPicks', uid);
-    await deleteDoc(picksRef);
-
-    // 3b. Delete Career Stats. Archived seasons are kept: past standings keep everyone who took part.
-    const careerRef = doc(db, 'career_stats', uid);
-    await deleteDoc(careerRef);
-
-    // 4. Delete Dues Payments (Query)
-    const duesQ = query(collection(db, 'dues_payments'), where('uid', '==', uid));
-    const duesSnap = await getDocs(duesQ);
-    const duesBatch = writeBatch(db);
-    duesSnap.forEach(d => duesBatch.delete(d.ref));
-    await duesBatch.commit();
-
-    // 5. Reset Invitation Code (Query) - Optional but good for cleanup
-    const inviteQ = query(collection(db, 'invitation_codes'), where('usedBy', '==', uid));
-    const inviteSnap = await getDocs(inviteQ);
-    if (!inviteSnap.empty) {
-        const inviteBatch = writeBatch(db);
-        inviteSnap.forEach(d => {
-            inviteBatch.update(d.ref, {
-                status: 'active',
-                usedBy: deleteField(),
-                usedByEmail: deleteField(),
-                usedAt: deleteField()
-            });
-        });
-        await inviteBatch.commit();
-    }
-    
-    return true;
+/**
+ * Deletes a member through the server ([M-3]): their sign-in account, then every live record in one
+ * transaction, with an admin_logs row. The server refuses admins and the caller themselves.
+ */
+export const purgeMember = async (uid: string) => {
+    const fn = getCallable<{ uid: string }, { uid: string; accountDeleted: boolean; duesDeleted: number; invitesReopened: number }>('purgeMember');
+    return (await fn({ uid })).data;
 };
 
 export const getUserPicks = async (uid: string): Promise<{ [eventId: string]: PickSelection }> => {

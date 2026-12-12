@@ -15,6 +15,7 @@ const TRIGGERS = Object.freeze([
 const CALLABLES = Object.freeze([
   'createInvitationCodes',
   'manualLeaderboardSync',
+  'purgeMember',
   'registerMember',
   'sendAuthCode',
   'sendPasswordResetLink',

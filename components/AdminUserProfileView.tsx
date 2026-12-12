@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { User, PickSelection, RaceResults, PointsSystem, Driver, Constructor, Event, EntityClass } from '../types.ts';
-import { getUserPicks, updateUserAdminStatus, updateUserDuesStatus, updatePickPenalty, purgeUserData, saveUserPicks, logAdminAction } from '../services/firestoreService.ts';
+import { getUserPicks, updateUserAdminStatus, updateUserDuesStatus, updatePickPenalty, purgeMember, saveUserPicks, logAdminAction } from '../services/firestoreService.ts';
 import ProfilePage from './ProfilePage.tsx';
 import { AdminIcon } from './icons/AdminIcon.tsx';
 import { DuesIcon } from './icons/DuesIcon.tsx';
@@ -226,13 +226,14 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
     const handleConfirmPurge = async () => {
         setIsPurging(true);
         try {
-            await purgeUserData(targetUser.id);
-            showToast(`User ${targetUser.displayName} purged successfully.`, 'success');
+            await purgeMember(targetUser.id);
+            showToast(`${targetUser.displayName} was deleted.`, 'success');
             setShowPurgeModal(false);
             onDeleteUser(targetUser.id);
-        } catch (error) {
-            console.error("Failed to purge user:", error);
-            showToast("Failed to purge user data. Check console.", 'error');
+        } catch (error: any) {
+            console.error("Failed to delete member:", error);
+            // The server's refusals (an admin, yourself) are written for the admin; show them as they are.
+            showToast(error?.code === 'functions/failed-precondition' ? error.message : 'Could not delete this member. Please try again.', 'error');
             setIsPurging(false);
         }
     };
@@ -546,9 +547,10 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                             Delete this member's data
                         </h4>
                         <p className="mt-1 max-w-md text-xs leading-relaxed text-highlight-silver">
-                            Removes their profile, their standings entry, and every pick they have
-                            made. Their invitation code goes back to unused so someone else can
-                            join with it. This cannot be undone.
+                            Removes their sign-in account, profile, standings entry, every pick they
+                            have made and their dues records. Past seasons keep them. Their invitation
+                            code goes back to unused so someone else can join with it. This cannot be
+                            undone.
                         </p>
                     </div>
                     <button
@@ -568,9 +570,10 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                 consequence={
                     <>
                         This permanently removes{' '}
-                        <strong className="text-pure-white">{targetUser.displayName}</strong>, their
-                        standings entry, and every pick they have made. Their invitation code is
-                        released so it can be used again. This cannot be undone.
+                        <strong className="text-pure-white">{targetUser.displayName}</strong>: their
+                        sign-in account, standings entry, every pick they have made and their dues
+                        records. Their invitation code is released so it can be used again. This
+                        cannot be undone.
                     </>
                 }
                 confirmLabel="Delete member"

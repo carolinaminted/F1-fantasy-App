@@ -47,6 +47,7 @@ test('the portal deploys every callable and no trigger', () => {
       'createInvitationCodes',
       'manualLeaderboardSync',
       'openSeason',
+      'purgeMember',
       'registerMember',
       'sendAuthCode',
       'sendPasswordResetLink',
@@ -88,9 +89,9 @@ test('deploy-portal.sh deploys exactly the portal target', () => {
   assert.deepEqual(body.split(/\s+/).filter(Boolean).sort(), [...DEPLOY_TARGETS['lights-out-league-prod'].functions]);
 });
 
-test('deploy-portal.sh expects an anonymous submitPicks probe to be refused as unauthenticated', () => {
+test('deploy-portal.sh expects anonymous probes of the admin and member callables to be refused as unauthenticated', () => {
   const script = fs.readFileSync(path.join(__dirname, '..', '..', 'deploy-portal.sh'), 'utf8');
-  assert.match(script, /^\s*manualLeaderboardSync\|setAdminRole\|submitPicks\|createInvitationCodes\) echo 401 ;;$/m);
+  assert.match(script, /^\s*manualLeaderboardSync\|setAdminRole\|purgeMember\|submitPicks\|createInvitationCodes\) echo 401 ;;$/m);
 });
 
 test('builds the firebase --only value', () => {

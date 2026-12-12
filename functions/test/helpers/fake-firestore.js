@@ -1,7 +1,7 @@
 /**
  * A minimal in-memory Firestore for season-ops, submitPicks and registration tests. Documents live
  * in a Map keyed by full path. Supports only what those use: doc(path), collection(path), get() on
- * both, doc set (with merge or top-level mergeFields), create, update and delete, bulkWriter()
+ * both, collection(path).where(field, '==', value).get(), doc set (with merge or top-level mergeFields), create, update and delete, bulkWriter()
  * set/delete/close, and runTransaction() get/set/update/delete.
  */
 const clone = (v) => (v === undefined ? v : structuredClone(v));
@@ -49,12 +49,24 @@ const fakeFirestore = (seed = {}) => {
     data: () => clone(docs.get(path)),
   });
 
+  const childPaths = (path) => {
+    const depth = path.split('/').length + 1;
+    return [...docs.keys()].filter((p) => p.startsWith(`${path}/`) && p.split('/').length === depth);
+  };
   const collectionRef = (path) => ({
     path,
     get: async () => {
-      const depth = path.split('/').length + 1;
-      const hits = [...docs.keys()].filter((p) => p.startsWith(`${path}/`) && p.split('/').length === depth);
+      const hits = childPaths(path);
       return { docs: hits.map(snap), size: hits.length };
+    },
+    where: (field, op, value) => {
+      if (op !== '==') throw new Error(`fake where supports only ==, got ${op}`);
+      return {
+        get: async () => {
+          const hits = childPaths(path).filter((p) => docs.get(p)[field] === value);
+          return { docs: hits.map(snap), size: hits.length, empty: hits.length === 0 };
+        },
+      };
     },
   });
 
