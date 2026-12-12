@@ -39,7 +39,7 @@ readonly VERIFY_SCRIPT="../lol-docs/regression/verify.sh"
 # submitPicks sits in that early group too: it is a new callable no member depends on until the
 # web build that calls it ships, so a bad deploy there is caught before sign-in is touched either.
 readonly DEPLOY_ORDER=(concludeSeason archiveSeason backupLeague startNewSeason openSeason
-                       manualLeaderboardSync setAdminRole submitPicks createInvitationCodes
+                       manualLeaderboardSync setAdminRole purgeMember submitPicks createInvitationCodes
                        validateInvitationCode verifyAuthCode registerMember sendPasswordResetLink
                        sendAuthCode)
 
@@ -82,7 +82,7 @@ timeout_for() {
 expected_probe_code() {
   if is_season_function "$1"; then echo 401; return; fi
   case "$1" in
-    manualLeaderboardSync|setAdminRole|submitPicks|createInvitationCodes) echo 401 ;;
+    manualLeaderboardSync|setAdminRole|purgeMember|submitPicks|createInvitationCodes) echo 401 ;;
     verifyAuthCode) echo 200 ;;
     *) echo 400 ;;
   esac
