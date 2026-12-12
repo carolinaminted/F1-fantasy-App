@@ -9,9 +9,9 @@ test('ranks by points, ties share a place (1224), ties listed by name', () => {
   assert.deepEqual(s.map((r) => [r.uid, r.finalRank]), [['a', 1], ['b', 2], ['c', 2], ['d', 4]]);
 });
 
-test('excludes the Admin Principal account and treats missing points as 0', () => {
+test('ranks every member whatever the display name, as recalculateEntireLeague does; missing points are 0', () => {
   const s = computeFinalStandings([u('x', 'Admin Principal', 500), { uid: 'n', data: { displayName: 'New' } }]);
-  assert.deepEqual(s.map((r) => [r.uid, r.totalPoints, r.finalRank]), [['n', 0, 1]]);
+  assert.deepEqual(s.map((r) => [r.uid, r.totalPoints, r.finalRank]), [['x', 500, 1], ['n', 0, 2]]);
 });
 
 test('champions are everyone at rank 1; podium is everyone at rank 3 or better', () => {
@@ -29,8 +29,6 @@ test('P22 Award goes to the most P22 picks; ties share it, listed by name', () =
   ]);
 });
 
-test('P22 Award is unclaimed when nobody picked a last-place finisher, and skips the admin account', () => {
+test('P22 Award is unclaimed when nobody picked a last-place finisher', () => {
   assert.deepEqual(p22AwardOf(computeFinalStandings([p('a', 'Abe', 100, 0), u('b', 'Bea', 90)])), []);
-  assert.deepEqual(p22AwardOf(computeFinalStandings([p('x', 'Admin Principal', 0, 9), p('a', 'Abe', 100, 1)])),
-    [{ uid: 'a', displayName: 'Abe', p22Count: 1, finalRank: 1 }]);
 });
