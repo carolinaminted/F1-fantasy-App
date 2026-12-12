@@ -1,6 +1,7 @@
 import React, { Suspense, createContext, useContext } from 'react';
 import type { GlassLensProps } from './glass-lens';
 import type { GlassLayerProps } from './glass-layer';
+import { useTheme } from '../../contexts/ThemeContext.tsx';
 
 /**
  * Our only door into the vendored engine. Nothing else may import ./engine, ./glass-lens or
@@ -23,8 +24,12 @@ const onAdmin = () => window.location.pathname.startsWith('/admin');
 
 export function GlassLensSlot(props: GlassLensProps) {
   const enabled = useContext(GlassEngineContext);
+  const { theme } = useTheme();
   if (!enabled || !canGlass || onAdmin()) return null;
-  return <Suspense fallback={null}><Lens {...props} /></Suspense>;
+  // A lens travels in the label ink it measured before the change, so across a theme flip it
+  // drew the new selection in the old theme's ink for the second it takes to settle (GLASS-33).
+  // A new lens per theme moves with the page instead.
+  return <Suspense fallback={null}><Lens key={theme} {...props} /></Suspense>;
 }
 
 export function GlassLayerSlot(props: GlassLayerProps) {
