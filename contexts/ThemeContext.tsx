@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
 import {
   GLASS_STORAGE_KEY, REDUCED_TRANSPARENCY_QUERY, parseStoredGlass, resolveGlass, type GlassStyle,
 } from '../utils/glassPreference.ts';
@@ -113,7 +113,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     writeStoredGlass(next);
   }, []);
 
-  useEffect(() => {
+  // Layout, not passive: see the paint effect below.
+  useLayoutEffect(() => {
     document.documentElement.dataset.glass = glass;
   }, [glass]);
 
@@ -142,7 +143,10 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   // Paint. The pre-paint script in index.html has usually done this already; this keeps
   // the DOM correct after any state change and is idempotent under StrictMode.
-  useEffect(() => {
+  // A layout effect, because passive effects run child-first: the glass lens inside a theme
+  // or glass switch measures its colours in its own effect, and must find <html> already
+  // carrying the new value, or it travels painted in the old theme (GLASS-33).
+  useLayoutEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
