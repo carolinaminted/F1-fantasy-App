@@ -124,19 +124,22 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
       <PageHeader 
           title="Grand Prix Picks" 
           icon={PicksIcon} 
-          below={viewSwitch}
-          rightAction={
-              <EventSelector 
-                  events={events}
-                  selectedEventId={selectedEvent.id}
-                  onSelect={setSelectedEvent}
-                  raceResults={raceResults}
-                  cancelledEventIds={cancelledEventIds}
-                  orderBy="upcoming-first"
-                  align="right"
-                  renderStatus={renderEventStatus}
-                  placeholder="Select GP..."
-              />
+          below={
+              // The race selector sits centred under the view switch at every width. On a phone
+              // it is as wide as the switch; from md up EventSelector holds its own 16rem.
+              <div className="flex flex-col items-center gap-3">
+                  {viewSwitch}
+                  <EventSelector 
+                      events={events}
+                      selectedEventId={selectedEvent.id}
+                      onSelect={setSelectedEvent}
+                      raceResults={raceResults}
+                      cancelledEventIds={cancelledEventIds}
+                      orderBy="upcoming-first"
+                      renderStatus={renderEventStatus}
+                      placeholder="Select GP..."
+                  />
+              </div>
           }
       />
       
