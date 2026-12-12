@@ -323,5 +323,6 @@ Rollback:
 
 EOF
 node scripts/release-work-items.mjs || true
+node scripts/prod-handles.mjs --no-fetch || echo "  (could not regenerate .claude/prod-handles.md; run: node scripts/prod-handles.mjs)"
 echo
 echo 'Next: ask Claude to "close out the release" to update the tracker.'

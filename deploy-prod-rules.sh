@@ -237,6 +237,7 @@ echo "  live ruleset verified"
 ./scripts/release-gates.sh record rules-deployed "$head_sha" \
   "project=$PROD_FIREBASE_PROJECT changed=$rules_changed backup=$backup_file" \
   || echo "  (could not record the deploy note; add it with ./scripts/release-gates.sh record)"
+node scripts/prod-handles.mjs --no-fetch || echo "  (could not regenerate .claude/prod-handles.md; run: node scripts/prod-handles.mjs)"
 
 cat <<EOF
 

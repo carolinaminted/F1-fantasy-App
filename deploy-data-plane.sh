@@ -297,6 +297,7 @@ echo "  no other function in $PROD_FIREBASE_PROJECT changed"
 ./scripts/release-gates.sh record data-plane-deployed "$deploy_sha" \
   "project=$PROD_FIREBASE_PROJECT triggers=$(IFS=,; echo "${TRIGGERS[*]}") runtime=$expected_runtime${rollback_ref:+ rollback-from=${prod_sha:0:7}}" \
   || echo "  (could not record the deploy note; add it with ./scripts/release-gates.sh record)"
+node scripts/prod-handles.mjs --no-fetch || echo "  (could not regenerate .claude/prod-handles.md; run: node scripts/prod-handles.mjs)"
 
 cat <<EOF
 

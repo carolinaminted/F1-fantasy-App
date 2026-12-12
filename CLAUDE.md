@@ -23,26 +23,11 @@ domain. Do not read anything below as "pending".
 mutate `formula-fantasy-1` or `lights-out-league-prod` — Firestore writes, Functions deploys,
 domain or DNS changes, IAM edits, traffic shifts — without explicit per-action approval.
 
-**Current production and its rollback handles (as of the 2026-12-09 release, `5234ba9`):**
+@.claude/prod-handles.md
 
-- Web: `lights-out-league-web-00021-cit` (commit `5234ba9`, promoted 2026-12-09T03:33Z) serves
-  members. Rollback is `lights-out-league-web-00019-qik` (commit `f2f4d44`), still warm.
-- Portal: on `5234ba9` since 2026-12-09T03:24Z. All 10 callables: the 5 originals on `-00007`, the
-  5 season callables on `-00004`. The pre-deploy revisions (`-00006` and `-00003`) and the
-  `update-traffic` lines to restore them are in `.backups/portal-revisions-2026-12-09T03-16-09Z.txt`.
-- Data plane: on `5234ba9` since 2026-12-09T03:26Z. Rollback is
-  `./deploy-data-plane.sh --rollback-to 1c32b0a`, run from `prod`. It deploys an earlier prod commit
-  that already carries a `data-plane-deployed` note.
-- Rules: still on `1c32b0a`; the 2026-12-09 release changed no rules, and its dry-run confirmed
-  production serves the committed file exactly.
-  `.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules` is the ruleset production
-  served before the season rules. `deploy-prod-rules.sh` prints the restore commands.
-- Data: the Season Control backup `gs://formula-fantasy-1-season-backups/season-2026/2026-12-09T21:10:22.334Z`
-  (full database, 669 docs, taken after the 2026-12-09 release and the Archive re-run that backfilled
-  the P22 award, final standings; restore with `gcloud firestore import`). In the same folder,
-  `2026-12-09T01:57:43.332Z` (664 docs) is the last export from before that release, so it lacks
-  `app_state/pick_trends` and the P22 fields, and `manual-2026-12-02T00-18-49Z` (524 docs) is the
-  last export from before Abu Dhabi.
+That block is generated, not written here. Each production deploy script regenerates it; after a
+fresh clone, or if it is missing, run `node scripts/prod-handles.mjs` (read-only: deploy notes,
+`.backups/`, one `gcloud run services describe`). It is gitignored, so worktrees do not have it.
 
 ⚠️ **`gen-lang-client-0034225567` vs `formula-fantasy-1` is a trap that has bitten twice.** The
 console shows the *display name* `formula-fantasy-one` for the legacy project, but `--project`
@@ -232,6 +217,12 @@ Known gap, stated honestly: `staging` has no `pre-push` content check — its so
 short-lived feature branches, so there is nothing single to compare against. `pre-commit` is the
 real guard there, and a commit made with the override, or in a clone that never set
 `core.hooksPath`, will still push.
+
+**Owed tracker and CLAUDE.md updates.** lol-agents 2.0.0 works out what the tracker and this file
+owe from commits, the release-staging runs log, the deploy notes and open handoffs, and blocks
+session end, merges into `staging` and deploys until each is done (`owed.mjs done`) or the user
+skips it from their terminal. Status flow: Backlog → In Progress (a branch carries the `Refs:`) →
+Pending Release (on staging) → Completed (in production). A weekly review touches stale items.
 
 The dated branches exist because every environment change used to invent a new one. That cost real
 time: `live-staging-august-24-2026` and `live-prod-staging-august-25-2026` silently drifted 14
