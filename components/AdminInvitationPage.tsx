@@ -103,6 +103,7 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
         try {
             await deleteInvitationCode(selectedCodeObj.code);
             showToast(`Code ${selectedCodeObj.code} deleted permanently.`, 'success');
+            setConfirmingDelete(false);
             setSelectedCodeObj(null);
             await loadCodes();
         } catch (error) {
