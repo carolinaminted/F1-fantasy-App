@@ -8,6 +8,7 @@ import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderbo
 import { getCallable } from './callableService.ts';
 import { parsePodium, parseP22Award, type PodiumEntry, type P22AwardEntry } from './seasonConfig.ts';
 import { rankedPlace } from '../utils/rank.ts';
+import { docAccess } from '../utils/databaseManagerAccess.ts';
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -447,17 +448,36 @@ export const getGenericDocuments = async (
     }
 };
 
+/**
+ * Database Manager's writes ([M-8]). Each goes in one batch with its admin_logs row, so a change
+ * cannot land unlogged, and each refuses what docAccess marks read-only.
+ */
+const withAuditRow = (batch: ReturnType<typeof writeBatch>, action: string, changes: string) => {
+    const admin = auth.currentUser;
+    batch.set(doc(collection(db, 'admin_logs')), {
+        adminId: admin?.uid ?? '',
+        adminName: admin?.displayName || admin?.email || 'Admin',
+        action,
+        changes,
+        timestamp: serverTimestamp(),
+    });
+};
+
+// merge: fields removed in the editor are kept on the live document; only fields present are written.
 export const saveGenericDocument = async (collectionName: string, docId: string, data: any) => {
-    const docRef = doc(db, collectionName, docId);
-    // Use merge: true to avoid overwriting entire doc if we are just patching
-    // But for a full editor save, we might want to replace. 
-    // Let's use set with merge so it creates if not exists but updates otherwise.
-    await setDoc(docRef, data, { merge: true });
+    if (!docAccess(collectionName, docId).canSave) throw new Error(`${collectionName}/${docId} is read-only in Database Manager.`);
+    const batch = writeBatch(db);
+    batch.set(doc(db, collectionName, docId), data, { merge: true });
+    withAuditRow(batch, 'db_manager_save', `Saved ${collectionName}/${docId} in Database Manager`);
+    await batch.commit();
 };
 
 export const deleteGenericDocument = async (collectionName: string, docId: string) => {
-    const docRef = doc(db, collectionName, docId);
-    await deleteDoc(docRef);
+    if (!docAccess(collectionName, docId).canDelete) throw new Error(`${collectionName}/${docId} cannot be deleted in Database Manager.`);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, collectionName, docId));
+    withAuditRow(batch, 'db_manager_delete', `Deleted ${collectionName}/${docId} in Database Manager`);
+    await batch.commit();
 };
 
 // --- Maintenance Mode ---

@@ -15,6 +15,7 @@ import { ConfirmModal } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { Timestamp } from '@firebase/firestore';
 import type { AdminDestination } from '../routes.ts';
+import { docAccess } from '../utils/databaseManagerAccess.ts';
 
 interface DatabaseManagerPageProps {
     setAdminSubPage: (page: AdminDestination) => void;
@@ -433,6 +434,7 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
     const handleDeleteClick = () => {
         setConfirmDelete(true);
     };
+    const access = selectedDoc ? docAccess(selectedCollection, selectedDoc.id) : { canSave: false, canDelete: false };
 
     const confirmDeletion = async () => {
         if (!selectedDoc) return;
@@ -446,7 +448,9 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
         } catch (error) {
             console.error(error);
             showToast("Failed to delete document.", 'error');
+        } finally {
             setIsSaving(false);
+            setConfirmDelete(false);
         }
     };
 
@@ -594,9 +598,10 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                 </div>
             </div>
 
-            {/* JSON Editor Modal (Full Screen on Mobile) */}
+            {/* JSON Editor Modal (Full Screen on Mobile). z-[100] like Modal, and before the confirms in
+                DOM order, so they open above it; at z-[150] they opened hidden behind it. */}
             {selectedDoc && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center glass-scrim p-0 md:p-4 animate-fade-in" onClick={closeEditor}>
+                <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-0 md:p-4 animate-fade-in" onClick={closeEditor}>
                     <div className="glass-raised rounded-none md:rounded-3xl w-full md:w-[95vw] md:max-w-[1600px] h-full md:h-[90vh] flex flex-col animate-scale-in" onClick={e => e.stopPropagation()}>
                         
                         {/* Header */}
@@ -647,66 +652,43 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
 
                         {/* Footer / Error Bar */}
                         <div className="p-4 border-t border-pure-white/10 flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 pb-safe-bottom">
-                            
-                            {confirmDelete ? (
-                                <div className="w-full flex flex-col md:flex-row gap-4 items-center animate-fade-in">
-                                    <div className="flex-1 text-tone-danger font-bold text-sm text-center md:text-left">
-                                        ⚠️ Delete this document permanently?
-                                    </div>
-                                    <div className="flex gap-3 w-full md:w-auto justify-center">
-                                        <button
-                                            onClick={() => setConfirmDelete(false)}
-                                            disabled={isSaving}
-                                            type="button"
-                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 glass-pill glass-interactive text-highlight-silver font-bold rounded-lg text-xs uppercase hover:text-pure-white"
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            onClick={confirmDeletion}
-                                            disabled={isSaving}
-                                            type="button"
-                                            className="flex-1 md:flex-none px-4 py-3 md:py-2 bg-red-600 hover:bg-red-500 text-on-primary font-bold rounded-lg shadow-lg text-xs uppercase flex items-center justify-center gap-2 transition-all"
-                                        >
-                                            {isSaving ? <SyncIcon className="animate-spin w-4 h-4" /> : <TrashIcon className="w-4 h-4" />}
-                                            Yes, Delete
-                                        </button>
-                                    </div>
+                            <div className="w-full flex flex-col md:flex-row gap-4">
+                                <div className="flex-1 w-full md:w-auto order-2 md:order-1">
+                                    {jsonError ? (
+                                        <p className="glass rounded-2xl px-3 py-2 text-xs font-bold text-tone-danger text-center md:text-left" style={alertTone('danger')}>
+                                            Syntax Error: {jsonError}
+                                        </p>
+                                    ) : access.note ? (
+                                        <p className="text-xs font-bold text-highlight-silver text-center md:text-left">
+                                            {access.note}
+                                        </p>
+                                    ) : (
+                                        <p className="text-[10px] md:text-xs text-highlight-silver text-center md:text-left hidden md:block">
+                                            Standard JSON format required. Keys must be quoted.
+                                        </p>
+                                    )}
                                 </div>
-                            ) : (
-                                <div className="w-full flex flex-col md:flex-row gap-4">
-                                    <div className="flex-1 w-full md:w-auto order-2 md:order-1">
-                                        {jsonError ? (
-                                            <p className="glass rounded-2xl px-3 py-2 text-xs font-bold text-tone-danger text-center md:text-left" style={alertTone('danger')}>
-                                                Syntax Error: {jsonError}
-                                            </p>
-                                        ) : (
-                                            <p className="text-[10px] md:text-xs text-highlight-silver text-center md:text-left hidden md:block">
-                                                Standard JSON format required. Keys must be quoted.
-                                            </p>
-                                        )}
-                                    </div>
-                                    <div className="flex gap-3 w-full md:w-auto justify-end order-1 md:order-2">
-                                        <button
-                                            onClick={handleDeleteClick}
-                                            disabled={isSaving}
-                                            type="button"
-                                            className="px-4 py-3 md:py-2 text-tone-danger font-bold rounded-lg border border-primary-red/40 hover:bg-primary-red hover:text-on-primary text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
-                                        >
-                                            <TrashIcon className="w-4 h-4" /> <span className="md:hidden">Delete</span>
-                                        </button>
-                                        <button
-                                            onClick={requestSave}
-                                            disabled={isSaving || !!jsonError}
-                                            type="button"
-                                            className="px-6 py-3 md:py-2 bg-primary-red hover:bg-red-600 text-on-primary font-bold rounded-lg shadow-lg text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 flex-[2] md:flex-none"
-                                        >
-                                            {isSaving ? <SyncIcon className="animate-spin w-4 h-4" /> : <SaveIcon className="w-4 h-4" />}
-                                            Save Changes
-                                        </button>
-                                    </div>
+                                <div className="flex gap-3 w-full md:w-auto justify-end order-1 md:order-2">
+                                    <button
+                                        onClick={handleDeleteClick}
+                                        disabled={isSaving || !access.canDelete}
+                                        aria-label="Delete document"
+                                        type="button"
+                                        className="px-4 py-3 md:py-2 text-tone-danger font-bold rounded-lg border border-primary-red/40 hover:bg-primary-red hover:text-on-primary text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 flex-1 md:flex-none"
+                                    >
+                                        <TrashIcon className="w-4 h-4" /> <span className="md:hidden">Delete</span>
+                                    </button>
+                                    <button
+                                        onClick={requestSave}
+                                        disabled={isSaving || !!jsonError || !access.canSave}
+                                        type="button"
+                                        className="px-6 py-3 md:py-2 bg-primary-red hover:bg-red-600 text-on-primary font-bold rounded-lg shadow-lg text-xs md:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 flex-[2] md:flex-none"
+                                    >
+                                        {isSaving ? <SyncIcon className="animate-spin w-4 h-4" /> : <SaveIcon className="w-4 h-4" />}
+                                        Save Changes
+                                    </button>
                                 </div>
-                            )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -716,10 +698,25 @@ const DatabaseManagerPage: React.FC<DatabaseManagerPageProps> = ({ setAdminSubPa
                 onClose={() => setShowSaveConfirm(false)}
                 onConfirm={handleSave}
                 title="Overwrite this document"
-                consequence="This replaces the live document with exactly what is in the editor. There is no undo and no version history."
+                consequence="This writes every field in the editor to the live document. Fields you deleted in the editor stay on the live document. There is no undo and no version history; the change is recorded in the admin log."
                 confirmLabel="Overwrite"
                 busy={isSaving}
                 busyLabel="Saving…"
+            >
+                <p className={`glass-pill rounded-xl px-3 py-2 text-xs text-highlight-silver ${NUMERIC}`}>
+                    {selectedCollection} / {selectedDoc?.id}
+                </p>
+            </ConfirmModal>
+            <ConfirmModal
+                isOpen={confirmDelete}
+                onClose={() => setConfirmDelete(false)}
+                onConfirm={confirmDeletion}
+                title="Delete this document"
+                consequence="This removes the live document for good. There is no undo; the deletion is recorded in the admin log."
+                confirmLabel="Delete"
+                typedGuard={selectedDoc?.id}
+                busy={isSaving}
+                busyLabel="Deleting…"
             >
                 <p className={`glass-pill rounded-xl px-3 py-2 text-xs text-highlight-silver ${NUMERIC}`}>
                     {selectedCollection} / {selectedDoc?.id}
