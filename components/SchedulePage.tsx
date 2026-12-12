@@ -387,45 +387,45 @@ const NextRaceHero: React.FC<{
                     Cancelled
                 </div>
             )}
-            <div className="relative z-10 p-5 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8">
+            <div className="relative z-10 p-4 md:p-6 flex flex-col md:flex-row gap-5 md:gap-6">
                 <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-4 flex-wrap">
-                        <span className="glass-pill text-highlight-silver text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    <div className="flex items-center gap-2 mb-3 flex-wrap">
+                        <span className="glass-pill text-highlight-silver text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                             Round {event.round}
                         </span>
-                        <div className="inline-flex items-center gap-1.5 bg-primary-red/20 border border-primary-red/60 text-tone-danger text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_12px_rgba(218,41,28,0.3)]">
+                        <div className="inline-flex items-center gap-1.5 bg-primary-red/20 border border-primary-red/60 text-tone-danger text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-[0_0_12px_rgba(218,41,28,0.3)]">
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
                             <span>Next Grand Prix</span>
                         </div>
                         {event.hasSprint && (
-                            <div className="inline-flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(234,179,8,0.2)]">
-                                <SprintIcon className="w-3.5 h-3.5 text-category-sprint-ink" />
+                            <div className="inline-flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/40 text-category-sprint-ink text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(234,179,8,0.2)]">
+                                <SprintIcon className="w-3 h-3 text-category-sprint-ink" />
                                 <span>Sprint Weekend</span>
                             </div>
                         )}
                         {hasResults && (
-                            <div className="inline-flex items-center gap-1 bg-emerald-500/20 border border-emerald-500/50 text-tone-success text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                                <CheckeredFlagIcon className="w-3.5 h-3.5 text-tone-success" />
+                            <div className="inline-flex items-center gap-1 bg-emerald-500/20 border border-emerald-500/50 text-tone-success text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-[0_0_8px_rgba(16,185,129,0.3)]">
+                                <CheckeredFlagIcon className="w-3 h-3 text-tone-success" />
                                 <span>Results In</span>
                             </div>
                         )}
                     </div>
-                    <h2 className="text-3xl md:text-5xl font-black text-pure-white mb-2 leading-none">{event.name}</h2>
-                    <div className="flex flex-col gap-1 mb-6">
-                        <div className="flex items-center gap-2 text-lg md:text-xl text-highlight-silver">
+                    <h2 className="text-2xl md:text-[2.4rem] font-black text-pure-white mb-1.5 leading-none">{event.name}</h2>
+                    <div className="flex flex-col gap-0.5 mb-4">
+                        <div className="flex items-center gap-2 text-base md:text-lg text-highlight-silver">
                             <span className="font-bold text-pure-white">{event.country}</span>
                             <span className="text-highlight-silver">, {event.location}</span>
                         </div>
                         <div className="flex items-center gap-2 text-xs md:text-sm font-bold text-highlight-silver mt-1">
-                            <CircuitRoute eventId={event.id} className="w-5 h-5 text-highlight-silver" />
+                            <CircuitRoute eventId={event.id} className="w-4 h-4 text-highlight-silver" />
                             {event.circuit}
                         </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="glass g-surface p-4 rounded-2xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
-                            <p className="text-xs text-tone-danger font-black uppercase tracking-widest mb-1">Lights Out</p>
-                            <p className="text-xl md:text-2xl font-bold text-pure-white">
+                        <div className="glass g-surface px-3.5 py-3 rounded-2xl" style={{ borderColor: 'rgba(218, 41, 28, 0.3)' }}>
+                            <p className="text-[10px] text-tone-danger font-black uppercase tracking-widest mb-0.5">Lights Out</p>
+                            <p className="text-lg md:text-xl font-bold text-pure-white">
                                 {formatSessionDate(raceRaw)} <span className="text-tone-danger mx-1.5">•</span> {formatSessionTime(raceRaw)}
                             </p>
                         </div>
@@ -433,7 +433,7 @@ const NextRaceHero: React.FC<{
                         {hasResults && (
                             <button
                                 onClick={() => onOpenModal('results')}
-                                className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-on-primary font-black text-xs uppercase tracking-wider px-5 py-4 rounded-xl shadow-lg border border-emerald-400/40 transition-all hover:scale-105"
+                                className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-on-primary font-black text-xs uppercase tracking-wider px-4 py-3 rounded-xl shadow-lg border border-emerald-400/40 transition-all hover:scale-105"
                             >
                                 <CheckeredFlagIcon className="w-4 h-4 text-pure-white" />
                                 <span>View Race Results</span>
@@ -442,8 +442,8 @@ const NextRaceHero: React.FC<{
                     </div>
                 </div>
 
-                <div className="flex-1 glass g-surface rounded-2xl p-5">
-                    <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-4 border-b border-pure-white/10 pb-2 flex items-center justify-between">
+                <div className="flex-1 glass g-surface rounded-2xl p-4">
+                    <h3 className="text-xs md:text-sm font-bold text-pure-white uppercase tracking-wider mb-3 border-b border-pure-white/10 pb-2 flex items-center justify-between">
                         <span className="flex items-center gap-2">
                             <CalendarIcon className="w-4 h-4 text-tone-danger" />
                             Session Timetable
@@ -455,7 +455,7 @@ const NextRaceHero: React.FC<{
                             View Details
                         </button>
                     </h3>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                         {!event.hasSprint ? (
                             <>
                                 <SessionRow label="Practice 1" time={schedule?.fp1} />
@@ -1019,20 +1019,20 @@ const SessionRow: React.FC<{
     const activeColor = accentColor || 'var(--color-primary-red)';
 
     if (!time) return (
-        <div className={`flex justify-between items-center ${isRace ? 'pt-3 mt-3 border-t border-pure-white/10' : ''}`}>
+        <div className={`flex justify-between items-center ${isRace ? 'pt-2 mt-2 border-t border-pure-white/10' : ''}`}>
             <span className={`text-sm ${isRace ? 'font-bold uppercase' : 'text-highlight-silver'}`} style={isRace ? { color: activeColor } : undefined}>{label}</span>
             <span className="text-xs font-bold text-highlight-silver">TBA</span>
         </div>
     );
 
     return (
-        <div className={`flex justify-between items-center ${isRace ? 'pt-3 mt-3 border-t border-pure-white/10' : ''}`}>
+        <div className={`flex justify-between items-center ${isRace ? 'pt-2 mt-2 border-t border-pure-white/10' : ''}`}>
             <span className={`text-sm ${isRace ? 'font-bold uppercase' : (highlight ? 'font-bold' : 'font-medium text-highlight-silver')}`} style={(isRace || highlight) && accentColor ? { color: activeColor } : (highlight && !accentColor ? { color: 'var(--color-pure-white)' } : (isRace ? { color: activeColor } : undefined))}>
                 {label}
             </span>
             <div className="text-right">
-                <span className="block text-base font-bold text-pure-white">{formatSessionDate(time)}</span>
-                <span className={`block text-sm font-mono ${isRace ? 'font-bold' : 'text-highlight-silver'}`} style={isRace ? { color: activeColor } : undefined}>{formatSessionTime(time)}</span>
+                <span className="block text-sm font-bold text-pure-white">{formatSessionDate(time)}</span>
+                <span className={`block text-xs font-mono ${isRace ? 'font-bold' : 'text-highlight-silver'}`} style={isRace ? { color: activeColor } : undefined}>{formatSessionTime(time)}</span>
             </div>
         </div>
     );
