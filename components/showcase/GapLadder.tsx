@@ -7,6 +7,7 @@ import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { CategoryBar } from './CategoryBreakdown.tsx';
 import { CATEGORY_KEYS, categoryOf, pointsOf, isSameUser, type ProcessedUser } from './utils.ts';
 import type { User } from '../../types.ts';
+import { placeLabel, rankOrDash } from '../../utils/rank.ts';
 
 /**
  * The Battle Board — the whole field as one ladder, where the space *between* two rows
@@ -103,7 +104,7 @@ const BattlePanel: React.FC<{
 
       <div className="mt-1.5 flex items-baseline justify-between gap-2">
         <span className="min-w-0 truncate text-sm font-bold text-pure-white">
-          P{neighbor.rank} {neighbor.displayName}
+          {placeLabel(neighbor.rank)} {neighbor.displayName}
         </span>
         <span className={`shrink-0 text-lg font-black leading-none ${NUMERIC} ${
           total === 0 ? 'text-highlight-silver' : attack ? 'text-tone-danger' : 'text-tone-success'
@@ -257,7 +258,7 @@ export const GapLadder: React.FC<GapLadderProps> = ({ users, currentUser, onInsp
                           ? 'bg-amber-400 text-carbon-black'
                           : 'border border-pure-white/15 text-highlight-silver'
                       }`}>
-                        {user.rank}
+                        {rankOrDash(user.rank)}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">

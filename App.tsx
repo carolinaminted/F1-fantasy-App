@@ -71,6 +71,7 @@ import { useGeneralAnnouncement } from './hooks/useGeneralAnnouncement.ts';
 import ResultsAnnouncementBanner from './components/ResultsAnnouncementBanner.tsx';
 import GeneralAnnouncementBanner from './components/GeneralAnnouncementBanner.tsx';
 import AdminMaintenanceBanner from './components/AdminMaintenanceBanner.tsx';
+import { rankedPlace } from './utils/rank.ts';
 
 
 export type Page = 'home' | 'race' | 'picks' | 'leaderboard' | 'profile' | 'admin' | 'gp-results' | 'duesPayment' | 'league-hub';
@@ -636,9 +637,7 @@ const App: React.FC = () => {
         unsubscribePublicProfile = onSnapshot(publicProfileRef, (snap) => {
             if (snap.exists()) {
                 const data = snap.data();
-                const safeRank = (typeof data.rank === 'number' && data.rank !== 999)
-                    ? data.rank
-                    : undefined;
+                const safeRank = rankedPlace(data.rank);
                 publicProfileDataRef.current = { rank: safeRank, totalPoints: data.totalPoints };
                 
                 setUser(prev => {
