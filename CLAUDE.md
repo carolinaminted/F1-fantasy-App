@@ -315,9 +315,11 @@ its report is evidence for the person who signs `local-verified`, and a PASS is 
   `firestoreService` (direct Firestore), `callableService` (Functions callables), `apiService`
   (**retired**: its REST API is deleted and `VITE_API_BASE_URL` is set nowhere, so every export
   takes its fallback), `scoringService`, `seasonConfig`, `validation`.
-- `functions/` — Gen 2 Functions package, Node 22. Twelve exports: the seven deployed everywhere —
-  `updateLeaderboardOnResults`, `updateLeaderboardOnCancellation`, `manualLeaderboardSync`,
-  `sendAuthCode`, `verifyAuthCode`, `validateInvitationCode`, `sendPasswordResetLink` — plus five
+- `functions/` — Gen 2 Functions package, Node 22. `deploy-targets.js` is the list of record:
+  the two triggers (`updateLeaderboardOnResults`, `updateLeaderboardOnCancellation`); nine
+  `CALLABLES` — `manualLeaderboardSync`, `sendAuthCode`, `verifyAuthCode`, `validateInvitationCode`,
+  `sendPasswordResetLink`, and since the pen-test work `registerMember`, `submitPicks`,
+  `createInvitationCodes`, `setAdminRole` (see Security model); plus five
   admin-only season callables (`SEASON_CALLABLES` in `deploy-targets.js`): `concludeSeason`,
   `archiveSeason`, `backupLeague`, `startNewSeason`, `openSeason`. Their logic lives in
   `functions/season-ops/`. Staging and the portal host them (the portal since 2026-11-12).
@@ -342,6 +344,35 @@ label, lifecycle status (`active` → `concluded` → `archived` → `setup` →
 Finished seasons are copied to `season_archives/{seasonId}` (read-only to every client, admins
 included), with `career_stats/{uid}` derived from them and each lifecycle step recorded in
 `season_ops/{seasonId}`. Season Control (admin) drives the lifecycle through the callables above.
+
+## Security model (staging; production with `[SEC-20]`)
+
+The pen-test hardening (`[SEC-00]`) is on `staging` and not yet on `prod`. Production still runs the
+older model until the post-test release.
+
+- **Admin authority is the `admin` custom claim.** Rules' `isAdmin()` reads
+  `request.auth.token.admin`; `users/{uid}.isAdmin` is only a display mirror. The `setAdminRole`
+  callable sets both, claim first, and refuses to let an admin remove their own role. The one-time
+  move from the field to the claim is `functions/scripts/bootstrap-admin-claims.js`: staging only,
+  a dry run by default, and `--apply --grant <uid,...>` with the genuine admins named by hand, since
+  the field it reads was forgeable.
+- **The browser no longer writes these; a callable does.** `registerMember` creates the Auth user,
+  `users` and `public_users` and consumes the invite in one transaction.
+  `submitPicks` writes a member's own lineup after checking the lock, class quotas and entities, and
+  stamps `submittedAt` / `submittedBy`; admins edit another member's picks directly from Admin >
+  Users, logged as `admin_pick_override`. `createInvitationCodes` generates codes with
+  `crypto.randomInt`. `setAdminRole` as above.
+- **Reads need a member.** `isMember()` is signed in *and* `users/{uid}` exists; picks, standings,
+  app state and archives require it. Only `app_state/maintenance` is world-readable.
+- **App Check is not on yet** (`[SEC-06]`).
+- **Security probe.** `scripts/security-probe.mjs` tries every write a member or an anonymous
+  caller must not make and passes when each is refused. Staging only, with no override. Run it after
+  any staging deploy that changes `firestore.rules` or `functions/`; credentials go in the
+  gitignored `.env.probe.local`, `--list` shows the cases, and it exits 1 on any FAIL, ERROR or
+  LEFTOVER write.
+- **Tester pack:** `../lol-docs/documentation/pen-test-scope-and-rules-of-engagement.md`,
+  `pen-test-data-model.md` and `pen-test-console-runbook.md`. Every console toggle, gcloud command
+  and probe run is logged in `../worklog/pen-test-readiness.md`.
 
 ## Conventions
 
@@ -396,6 +427,8 @@ Authoritative and current, in `../lol-docs/`:
   apply to a production candidate URL.
 - `documentation/carolinaminted-net-domain-sop.md` — domain/DNS.
 - `regression/` — standings-diff regression harness (`verify.sh` against a captured baseline).
+- `documentation/pen-test-scope-and-rules-of-engagement.md`, `pen-test-data-model.md`,
+  `pen-test-console-runbook.md` — the gray-box pen test (`[SEC-00]`); see Security model above.
 
 In-repo docs (`ADMIN_GUIDE.md`, `PLAYER_GUIDE.md`, `FUNCTION_GUIDE.md`, `SCORING_AUDIT_LOGIC.md`,
 `DEPLOYMENT_GUIDE.md`) date to 2026-08-17 and predate both the staging build-out and the

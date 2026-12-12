@@ -36,6 +36,10 @@ The league is invite-only. You must generate codes for players to register.
 3. **Share:** Tap a code in the list to open details, then tap **Copy Code**.
 4. **Monitor:** The list shows which codes are `Active`, `Reserved` (in validation), or `Used` (and by whom).
 
+Codes are generated on the server. A code locks to the first email that asks for a sign-up code with
+it, and only that email can finish joining. A code someone started with and abandoned stays
+`Reserved`: re-reserve it for someone else or delete it.
+
 > **📸 Screenshot 2: Invitation Manager**
 > Show the list of codes and the generation controls.
 
@@ -57,6 +61,12 @@ Dues status is tracking only. Unpaid members can still submit picks; they see a 
 
 > **📸 Screenshot 3: Admin User Profile View**
 > Show the Admin Privileges and League Dues toggles.
+
+### Admin Privileges:
+
+Granting or removing admin goes through the server and is recorded in the admin action log. You
+cannot remove your own admin role, so the league always keeps one admin. Someone whose admin role you
+remove loses the admin tools as soon as their app notices, and within an hour at most.
 
 ### Setting the Season Fee:
 
@@ -150,7 +160,8 @@ This works because the class a pick was made under is recorded by which slot it 
 The override form on a member's profile enforces the same rules you'd get in the app, with one
 exception: if a lineup would put someone **over budget**, you are warned and may proceed anyway.
 The override is recorded in the admin action log. Wrong-class, retired-driver, and duplicate
-entries are always refused.
+entries are always refused. Overrides work at any time, including after a race has locked; members
+themselves cannot submit after lock.
 
 ---
 
