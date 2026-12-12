@@ -32,6 +32,7 @@ const { setAdminRole } = require("./admin-role");
 const { resolvePointsSystem, scoreLeague } = require("./scoring");
 const { countPickTrends } = require("./pick-trends");
 const { submitPicks } = require("./submit-picks");
+const { commitInBatches } = require("./batched-writes");
 const crypto = require("node:crypto");
 const { INVITE_ERROR, isWellFormedCode, isRedeemable } = require("./invite-state");
 const invitationCodes = require("./invitation-codes");
@@ -149,24 +150,27 @@ const recalculateEntireLeague = async () => {
         score.rank = prev && prev.totalPoints === score.totalPoints ? prev.rank : index + 1;
     });
 
-    const batch = db.batch();
-    leaderboardScores.forEach((score) => {
-        const publicRef = db.collection('public_users').doc(score.userId);
-        batch.set(publicRef, {
+    const writes = leaderboardScores.map((score) => ({
+        ref: db.collection('public_users').doc(score.userId),
+        data: {
             displayName: score.displayName, // Repair name
             totalPoints: score.totalPoints,
             breakdown: score.breakdown,
             rank: score.rank,
             lastUpdated: FieldValue.serverTimestamp()
-        }, { merge: true });
-    });
+        },
+        options: { merge: true },
+    }));
     // Replaced whole, so an event that loses its results or is cancelled drops out.
-    batch.set(db.collection('app_state').doc('pick_trends'), {
-        ...countPickTrends(picksByUser, raceResults, scoredEventIds, cancelledEventIds),
-        updatedAt: FieldValue.serverTimestamp(),
+    writes.push({
+        ref: db.collection('app_state').doc('pick_trends'),
+        data: {
+            ...countPickTrends(picksByUser, raceResults, scoredEventIds, cancelledEventIds),
+            updatedAt: FieldValue.serverTimestamp(),
+        },
     });
 
-    await batch.commit();
+    await commitInBatches(db, writes);
     logger.info(`recalculateEntireLeague complete. Processed ${leaderboardScores.length} users.`);
     return { usersProcessed: leaderboardScores.length };
 };
