@@ -27,11 +27,11 @@
 :root[data-theme="light"][data-glass="open"] {
   --lf-orb-red: 0.34; --lf-orb-blue: 0.34; --lf-orb-purple: 0.32; --lf-orb-yellow: 0.24; --lf-dot: 0.34;
 }
-/* Open: no tile covers the field's "01", so text crosses its 2px stroke. At the field's own alpha
+/* Open: no tile covers the field's numbers, so text crosses their 2px outline. At the field's own alpha
    of 0.45 the ink on it fell below 4.5:1 (glassContrast.test.ts models every ink over every orb
    peak). Each alpha is the largest, to two decimals, that keeps the worst ink at 4.6:1 or better. */
-:root[data-theme="dark"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.17); }
-:root[data-theme="light"][data-glass="open"] .light-watermark { -webkit-text-stroke-color: rgba(218, 41, 28, 0.09); }
+:root[data-theme="dark"][data-glass="open"] .light-watermark { color: rgba(218, 41, 28, 0.17); }
+:root[data-theme="light"][data-glass="open"] .light-watermark { color: rgba(218, 41, 28, 0.09); }
 /* Open: a structural surface (g-surface: every Tile, and the sub-panels that hold no controls)
    disappears. !important because Tile paints accents and the glow inline. An accentEdge tile keeps
    its left edge: the category or team it marks is information. */
@@ -360,19 +360,27 @@ body, #root { min-height: 100dvh; }
   50%  { transform: translate(4vmax, -5vmax) scale(1.12); }
   100% { transform: translate(-3vmax, 3vmax) scale(0.94); }
 }
+/* The position at 46vmin with the year beneath it, right-aligned. With no position to show the
+   year takes its place at 33vmin: a four-digit year at 46vmin overflows a phone. Both lines
+   inherit the outline colour, so the Open-mode alphas below cover them both. */
 .light-watermark {
   position: absolute;
   right: -2vmax;
   top: 18vh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-weight: 900;
   font-style: italic;
   font-size: 46vmin;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: transparent;
-  -webkit-text-stroke: 2px rgba(218, 41, 28, 0.45);
+  color: rgba(218, 41, 28, 0.45); /* drawn as a 2px outline by LightField's SVG filter */
+  filter: url(#light-watermark-outline);
   user-select: none;
 }
+.light-watermark-year { font-size: 21vmin; }
+.light-watermark-year:only-child { font-size: 33vmin; }
 
 /* ── Toasts (components/Toast.tsx) ──
    Pinned dark in both themes, so each tone is a fixed fill instead of a theme block's tint:

@@ -7,6 +7,7 @@ import { ToastProvider } from './contexts/ToastContext.tsx';
 import { ThemeProvider } from './contexts/ThemeContext.tsx';
 import EnvironmentBadge from './components/EnvironmentBadge.tsx';
 import LightField from './components/ui/LightField.tsx';
+import { WatermarkProvider } from './contexts/WatermarkContext.tsx';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -18,11 +19,13 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <LightField />
-        <ToastProvider>
-          <App />
-          <EnvironmentBadge />
-        </ToastProvider>
+        <WatermarkProvider>
+          <LightField />
+          <ToastProvider>
+            <App />
+            <EnvironmentBadge />
+          </ToastProvider>
+        </WatermarkProvider>
       </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>

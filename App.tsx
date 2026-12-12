@@ -59,6 +59,7 @@ import { submitPicksErrorMessage } from './services/submitPicksErrors.ts';
 import { calculateScoreRollup } from './services/scoringService.ts';
 import { parseSeasonConfig, parseSeasonCalendar, type SeasonConfig } from './services/seasonConfig.ts';
 import { SeasonProvider } from './contexts/SeasonContext.tsx';
+import { useShowWatermarkRank } from './contexts/WatermarkContext.tsx';
 import { useSessionGuard } from './hooks/useSessionGuard.ts';
 import { AppSkeleton } from './components/LoadingSkeleton.tsx';
 import { LoginTransition, type TransitionVariant } from './components/LoginTransition.tsx';
@@ -459,6 +460,12 @@ const App: React.FC = () => {
     }
     seasonKeyRef.current = key;
   }, [seasonConfig]);
+
+  // Outside an active season public_users.rank is last season's final position (or 999 after a
+  // reset), so the background shows the year alone.
+  useShowWatermarkRank(
+    user && seasonConfig !== 'loading' && seasonConfig?.status === 'active' ? user.rank : undefined
+  );
 
   useEffect(() => {
     let unsubscribeResults = () => {};
