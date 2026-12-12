@@ -17,10 +17,6 @@ test.describe('profile', () => {
     await page.goto('/profile');
     await page.getByRole('button', { name: 'Manage Account', exact: true }).click();
     await page.getByRole('button', { name: 'Edit Details', exact: true }).click();
-    // The provisioned first name "E2E" holds a digit, which the form's own real-name check rejects on every save; restored after the test.
-    const first = fieldByText(page, 'First Name');
-    await expect(first).toHaveCount(1);
-    await first.fill('Eee');
     const display = fieldByText(page, 'Display Name (Max 20)');
     await expect(display).toHaveCount(1);
     await display.fill(newName);
