@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { User, PickSelection, RaceResults, EntityClass, PointsSystem, Driver, Constructor, Event, LeaderboardCache } from '../types.ts';
 import { rankInCategory } from '../utils/categoryRank.ts';
 import useFantasyData from '../hooks/useFantasyData.ts';
 import { getPublicProfileRank } from '../services/firestoreService.ts';
 import {
-  PageHeader, PageShell, Tile, StatTile, SectionHeader, Modal, ThemeToggle, teamColor, type Category,
+  PageHeader, PageShell, Tile, StatTile, SectionHeader, Modal, SegmentedControl, teamColor, type Category, type Segment,
 } from './ui/index.ts';
 import { CheckeredFlagIcon } from './icons/CheckeredFlagIcon.tsx';
 import { SprintIcon } from './icons/SprintIcon.tsx';
@@ -14,8 +15,7 @@ import { ProfileIcon } from './icons/ProfileIcon.tsx';
 import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
 import { F1CarIcon } from './icons/F1CarIcon.tsx';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
-import { AccountMenu } from './profile/AccountMenu.tsx';
-import { EditProfileForm } from './profile/EditProfileForm.tsx';
+import { ProfileDetails } from './profile/ProfileDetails.tsx';
 import { UsageSection } from './profile/UsageSection.tsx';
 import { AppearanceSettings } from './profile/AppearanceSettings.tsx';
 import { HistoryList, type EventCategory } from './profile/HistoryList.tsx';
@@ -59,6 +59,16 @@ const getDriverPoints = (driverId: string | null, results: (string | null)[] | u
  * Every write path — profile update, password reset, penalty save — moved verbatim into
  * `components/profile/`; this file is layout and the read-only detail modals.
  */
+type ProfileTab = 'profile' | 'scoring' | 'selections' | 'history';
+const PROFILE_TABS: Segment<ProfileTab>[] = [
+  { value: 'profile', label: 'Profile' },
+  { value: 'scoring', label: 'Scoring' },
+  { value: 'selections', label: 'Selections' },
+  { value: 'history', label: 'Race Picks' },
+];
+const isProfileTab = (v: string | null): v is ProfileTab =>
+  v === 'profile' || v === 'scoring' || v === 'selections' || v === 'history';
+
 const ProfilePage: React.FC<ProfilePageProps> = ({
   user, seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors,
   setActivePage, onUpdatePenalty, events, isPublicView = false, cancelledEventIds, leaderboardCache,
@@ -68,7 +78,19 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   );
   const [modalData, setModalData] = useState<ModalData | null>(null);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  // Your own profile keeps its tab in the URL (/profile?tab=scoring), as Race does with ?view=. The
+  // Standings inspection modal and the admin member view hold it locally: their URL belongs to the host.
+  const ownPage = !!setActivePage && !isPublicView;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [localTab, setLocalTab] = useState<ProfileTab>('profile');
+  const rawTab = searchParams.get('tab');
+  const tab: ProfileTab = ownPage ? (isProfileTab(rawTab) ? rawTab : 'profile') : localTab;
+  const setTab = (next: ProfileTab) => {
+    if (!ownPage) { setLocalTab(next); return; }
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
 
   // Championship rank is league-wide ordering authored by the recalculateEntireLeague
   // Cloud Function. It is NOT computed client-side.
@@ -368,16 +390,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   const bDrivers = allDrivers.filter(d => d.class === EntityClass.B);
 
   const isDuesUnpaid = (user.duesPaidStatus || 'Unpaid') !== 'Paid';
-  const showEditControls = !isEditingProfile && !!setActivePage && !isPublicView;
+  const showEditControls = ownPage;
   const showDuesIndicator = isDuesUnpaid && !isPublicView;
 
   const realName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
 
-  const identity = isEditingProfile ? (
-    <Tile padding="lg">
-      <EditProfileForm user={user} onDone={() => setIsEditingProfile(false)} />
-    </Tile>
-  ) : isPublicView ? (
+  const identity = isPublicView ? (
     <Tile padding="md" className="mx-auto max-w-md text-center">
       <F1CarIcon className="mx-auto mb-2 h-8 w-8 text-primary-red opacity-80" />
       <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-highlight-silver">
@@ -420,161 +438,165 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
     // list's in the admin member view, where the engine is off and its lens tiles keep the Crystal look.
     <PageShell bare>
       <div className="mx-auto max-w-7xl space-y-6 text-pure-white">
-        {!isPublicView && (
+        {/* One tab at a time, the switch under the title as on Race. The inspection modal has no page
+            title, so its switch stands alone. */}
+        {!isPublicView ? (
           <PageHeader
             title="PROFILE"
             icon={ProfileIcon}
-            rightAction={
-              <div className="flex items-center gap-3">
-                {/* Desktop only: the mobile app header already carries this toggle, and two
-                    sun icons on one screen is just a question about which one is real. */}
-                <ThemeToggle className="hidden md:block" iconClassName="w-5 h-5" />
-                {showEditControls && (
-                  <AccountMenu user={user} onEditProfile={() => setIsEditingProfile(true)} />
-                )}
-              </div>
-            }
+            below={<SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} />}
+          />
+        ) : (
+          <div className="flex justify-center">
+            <SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} />
+          </div>
+        )}
+
+        {tab === 'profile' && (
+          <>
+            {identity}
+            {showEditControls && <ProfileDetails user={user} />}
+            {showEditControls && <AppearanceSettings />}
+          </>
+        )}
+
+        {tab === 'scoring' && (
+          <div>
+            <SectionHeader
+              title="Scoring Breakdown"
+              subtitle={showsOwnStanding
+                ? 'Your rank and points by category — tap one for the league view'
+                : 'Season totals by category — tap one for the detail'}
+              icon={TrophyIcon}
+            />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <StatTile lens={statLens}
+                label="Total Points"
+                value={scoreRollup.totalPoints}
+                unit="pts"
+                icon={TrophyIcon}
+              />
+              <StatTile lens={statLens}
+                label="Championship Rank"
+                value={globalRank ? `#${globalRank}` : '—'}
+                icon={LeaderboardIcon}
+              />
+              <button onClick={() => handleCategoryClick('gp')} className="text-left">
+                {(() => {
+                  const standing = standingFor('gp');
+                  return (
+                    <StatTile lens={statLens}
+                      label="Grand Prix"
+                      value={standing ? `#${standing.rank}` : scoreRollup.grandPrixPoints}
+                      secondary={standing ? `${scoreRollup.grandPrixPoints} pts` : undefined}
+                      accent="gp"
+                      accentEdge
+                      icon={CheckeredFlagIcon}
+                      className="h-full"
+                    />
+                  );
+                })()}
+              </button>
+              <button onClick={() => handleCategoryClick('sprint')} className="text-left">
+                {(() => {
+                  const standing = standingFor('sprint');
+                  return (
+                    <StatTile lens={statLens}
+                      label="Sprint Race"
+                      value={standing ? `#${standing.rank}` : scoreRollup.sprintPoints}
+                      secondary={standing ? `${scoreRollup.sprintPoints} pts` : undefined}
+                      accent="sprint"
+                      accentEdge
+                      icon={SprintIcon}
+                      className="h-full"
+                    />
+                  );
+                })()}
+              </button>
+              <button onClick={() => handleCategoryClick('quali')} className="text-left">
+                {(() => {
+                  const standing = standingFor('quali');
+                  return (
+                    <StatTile lens={statLens}
+                      label="Qualifying"
+                      value={standing ? `#${standing.rank}` : qualifyingPoints}
+                      secondary={standing ? `${qualifyingPoints} pts` : undefined}
+                      accent="quali"
+                      accentEdge
+                      icon={PolePositionIcon}
+                      className="h-full"
+                    />
+                  );
+                })()}
+              </button>
+              <button onClick={() => handleCategoryClick('fl')} className="text-left">
+                {(() => {
+                  const standing = standingFor('fl');
+                  return (
+                    <StatTile lens={statLens}
+                      label="Fastest Lap"
+                      value={standing ? `#${standing.rank}` : scoreRollup.fastestLapPoints}
+                      secondary={standing ? `${scoreRollup.fastestLapPoints} pts` : undefined}
+                      accent="fl"
+                      accentEdge
+                      icon={FastestLapIcon}
+                      className="h-full"
+                    />
+                  );
+                })()}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'selections' && (
+          <UsageSection
+            lists={[
+              {
+                title: 'Class A Teams',
+                entities: aTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
+                usageData: getUsageMap('teams', EntityClass.A),
+                limit: getLimit(EntityClass.A, 'teams'),
+                otherClassUsage: getUsageMap('teams', EntityClass.B),
+                otherClassLabel: 'Class B',
+                onItemClick: (id: string, name: string) =>
+                  handleUsageDetailClick(id, name, EntityClass.A, 'teams'),
+              },
+              {
+                title: 'Class B Teams',
+                entities: bTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
+                usageData: getUsageMap('teams', EntityClass.B),
+                limit: getLimit(EntityClass.B, 'teams'),
+                otherClassUsage: getUsageMap('teams', EntityClass.A),
+                otherClassLabel: 'Class A',
+                onItemClick: (id: string, name: string) =>
+                  handleUsageDetailClick(id, name, EntityClass.B, 'teams'),
+              },
+              {
+                title: 'Class A Drivers',
+                entities: aDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
+                usageData: getUsageMap('drivers', EntityClass.A),
+                limit: getLimit(EntityClass.A, 'drivers'),
+                otherClassUsage: getUsageMap('drivers', EntityClass.B),
+                otherClassLabel: 'Class B',
+                onItemClick: (id: string, name: string) =>
+                  handleUsageDetailClick(id, name, EntityClass.A, 'drivers'),
+              },
+              {
+                title: 'Class B Drivers',
+                entities: bDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
+                usageData: getUsageMap('drivers', EntityClass.B),
+                limit: getLimit(EntityClass.B, 'drivers'),
+                otherClassUsage: getUsageMap('drivers', EntityClass.A),
+                otherClassLabel: 'Class A',
+                onItemClick: (id: string, name: string) =>
+                  handleUsageDetailClick(id, name, EntityClass.B, 'drivers'),
+              },
+            ]}
           />
         )}
 
-        {identity}
-        {showEditControls && <AppearanceSettings />}
-
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="space-y-8">
-            <div>
-              <SectionHeader
-                title="Scoring Breakdown"
-                subtitle={showsOwnStanding
-                  ? 'Your rank and points by category — tap one for the league view'
-                  : 'Season totals by category — tap one for the detail'}
-                icon={TrophyIcon}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <StatTile lens={statLens}
-                  label="Total Points"
-                  value={scoreRollup.totalPoints}
-                  unit="pts"
-                  icon={TrophyIcon}
-                />
-                <StatTile lens={statLens}
-                  label="Championship Rank"
-                  value={globalRank ? `#${globalRank}` : '—'}
-                  icon={LeaderboardIcon}
-                />
-                <button onClick={() => handleCategoryClick('gp')} className="text-left">
-                  {(() => {
-                    const standing = standingFor('gp');
-                    return (
-                      <StatTile lens={statLens}
-                        label="Grand Prix"
-                        value={standing ? `#${standing.rank}` : scoreRollup.grandPrixPoints}
-                        secondary={standing ? `${scoreRollup.grandPrixPoints} pts` : undefined}
-                        accent="gp"
-                        accentEdge
-                        icon={CheckeredFlagIcon}
-                        className="h-full"
-                      />
-                    );
-                  })()}
-                </button>
-                <button onClick={() => handleCategoryClick('sprint')} className="text-left">
-                  {(() => {
-                    const standing = standingFor('sprint');
-                    return (
-                      <StatTile lens={statLens}
-                        label="Sprint Race"
-                        value={standing ? `#${standing.rank}` : scoreRollup.sprintPoints}
-                        secondary={standing ? `${scoreRollup.sprintPoints} pts` : undefined}
-                        accent="sprint"
-                        accentEdge
-                        icon={SprintIcon}
-                        className="h-full"
-                      />
-                    );
-                  })()}
-                </button>
-                <button onClick={() => handleCategoryClick('quali')} className="text-left">
-                  {(() => {
-                    const standing = standingFor('quali');
-                    return (
-                      <StatTile lens={statLens}
-                        label="Qualifying"
-                        value={standing ? `#${standing.rank}` : qualifyingPoints}
-                        secondary={standing ? `${qualifyingPoints} pts` : undefined}
-                        accent="quali"
-                        accentEdge
-                        icon={PolePositionIcon}
-                        className="h-full"
-                      />
-                    );
-                  })()}
-                </button>
-                <button onClick={() => handleCategoryClick('fl')} className="text-left">
-                  {(() => {
-                    const standing = standingFor('fl');
-                    return (
-                      <StatTile lens={statLens}
-                        label="Fastest Lap"
-                        value={standing ? `#${standing.rank}` : scoreRollup.fastestLapPoints}
-                        secondary={standing ? `${scoreRollup.fastestLapPoints} pts` : undefined}
-                        accent="fl"
-                        accentEdge
-                        icon={FastestLapIcon}
-                        className="h-full"
-                      />
-                    );
-                  })()}
-                </button>
-              </div>
-            </div>
-
-            <UsageSection
-              lists={[
-                {
-                  title: 'Class A Teams',
-                  entities: aTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
-                  usageData: getUsageMap('teams', EntityClass.A),
-                  limit: getLimit(EntityClass.A, 'teams'),
-                  otherClassUsage: getUsageMap('teams', EntityClass.B),
-                  otherClassLabel: 'Class B',
-                  onItemClick: (id: string, name: string) =>
-                    handleUsageDetailClick(id, name, EntityClass.A, 'teams'),
-                },
-                {
-                  title: 'Class B Teams',
-                  entities: bTeams.map(t => ({ id: t.id, name: t.name, color: teamColor(t.id, allConstructors) })),
-                  usageData: getUsageMap('teams', EntityClass.B),
-                  limit: getLimit(EntityClass.B, 'teams'),
-                  otherClassUsage: getUsageMap('teams', EntityClass.A),
-                  otherClassLabel: 'Class A',
-                  onItemClick: (id: string, name: string) =>
-                    handleUsageDetailClick(id, name, EntityClass.B, 'teams'),
-                },
-                {
-                  title: 'Class A Drivers',
-                  entities: aDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
-                  usageData: getUsageMap('drivers', EntityClass.A),
-                  limit: getLimit(EntityClass.A, 'drivers'),
-                  otherClassUsage: getUsageMap('drivers', EntityClass.B),
-                  otherClassLabel: 'Class B',
-                  onItemClick: (id: string, name: string) =>
-                    handleUsageDetailClick(id, name, EntityClass.A, 'drivers'),
-                },
-                {
-                  title: 'Class B Drivers',
-                  entities: bDrivers.map(d => ({ id: d.id, name: d.name, color: teamColor(d.constructorId, allConstructors) })),
-                  usageData: getUsageMap('drivers', EntityClass.B),
-                  limit: getLimit(EntityClass.B, 'drivers'),
-                  otherClassUsage: getUsageMap('drivers', EntityClass.A),
-                  otherClassLabel: 'Class A',
-                  onItemClick: (id: string, name: string) =>
-                    handleUsageDetailClick(id, name, EntityClass.B, 'drivers'),
-                },
-              ]}
-            />
-          </div>
-
+        {tab === 'history' && (
           <HistoryList
             events={events}
             seasonPicks={seasonPicks}
@@ -588,7 +610,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             cancelledEventIds={cancelledEventIds}
             joinedAt={firestoreTimestampToDate(user.createdAt)}
           />
-        </div>
+        )}
       </div>
 
       <Modal
