@@ -339,6 +339,13 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
     }
   }, [selectedUserProfile, leaderboardCache]);
 
+  useEffect(() => {
+    if (!selectedUserProfile) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedUserProfile(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectedUserProfile]);
+
   // [S1A-03] Extract scoring transformations out of React Effects
   const loadProcessedData = useCallback((usersBatch: User[], isMore = false) => {
       const processedBatch = processLeaderboardStats(usersBatch, currentUser);
@@ -587,7 +594,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
           {/* User Profile Modal */}
           {selectedUserProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in" onClick={() => setSelectedUserProfile(null)} role="dialog" aria-modal="true" aria-labelledby="team-inspection-title">
                 <div className="glass-raised rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative" onClick={e => e.stopPropagation()}>
                     {/* Header - Centered with Red Icon */}
                     <div className="relative flex items-center justify-center p-4 border-b border-pure-white/10">
@@ -595,11 +602,13 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                             <div className="bg-primary-red/20 p-2 rounded-full border border-primary-red/50 shadow-[0_0_10px_rgba(218,41,28,0.3)]">
                                 <F1CarIcon className="w-5 h-5 text-primary-red" />
                             </div>
-                            <h2 className="text-xl md:text-2xl font-black text-pure-white uppercase italic tracking-wider">
+                            <h2 id="team-inspection-title" className="text-xl md:text-2xl font-black text-pure-white uppercase italic tracking-wider">
                                 Team Inspection
                             </h2>
                         </div>
                         <button 
+                            type="button"
+                            aria-label="Close"
                             onClick={() => setSelectedUserProfile(null)} 
                             className="absolute right-4 top-1/2 -translate-y-1/2 p-2 glass-pill glass-interactive rounded-full text-highlight-silver hover:text-pure-white transition-colors"
                         >
