@@ -376,8 +376,8 @@ spread to every page and then made the only ones).
 ### Lens tiles
 
 `StatTile` bends by default; any other `Tile` opts in with `lens`: Home's hero and Your Season tiles,
-the Picks event header, the Race next-event card, the Standings summary, the main League Standings
-tile, and the League and Profile headers. Once the engine is ready it replaces the CSS tint with its own: `LENS_TINT` is 0.36 in light
+the Picks event header, the Race next-event card, the Standings summary, and the League and Profile
+headers. Once the engine is ready it replaces the CSS tint with its own: `LENS_TINT` is 0.36 in light
 and `LENS_OPTICS` pins dark at 0.18 (`components/ui/lens.ts`). Its host rule,
 `[data-glass-host][data-glass-ready]` in `glass-layer.tsx`, also sets `border-color: transparent` and
 `box-shadow: none` with `!important`. So on a lens tile in Clear the CSS hairline, the rim, the
@@ -453,7 +453,7 @@ form's own panel, as a modal is, so Open keeps it.
 | Utility | Use |
 |---|---|
 | `glass` | Tiles, lists, cards (`TILE_BASE`) |
-| `glass-dense` | Long data: `DataTable` bodies, the Full Season and results lists (`TILE_DENSE`). More tint, so rows read over a moving backdrop. The main League Standings tile is the exception: it is a lens `Tile`, so Clear reads as clear there |
+| `glass-dense` | Long data: `DataTable` bodies, the Full Season and results lists (`TILE_DENSE`). More tint, so rows read over a moving backdrop. The main League Standings tile is the exception: it is a plain `Tile`, like Home's Last Grand Prix, so Clear reads as clear there without a lens warping a tile that tall |
 | `glass-raised` | Modal, Sheet, Drawer: denser fill, stronger lift |
 | `glass-chrome` | Floating header, `TabBar`, desktop rail, sticky table headers |
 | `glass-pill` | Chips, segmented controls, pick slots, small buttons |
