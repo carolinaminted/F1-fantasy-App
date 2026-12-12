@@ -13,7 +13,7 @@
 // Refs lines are parsed from the body, not with %(trailers): they sit in their own paragraph above
 // Co-Authored-By, so git does not treat them as trailers.
 //
-// Usage: node scripts/release-work-items.mjs [--from <ref>] [--to <ref>] [--json]
+// Usage: node scripts/release-work-items.mjs [--from <ref>] [--to <ref>] [--json] [--no-fetch]
 //   --to    defaults to origin/prod
 //   --from  defaults to the nearest earlier commit with a `promoted:` note
 
@@ -32,7 +32,10 @@ const opt = (name) => {
 const asJson = args.includes('--json');
 
 // Not a forced fetch: a deploy record whose push failed must survive until it is pushed.
-spawnSync('git', ['fetch', '--quiet', 'origin', `${NOTES_REF}:${NOTES_REF}`]);
+// --no-fetch: lol-agents' owed-updates gate calls this on every turn and must not wait on GitHub.
+if (!args.includes('--no-fetch')) {
+    spawnSync('git', ['fetch', '--quiet', 'origin', `${NOTES_REF}:${NOTES_REF}`]);
+}
 
 // Every deploy record: { kind, at, sha }.
 const records = [];
