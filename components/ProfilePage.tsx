@@ -16,10 +16,12 @@ import { LeaderboardIcon } from './icons/LeaderboardIcon.tsx';
 import { F1CarIcon } from './icons/F1CarIcon.tsx';
 import { TrophyIcon } from './icons/TrophyIcon.tsx';
 import { ProfileDetails } from './profile/ProfileDetails.tsx';
+import { PerformanceSection } from './profile/PerformanceSection.tsx';
 import { UsageSection } from './profile/UsageSection.tsx';
 import { AppearanceSettings } from './profile/AppearanceSettings.tsx';
 import { HistoryList, type EventCategory } from './profile/HistoryList.tsx';
 import { firestoreTimestampToDate } from '../utils/dateUtils.ts';
+import { teamSessionPoints, driverSessionPoints, type SessionPoints } from '../services/scoringService.ts';
 import type { Page } from '../App.tsx';
 
 interface ProfilePageProps {
@@ -44,11 +46,9 @@ interface ModalData {
   content: React.ReactNode;
 }
 
-const getDriverPoints = (driverId: string | null, results: (string | null)[] | undefined, points: number[]) => {
-  if (!driverId || !results) return 0;
-  const pos = results.indexOf(driverId);
-  return pos !== -1 ? (points[pos] || 0) : 0;
-};
+// The detail modals read per-entity points from the scoring service, so they score each race with
+// its own snapshots exactly as the totals do (they used to use the current lineup and points system).
+const SESSION_KEY = { gp: 'gp', sprint: 'sprint', quali: 'gpQuali', sprintQuali: 'sprintQuali' } as const satisfies Record<string, keyof SessionPoints>;
 
 /**
  * The Profile surface, rebuilt on the kit in Gate 12.
@@ -59,21 +59,22 @@ const getDriverPoints = (driverId: string | null, results: (string | null)[] | u
  * Every write path — profile update, password reset, penalty save — moved verbatim into
  * `components/profile/`; this file is layout and the read-only detail modals.
  */
-type ProfileTab = 'profile' | 'scoring' | 'selections' | 'history';
+type ProfileTab = 'profile' | 'scoring' | 'selections' | 'history' | 'performance';
 const PROFILE_TABS: Segment<ProfileTab>[] = [
   { value: 'profile', label: 'Profile' },
   { value: 'scoring', label: 'Scoring' },
   { value: 'selections', label: 'Selections' },
   { value: 'history', label: 'Race Picks' },
+  { value: 'performance', label: 'Performance' },
 ];
 const isProfileTab = (v: string | null): v is ProfileTab =>
-  v === 'profile' || v === 'scoring' || v === 'selections' || v === 'history';
+  v === 'profile' || v === 'scoring' || v === 'selections' || v === 'history' || v === 'performance';
 
 const ProfilePage: React.FC<ProfilePageProps> = ({
   user, seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors,
   setActivePage, onUpdatePenalty, events, isPublicView = false, cancelledEventIds, leaderboardCache,
 }) => {
-  const { scoreRollup, getUsageMap, getLimit } = useFantasyData(
+  const { scoreRollup, selectionYield, getUsageMap, getLimit } = useFantasyData(
     seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors, cancelledEventIds
   );
   const [modalData, setModalData] = useState<ModalData | null>(null);
@@ -152,24 +153,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         const results = raceResults[event.id];
         const eventEntries: React.ReactNode[] = [];
         let pointSource: (string | null)[] | undefined;
-        let pointSystemArr: number[] = [];
 
         switch (category) {
           case 'gp':
             title = 'Grand Prix Points Breakdown';
             pointSource = results.grandPrixFinish;
-            pointSystemArr = pointsSystem.grandPrixFinish;
             break;
           case 'sprint':
             title = 'Sprint Race Points Breakdown';
             pointSource = results.sprintFinish;
-            pointSystemArr = pointsSystem.sprintFinish;
             if (!event.hasSprint) return;
             break;
           case 'quali':
             title = 'GP Qualifying Points Breakdown';
             pointSource = results.gpQualifying;
-            pointSystemArr = pointsSystem.gpQualifying;
             break;
           case 'fl':
             title = 'Fastest Lap Points Breakdown';
@@ -184,23 +181,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             );
           }
         } else if (pointSource) {
+          const key = SESSION_KEY[category];
+          const teamScores = teamSessionPoints(results, pointsSystem, allDrivers);
           const allPickedTeams = [...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[];
           const allPickedDrivers = [...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean) as string[];
 
           allPickedTeams.forEach(teamId => {
-            let teamPoints = 0;
-            allDrivers.forEach(driver => {
-              if (driver.constructorId === teamId) {
-                teamPoints += getDriverPoints(driver.id, pointSource, pointSystemArr);
-              }
-            });
+            const teamPoints = teamScores[teamId]?.[key] ?? 0;
             eventEntries.push(
               <li key={`team-${teamId}`}>{getEntityName(teamId)}: <span className="font-semibold">{teamPoints} pts</span></li>
             );
           });
 
           allPickedDrivers.forEach(driverId => {
-            const driverPoints = getDriverPoints(driverId, pointSource, pointSystemArr);
+            const driverPoints = driverSessionPoints(driverId, results, pointsSystem)[key];
             eventEntries.push(
               <li key={`driver-${driverId}`}>{getEntityName(driverId)}: <span className="font-semibold">{driverPoints} pts</span></li>
             );
@@ -240,28 +234,23 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
     const eventEntries: React.ReactNode[] = [];
     let hasNonZeroPoints = false;
     let pointSource: (string | null)[] | undefined;
-    let pointSystemArr: number[] | undefined;
 
     switch (category) {
       case 'gp':
         title = `${event.name} - GP Points`;
         pointSource = results.grandPrixFinish;
-        pointSystemArr = pointsSystem.grandPrixFinish;
         break;
       case 'sprint':
         title = `${event.name} - Sprint Points`;
         pointSource = results.sprintFinish;
-        pointSystemArr = pointsSystem.sprintFinish;
         break;
       case 'quali':
         title = `${event.name} - Quali Points`;
         pointSource = results.gpQualifying;
-        pointSystemArr = pointsSystem.gpQualifying;
         break;
       case 'sprintQuali':
         title = `${event.name} - Sprint Quali Points`;
         pointSource = results.sprintQualifying;
-        pointSystemArr = pointsSystem.sprintQualifying;
         break;
       case 'fl':
         title = `${event.name} - Fastest Lap`;
@@ -276,17 +265,14 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           <li key={`fl-${picks.fastestLap}`}>{getEntityName(picks.fastestLap)}: <span className="font-semibold">{points} pts</span></li>
         );
       }
-    } else if (pointSource && pointSystemArr) {
+    } else if (pointSource) {
+      const key = SESSION_KEY[category];
+      const teamScores = teamSessionPoints(results, pointsSystem, allDrivers);
       const allPickedTeams = [...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[];
       const allPickedDrivers = [...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean) as string[];
 
       allPickedTeams.forEach(teamId => {
-        let teamPoints = 0;
-        allDrivers.forEach(driver => {
-          if (driver.constructorId === teamId) {
-            teamPoints += getDriverPoints(driver.id, pointSource, pointSystemArr!);
-          }
-        });
+        const teamPoints = teamScores[teamId]?.[key] ?? 0;
         if (teamPoints !== 0) hasNonZeroPoints = true;
         eventEntries.push(
           <li key={`team-${teamId}`}>{getEntityName(teamId)}: <span className="font-semibold">{teamPoints} pts</span></li>
@@ -294,7 +280,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
       });
 
       allPickedDrivers.forEach(driverId => {
-        const driverPoints = getDriverPoints(driverId, pointSource, pointSystemArr!);
+        const driverPoints = driverSessionPoints(driverId, results, pointsSystem)[key];
         if (driverPoints !== 0) hasNonZeroPoints = true;
         eventEntries.push(
           <li key={`driver-${driverId}`}>{getEntityName(driverId)}: <span className="font-semibold">{driverPoints} pts</span></li>
@@ -444,11 +430,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           <PageHeader
             title="PROFILE"
             icon={ProfileIcon}
-            below={<SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} />}
+            below={<SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} scrollable />}
           />
         ) : (
           <div className="flex justify-center">
-            <SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} />
+            <SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} scrollable />
           </div>
         )}
 
@@ -610,6 +596,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             cancelledEventIds={cancelledEventIds}
             joinedAt={firestoreTimestampToDate(user.createdAt)}
           />
+        )}
+
+        {tab === 'performance' && (
+          <PerformanceSection allDrivers={allDrivers} allConstructors={allConstructors} selectionYield={selectionYield} />
         )}
       </div>
 
