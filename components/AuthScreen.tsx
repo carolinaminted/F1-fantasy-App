@@ -548,12 +548,13 @@ const AuthScreen: React.FC = () => {
   };
 
   return (
-    // The sign-in screen is glass v2. Its card is the form's own panel, as a modal is, so Open keeps it.
+    // The card is carbon glass, the form's own panel, so Open keeps it. Pinned dark: the weave is a
+    // dark material, and its inks and fields must not flip on the light theme.
     <PageShell bare className="max-w-md mx-auto w-full relative">
       {/* Race Start Easter Egg Overlay */}
       <EasterEggOverlay {...egg} />
 
-      <div className="glass-raised rounded-3xl p-8 relative z-10">
+      <div data-theme="dark" className="glass-carbon rounded-3xl p-8 relative z-10">
         <div 
           className="flex flex-col items-center mb-6 cursor-pointer select-none active:scale-95 transition-transform"
           onClick={handleLogoClick}
@@ -651,7 +652,7 @@ const AuthScreen: React.FC = () => {
         {error && <p className="text-sm text-tone-warning text-center pt-4 font-semibold">{error}</p>}
         {resetMessage && <p className="text-sm text-tone-success text-center pt-4 font-bold">{resetMessage}</p>}
 
-        <div className="mt-6 text-center space-y-2 border-t border-pure-white/5 pt-4">
+        <div className="mt-6 text-center space-y-2 border-t border-pure-white/8 pt-4">
             {!isResetting ? (
                 <button onClick={() => { setIsLogin(!isLogin); resetFlows(); }} className="text-sm text-highlight-silver hover:text-tone-danger transition-colors">
                     {isLogin ? "Don't have an account? Sign Up" : 'Already have an account? Log In'}
