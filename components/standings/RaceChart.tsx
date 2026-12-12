@@ -14,8 +14,10 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
         || (!!currentUser?.displayName && user.displayName?.toLowerCase() === currentUser.displayName.toLowerCase());
     const rows = users.map((user, idx) => standingsRow(user.rank || idx + 1, isYou(user)));
     
+    // Top padding is set on its own: a later lg:py-6 used to win at lg and cut it to 24px, so the
+    // tile's overflow-hidden clipped the finish flag, which sits 40px above the track.
     return (
-        <div className="w-full py-2 px-1 md:px-2 md:py-4 lg:py-6 pt-12 md:pt-16">
+        <div className="w-full px-1 md:px-2 pt-12 md:pt-16 pb-2 md:pb-4 lg:pb-6">
             <div className="relative">
                 {/* Finish Line Icon */}
                 <div className="absolute -top-10 right-8 sm:right-10 md:right-14 lg:right-16 transform translate-x-1/2 z-0">
