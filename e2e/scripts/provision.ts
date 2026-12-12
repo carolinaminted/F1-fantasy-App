@@ -7,8 +7,8 @@ import { createAuthUser, createDoc, getDoc, lookupUserByEmail, patchDoc, updateA
 
 const apply = process.argv.includes('--apply');
 const ROLES: Record<Role, { email: string; displayName: string; first: string; envEmail: string; envPassword: string }> = {
-  admin: { email: ADMIN_EMAIL, displayName: 'E2E Admin', first: 'E2E', envEmail: 'E2E_ADMIN_EMAIL', envPassword: 'E2E_ADMIN_PASSWORD' },
-  member: { email: MEMBER_EMAIL, displayName: 'E2E Member', first: 'E2E', envEmail: 'E2E_MEMBER_EMAIL', envPassword: 'E2E_MEMBER_PASSWORD' },
+  admin: { email: ADMIN_EMAIL, displayName: 'E2E Admin', first: 'Test', envEmail: 'E2E_ADMIN_EMAIL', envPassword: 'E2E_ADMIN_PASSWORD' },
+  member: { email: MEMBER_EMAIL, displayName: 'E2E Member', first: 'Test', envEmail: 'E2E_MEMBER_EMAIL', envPassword: 'E2E_MEMBER_PASSWORD' },
 };
 
 const envFile = findEnvFile();
@@ -43,6 +43,7 @@ for (const a of actions) {
   const uid = uids[a.role]!;
   if (a.kind === 'createUserDoc') await createDoc(`users/${uid}`, { displayName: r.displayName, email: r.email, firstName: r.first, lastName: a.role === 'admin' ? 'Admin' : 'Member', duesPaidStatus: 'Unpaid', createdAt: new Date() });
   if (a.kind === 'createPublicDoc') await createDoc(`public_users/${uid}`, { displayName: r.displayName, totalPoints: 0, rank: 999, breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 } });
+  if (a.kind === 'setFirstName') await patchDoc(`users/${uid}`, { firstName: r.first });
   if (a.kind === 'setIsAdmin') await patchDoc(`users/${uid}`, { isAdmin: true });
   if (a.kind === 'setAdminClaim') await updateAuthUser(uid, { customClaims: { admin: true } });
   console.log(`  done ${a.role}: ${a.kind}`);
