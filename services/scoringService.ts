@@ -66,7 +66,8 @@ export const teamSessionPoints = (results: EventResult, activeSystem: PointsSyst
     const pointsSystem = results.scoringSnapshot || activeSystem;
     const teamScores: Record<string, SessionPoints> = {};
     const constructorFor = (driverId: string): string | undefined =>
-        results.driverTeams?.[driverId] ?? driversList.find(d => d.id === driverId)?.constructorId;
+        // || not ??: an empty snapshot entry falls back to the driver list, as it always has (and as functions/scoring.js does).
+        results.driverTeams?.[driverId] || driversList.find(d => d.id === driverId)?.constructorId;
     const award = (driverId: string | null, posIndex: number, pointsArray: number[], type: keyof SessionPoints) => {
         if (!driverId) return;
         const constructorId = constructorFor(driverId);

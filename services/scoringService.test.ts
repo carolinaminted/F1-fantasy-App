@@ -121,3 +121,9 @@ test('the yield and the race total come from the same per-entity maths', () => {
   const sum = Object.values(y.drivers).concat(Object.values(y.teams)).reduce((n, e) => n + e.points, 0);
   assert.equal(sum, calculateScoreRollup({ r1: picks }, res, system, drivers, toScoredEventIds(['r1'])).totalPoints);
 });
+
+test('an empty driverTeams entry falls back to the driver list, as functions/scoring.js does', () => {
+  const res = { r1: { grandPrixFinish: ['nor'], driverTeams: { nor: '' } } } as any;
+  const y = calculateSelectionYield({ r1: yieldPick() }, res, system, drivers, toScoredEventIds(['r1']));
+  assert.equal(y.teams.mcl.points, 25);
+});
