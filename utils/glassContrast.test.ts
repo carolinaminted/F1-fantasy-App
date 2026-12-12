@@ -329,9 +329,9 @@ for (const theme of THEMES) {
       }
     }
   });
-  // The "01" in the LightField is a 2px stroke that text crosses once the tiles are gone.
+  // The LightField's position and year are a 2px outline that text crosses once the tiles are gone.
   test(`open ${theme}: every ink reaches 4.5:1 where text crosses the watermark stroke`, () => {
-    const stroke = parseRgba(prop(block(`:root[data-theme="${theme}"][data-glass="open"] .light-watermark {`), '-webkit-text-stroke-color'));
+    const stroke = parseRgba(prop(block(`:root[data-theme="${theme}"][data-glass="open"] .light-watermark {`), 'color'));
     for (const [where, field] of openBackdrops(theme)) {
       for (const [name, ink] of openInks(theme)) {
         const ratio = contrast(ink, over(stroke, field));
@@ -340,6 +340,13 @@ for (const theme of THEMES) {
     }
   });
 }
+
+// The year line is the one tested above only because it inherits the watermark's outline colour.
+test('the watermark year inherits the outline colour the Open-mode alphas are tuned for', () => {
+  for (const rule of css.match(/[^{}]*\.light-watermark-[^{]*\{[^}]*\}/g) ?? []) {
+    assert.doesNotMatch(rule, /stroke|color/, `a watermark line sets its own ink: ${rule.trim()}`);
+  }
+});
 
 test('open: a structural surface is stripped, keeping only an accent edge', () => {
   const body = block(':root[data-glass="open"] .g-surface {');

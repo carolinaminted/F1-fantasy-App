@@ -1,9 +1,11 @@
 import React from 'react';
+import { useWatermarkRank } from '../../contexts/WatermarkContext.tsx';
 
 /**
  * What the glass refracts. Mounted once, fixed, behind the app. Soft orbs alone are not enough:
  * blurring a blur looks the same at any strength, so Clear and Frosted read the same. The small
- * glowing dots and the outlined number are what make the glass visible. No circuit line: it was
+ * glowing dots and the outlined numbers are what make the glass visible. The numbers are the
+ * member's position, while the season is active, over the current year. No circuit line: it was
  * tried in the GLASS-01 spike and distracted from scrolling. Transform-only motion
  * (composited); base.css's reduced-motion rule stills it.
  */
@@ -17,7 +19,9 @@ const DOTS: [string, number, string, string, boolean?][] = [
   ['var(--color-category-fl)', 8, '34%', '70%', true], ['#DA291C', 6, '62%', '88%', true],
 ];
 
-export const LightField: React.FC = () => (
+export const LightField: React.FC = () => {
+  const rank = useWatermarkRank();
+  return (
   <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-carbon-black">{/* glass:solid: the canvas the light paints on */}
     <span className="light-orb light-orb-red" />
     <span className="light-orb light-orb-blue" />
@@ -33,8 +37,22 @@ export const LightField: React.FC = () => (
         style={{ '--c': c, '--s': `${s}px`, top, left, animationDelay: `${-i * 2}s` } as React.CSSProperties}
       />
     ))}
-    <span className="light-watermark">01</span>
+    {/* The numbers' outline. -webkit-text-stroke traces every contour, and Exo 2 is a variable font
+        whose glyphs overlap themselves (the 6's loop shows a seam), so trace the filled glyph's edge
+        instead: dilate it 2px and cut the glyph out. The colour is the text's own (glass.css). */}
+    <svg width="0" height="0" className="absolute">
+      <filter id="light-watermark-outline">
+        <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="linear" slope="100" /></feComponentTransfer>
+        <feMorphology in="SourceGraphic" operator="dilate" radius="2" result="grown" />
+        <feComposite in="grown" in2="solid" operator="out" />
+      </filter>
+    </svg>
+    <span className="light-watermark">
+      {rank !== undefined && <span>{String(rank).padStart(2, '0')}</span>}
+      <span className="light-watermark-year">{new Date().getFullYear()}</span>
+    </span>
   </div>
-);
+  );
+};
 
 export default LightField;
