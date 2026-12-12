@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { calculateScoreRollup } from './scoringService.ts';
 import { toScoredEventIds } from './seasonConfig.ts';
+import { DEFAULT_POINTS_SYSTEM } from '../constants.ts';
 import type { Driver, EventResult, PickSelection, PointsSystem, RaceResults } from '../types.ts';
 
 // The scoring engine is implemented twice: here for the client, and in functions/scoring.js for
@@ -205,4 +206,11 @@ test('the active points system resolves the same way recalculateEntireLeague alw
   assert.equal(server.resolvePointsSystem({ profiles }), server.DEFAULT_POINTS);
   // A pre-profiles doc is the points system itself.
   assert.equal(server.resolvePointsSystem(ALT), ALT);
+});
+
+// The tests above hand server.DEFAULT_POINTS to both engines, so they cannot see the two fallback
+// tables drift apart. With no active profile, App.tsx scores with DEFAULT_POINTS_SYSTEM and
+// recalculateEntireLeague with DEFAULT_POINTS.
+test('both engines fall back to the same default points system', () => {
+  assert.deepEqual(DEFAULT_POINTS_SYSTEM, server.DEFAULT_POINTS);
 });
