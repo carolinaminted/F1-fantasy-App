@@ -7,6 +7,7 @@ import { LEAGUE_DUES_AMOUNT } from '../constants.ts';
 import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderboardSync } from './apiService.ts';
 import { getCallable } from './callableService.ts';
 import { parsePodium, parseP22Award, type PodiumEntry, type P22AwardEntry } from './seasonConfig.ts';
+import { rankedPlace } from '../utils/rank.ts';
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -295,9 +296,7 @@ export const getPublicProfileRank = async (uid: string): Promise<number | null> 
     try {
         const snap = await getDoc(doc(db, 'public_users', uid));
         if (!snap.exists()) return null;
-        const rank = snap.data().rank;
-        if (typeof rank !== 'number' || rank === 999) return null;
-        return rank;
+        return rankedPlace(snap.data().rank) ?? null;
     } catch (e) {
         console.warn(`getPublicProfileRank failed for ${uid}`, e);
         return null;

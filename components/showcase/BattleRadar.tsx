@@ -9,6 +9,7 @@ import { PerformanceRadar } from './PerformanceRadar.tsx';
 import {
   categoryDeltas, leagueAverages, pointsOf, type ProcessedUser,
 } from './utils.ts';
+import { placeLabel, rankOrDash } from '../../utils/rank.ts';
 
 interface BattleRadarProps {
   users: ProcessedUser[];
@@ -28,7 +29,7 @@ const RivalCard: React.FC<{
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
         <span className={`w-7 h-7 rounded-lg border border-pure-white/15 text-highlight-silver flex items-center justify-center text-xs font-black ${NUMERIC} shrink-0`}>
-          {user.rank}
+          {rankOrDash(user.rank)}
         </span>
         <div className="min-w-0">
           <span className="block text-sm font-bold text-pure-white truncate">{user.displayName}</span>
@@ -97,7 +98,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
         >
           {users.map(u => (
             <option key={u.id} value={u.id} className="bg-carbon-black text-pure-white">
-              P{u.rank} — {u.displayName} ({pointsOf(u).toLocaleString()} pts)
+              {placeLabel(u.rank)} — {u.displayName} ({pointsOf(u).toLocaleString()} pts)
             </option>
           ))}
         </select>
@@ -106,7 +107,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
       <RankedTile place={0} isYou={isYou} padding="md">
         <div className="flex items-center gap-3">
           <span className={`w-12 h-12 rounded-xl bg-primary-red text-on-primary flex items-center justify-center text-lg font-black ${NUMERIC} shrink-0`}>
-            {subject.rank}
+            {rankOrDash(subject.rank)}
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -128,7 +129,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
           label="To Overtake"
           value={ahead ? pointsOf(ahead) - points : '—'}
           unit={ahead ? 'pts' : undefined}
-          deltaLabel={ahead ? `P${ahead.rank} ${ahead.displayName}` : 'Leading the championship'}
+          deltaLabel={ahead ? `${placeLabel(ahead.rank)} ${ahead.displayName}` : 'Leading the championship'}
           icon={TrendingUpIcon}
         />
         <StatTile
@@ -136,7 +137,7 @@ export const BattleRadar: React.FC<BattleRadarProps> = ({
           label="Cushion Behind"
           value={behind ? points - pointsOf(behind) : '—'}
           unit={behind ? 'pts' : undefined}
-          deltaLabel={behind ? `P${behind.rank} ${behind.displayName}` : 'Last on the road'}
+          deltaLabel={behind ? `${placeLabel(behind.rank)} ${behind.displayName}` : 'Last on the road'}
           icon={F1CarIcon}
         />
       </div>

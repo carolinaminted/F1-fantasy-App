@@ -2,6 +2,7 @@ import { EntityClass } from '../types.ts';
 import type { PickSelection, RaceResults, EventResult, UsageRollup, ClassUsage, PointsSystem, Driver, Constructor, EventPointsBreakdown, User } from '../types.ts';
 import type { ScoredEventIds } from './seasonConfig.ts';
 import { hasEventResults } from '../utils/eventStatus.ts';
+import { rankedPlace } from '../utils/rank.ts';
 
 /**
  * Tally season selections per entity *and per class*.
@@ -271,5 +272,6 @@ export const processLeaderboardStats = (users: User[], currentUser: User | null)
         displayName: currentUser && user.id === currentUser.id ? currentUser.displayName : user.displayName,
         totalPoints: user.totalPoints ?? 0,
         breakdown: { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0, ...user.breakdown },
-        displayRank: user.rank,
+        rank: rankedPlace(user.rank),
+        displayRank: rankedPlace(user.rank),
     }));

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateUsageRollup, calculateScoreRollup, calculateSelectionYield } from './scoringService.ts';
+import { calculateUsageRollup, calculateScoreRollup, calculateSelectionYield, processLeaderboardStats } from './scoringService.ts';
 import { toScoredEventIds, parseSeasonConfig, parseSeasonCalendar } from './seasonConfig.ts';
-import { EntityClass } from '../types.ts';
+import { EntityClass, type User } from '../types.ts';
 
 const pick = { aTeams: ['mcl', null], bTeam: 'hass', aDrivers: ['nor', null, null], bDrivers: ['oco', null, null], fastestLap: 'nor' } as any;
 const system = { grandPrixFinish: [25, 18], sprintFinish: [8], fastestLap: 3, gpQualifying: [3], sprintQualifying: [3] } as any;
@@ -126,4 +126,12 @@ test('an empty driverTeams entry falls back to the driver list, as functions/sco
   const res = { r1: { grandPrixFinish: ['nor'], driverTeams: { nor: '' } } } as any;
   const y = calculateSelectionYield({ r1: yieldPick() }, res, system, drivers, toScoredEventIds(['r1']));
   assert.equal(y.teams.mcl.points, 25);
+});
+
+test('processLeaderboardStats: the 999 placeholder becomes no rank, a real rank is kept', () => {
+  const rows = processLeaderboardStats([
+    { id: 'a', displayName: 'Abe', email: '', totalPoints: 100, rank: 1 } as User,
+    { id: 'n', displayName: 'New', email: '', totalPoints: 0, rank: 999 } as User,
+  ], null);
+  assert.deepEqual(rows.map((r) => [r.id, r.rank, r.displayRank]), [['a', 1, 1], ['n', undefined, undefined]]);
 });
