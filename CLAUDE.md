@@ -316,10 +316,10 @@ its report is evidence for the person who signs `local-verified`, and a PASS is 
   (**retired**: its REST API is deleted and `VITE_API_BASE_URL` is set nowhere, so every export
   takes its fallback), `scoringService`, `seasonConfig`, `validation`.
 - `functions/` — Gen 2 Functions package, Node 22. `deploy-targets.js` is the list of record:
-  the two triggers (`updateLeaderboardOnResults`, `updateLeaderboardOnCancellation`); nine
+  the two triggers (`updateLeaderboardOnResults`, `updateLeaderboardOnCancellation`); ten
   `CALLABLES` — `manualLeaderboardSync`, `sendAuthCode`, `verifyAuthCode`, `validateInvitationCode`,
   `sendPasswordResetLink`, and since the pen-test work `registerMember`, `submitPicks`,
-  `createInvitationCodes`, `setAdminRole` (see Security model); plus five
+  `createInvitationCodes`, `setAdminRole`, `purgeMember` (see Security model); plus five
   admin-only season callables (`SEASON_CALLABLES` in `deploy-targets.js`): `concludeSeason`,
   `archiveSeason`, `backupLeague`, `startNewSeason`, `openSeason`. Their logic lives in
   `functions/season-ops/`. Staging and the portal host them (the portal since 2026-11-12).
@@ -361,7 +361,8 @@ older model until the post-test release.
   `submitPicks` writes a member's own lineup after checking the lock, class quotas and entities, and
   stamps `submittedAt` / `submittedBy`; admins edit another member's picks directly from Admin >
   Users, logged as `admin_pick_override`. `createInvitationCodes` generates codes with
-  `crypto.randomInt`. `setAdminRole` as above.
+  `crypto.randomInt`. `setAdminRole` as above. `purgeMember` deletes a member's Auth account, then
+  their live records in one transaction, and refuses admins and the caller (`[M-3]`).
 - **Reads need a member.** `isMember()` is signed in *and* `users/{uid}` exists; picks, standings,
   app state and archives require it. Only `app_state/maintenance` is world-readable.
 - **App Check is not on yet** (`[SEC-06]`).
