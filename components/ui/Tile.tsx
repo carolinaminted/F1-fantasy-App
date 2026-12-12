@@ -17,6 +17,8 @@ interface TileProps {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   /** Bend the backdrop through this tile (WebGL), over the Crystal look. Admin loads no engine, so there it is the Crystal look alone. */
   lens?: boolean;
+  /** A lens tile wraps its children in a layer above the canvas; this styles that layer (e.g. a flex child that scrolls). */
+  contentClassName?: string;
 }
 
 const PADDING = { none: '', sm: 'p-3', md: 'p-4 md:p-5', lg: 'p-6 md:p-8' } as const;
@@ -34,7 +36,7 @@ const TileLens: React.FC = () => {
 };
 
 export const Tile: React.FC<TileProps> = ({
-  children, accent, accentEdge, onClick, glow, className = '', padding = 'md', lens,
+  children, accent, accentEdge, onClick, glow, className = '', padding = 'md', lens, contentClassName = '',
 }) => {
   const isHex = typeof accent === 'string' && accent.startsWith('#');
   const category = !isHex && accent ? CATEGORY_THEME[accent as Category] : undefined;
@@ -71,7 +73,7 @@ export const Tile: React.FC<TileProps> = ({
     >
       {lens && <TileLens />}
       {/* The layer's canvas sits above the host's background; content has to sit above the canvas. */}
-      {lens ? <div className="relative z-20">{children}</div> : children}
+      {lens ? <div className={`relative z-20 ${contentClassName}`}>{children}</div> : children}
     </div>
   );
 };

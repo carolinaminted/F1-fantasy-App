@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SegmentedControl, Drawer, PageShell, TILE_DENSE, type Segment, type Category } from './ui/index.ts';
+import { SegmentedControl, Drawer, PageShell, Tile, type Segment, type Category } from './ui/index.ts';
 import PointsTransparency from './PointsTransparency.tsx';
 import { P22View } from './standings/P22View.tsx';
 import { InsightsView } from './standings/InsightsView.tsx';
@@ -169,11 +169,14 @@ const StandingsView: React.FC<{
     return (
         // No overflow-hidden here: it cut the panel's lift shadow off square below the rounded corners.
         <div className="flex flex-col md:h-full animate-fade-in pb-safe">
-            <div className={`flex flex-col md:h-full overflow-hidden ${TILE_DENSE}`}>
+            {/* A lens tile, like Home's, not TILE_DENSE: in Clear the dense tint (0.58) hid the light field
+                on the page members look at most. glassContrast.test.ts holds every ink at 4.5:1 on --g-tint,
+                the look before the engine loads and in Frosted. */}
+            <Tile lens padding="none" className="flex flex-col md:h-full overflow-hidden" contentClassName="flex flex-col flex-1 md:min-h-0">
                 <div className="md:flex-1 md:overflow-y-auto custom-scrollbar p-4 md:min-h-0 pb-24 md:pb-4">
                     <RaceChart users={users} currentUser={currentUser} hasMore={hasMore} onFetchMore={onFetchMore} isPaging={isPaging} onSelectUser={onSelectUser} />
                 </div>
-            </div>
+            </Tile>
         </div>
     );
 };
