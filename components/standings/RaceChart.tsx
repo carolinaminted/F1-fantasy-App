@@ -77,12 +77,13 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                                         style={{ width: `${percent}%` }}
                                         onClick={() => onSelectUser?.(user)}
                                     >
-                                        <div className="relative group/car">
-                                            <F1CarIcon className={`w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 transform -rotate-90 ${carColor} transition-transform group-hover/car:scale-125`} />
-                                            <div className="absolute -top-7 left-1/2 -translate-x-1/2 glass-raised rounded-md text-pure-white text-[10px] px-2 py-1 opacity-0 group-hover/car:opacity-100 whitespace-nowrap pointer-events-none transition-opacity font-bold uppercase tracking-wider z-20">
+                                        {/* The bar's onClick opens the inspection; the button gives it a name and a keyboard stop. */}
+                                        <button type="button" aria-label={`Inspect ${displayName}`} className="relative group/car rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-red">
+                                            <F1CarIcon aria-hidden="true" className={`w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 transform -rotate-90 ${carColor} transition-transform group-hover/car:scale-125 group-focus-visible/car:scale-125`} />
+                                            <div aria-hidden="true" className="absolute -top-7 left-1/2 -translate-x-1/2 glass-raised rounded-md text-pure-white text-[10px] px-2 py-1 opacity-0 group-hover/car:opacity-100 group-focus-visible/car:opacity-100 whitespace-nowrap pointer-events-none transition-opacity font-bold uppercase tracking-wider z-20">
                                                 Inspect
                                             </div>
-                                        </div>
+                                        </button>
                                     </div>
                                 </div>
                                 <div className="w-8 md:w-12 text-right font-mono font-bold text-xs md:text-sm text-pure-white shrink-0">
