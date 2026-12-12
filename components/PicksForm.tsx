@@ -62,6 +62,14 @@ interface ExhaustionStatus {
   uniqueAvailable: number;
 }
 
+/** One pick class: its teams on top, its drivers below. */
+const ClassSection: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+    <section className="glass g-surface rounded-3xl p-3 md:p-4 flex flex-col gap-4">
+        <h3 className="text-lg md:text-xl font-black uppercase italic tracking-wide text-pure-white">{label}</h3>
+        {children}
+    </section>
+);
+
 const PicksForm: React.FC<PicksFormProps> = ({
   user,
   event,
@@ -493,38 +501,48 @@ const PicksForm: React.FC<PicksFormProps> = ({
                 </>}
               />
             )}
-            <SlotGroup
-                title="Class A Teams" icon={TeamIcon} slots={2} options={aTeams} selected={picks.aTeams}
-                entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
-                onOpenSlot={(i) => setOpenSlot({ category: 'aTeams', index: i })}
-                onClearSlot={(i) => handleSelect('aTeams', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.aTeams.isExhausted}
-            />
-            <SlotGroup
-                title="Class A Drivers" icon={DriverIcon} slots={3} options={aDrivers} selected={picks.aDrivers}
-                entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
-                onOpenSlot={(i) => setOpenSlot({ category: 'aDrivers', index: i })}
-                onClearSlot={(i) => handleSelect('aDrivers', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.aDrivers.isExhausted}
-            />
-            <SlotGroup
-                title="Class B Team" icon={TeamIcon} slots={1} options={bTeams} selected={[picks.bTeam]}
-                entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
-                onOpenSlot={() => setOpenSlot({ category: 'bTeam', index: 0 })}
-                onClearSlot={() => handleSelect('bTeam', null, 0)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.bTeam.isExhausted}
-            />
-            <SlotGroup
-                title="Class B Drivers" icon={DriverIcon} slots={2} options={bDrivers} selected={picks.bDrivers}
-                entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
-                getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
-                onOpenSlot={(i) => setOpenSlot({ category: 'bDrivers', index: i })}
-                onClearSlot={(i) => handleSelect('bDrivers', null, i)}
-                disabled={isFormDisabled} isExhausted={exhaustionReport.bDrivers.isExhausted}
-            />
+            {/* One section per class: teams on top, drivers below as one-line rows, so long names never
+                squeeze into narrow cards. */}
+            <ClassSection label="Class A">
+                <SlotGroup
+                    title="Teams" icon={TeamIcon} slots={2} options={aTeams} selected={picks.aTeams}
+                    entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'aTeams', index: i })}
+                    onClearSlot={(i) => handleSelect('aTeams', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.aTeams.isExhausted}
+                    bare
+                />
+                <SlotGroup
+                    title="Drivers" icon={DriverIcon} slots={3} options={aDrivers} selected={picks.aDrivers}
+                    entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.A}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'aDrivers', index: i })}
+                    onClearSlot={(i) => handleSelect('aDrivers', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.aDrivers.isExhausted}
+                    bare layout="row"
+                />
+            </ClassSection>
+            <ClassSection label="Class B">
+                <SlotGroup
+                    title="Team" icon={TeamIcon} slots={1} options={bTeams} selected={[picks.bTeam]}
+                    entityType="teams" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
+                    onOpenSlot={() => setOpenSlot({ category: 'bTeam', index: 0 })}
+                    onClearSlot={() => handleSelect('bTeam', null, 0)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.bTeam.isExhausted}
+                    bare
+                />
+                <SlotGroup
+                    title="Drivers" icon={DriverIcon} slots={2} options={bDrivers} selected={picks.bDrivers}
+                    entityType="drivers" allConstructors={allConstructors} allDrivers={allDrivers}
+                    getUsage={getUsage} getLimit={getLimit} entityClass={EntityClass.B}
+                    onOpenSlot={(i) => setOpenSlot({ category: 'bDrivers', index: i })}
+                    onClearSlot={(i) => handleSelect('bDrivers', null, i)}
+                    disabled={isFormDisabled} isExhausted={exhaustionReport.bDrivers.isExhausted}
+                    bare layout="row"
+                />
+            </ClassSection>
         </div>
 
         <div className="glass g-surface rounded-3xl p-4 md:p-6 flex flex-col md:flex-row items-end gap-4 md:gap-8">
