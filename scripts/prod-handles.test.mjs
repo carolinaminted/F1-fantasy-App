@@ -8,9 +8,10 @@ const records = [
   { kind: 'portal-deployed', at: '2026-12-09T03:24:35Z', sha: '5234ba9bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
   { kind: 'data-plane-deployed', at: '2026-11-12T00:00:00Z', sha: '1c32b0acccccccccccccccccccccccccccccccc' },
   { kind: 'data-plane-deployed', at: '2026-12-09T03:26:52Z', sha: '5234ba9bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
-  { kind: 'rules-deployed', at: '2026-11-12T23:30:00Z', sha: '1c32b0acccccccccccccccccccccccccccccccc' },
+  { kind: 'rules-deployed', at: '2026-11-12T23:30:00Z', sha: '1c32b0acccccccccccccccccccccccccccccccc', backup: '.backups/firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules' },
 ];
-const backups = ['portal-revisions-2026-12-09T03-13-31Z.txt', 'portal-revisions-2026-12-09T03-16-09Z.txt', 'firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules', 'other.json'];
+// The 2026-12-09 rules file is a later dry-run's snapshot, not the ruleset before the last deploy.
+const backups = ['portal-revisions-2026-12-09T03-13-31Z.txt', 'portal-revisions-2026-12-09T03-16-09Z.txt', 'portal-revisions-2026-12-10T00-00-00Z.txt','firestore-rules-formula-fantasy-1-2026-11-12T23-22-41Z.rules', 'firestore-rules-formula-fantasy-1-2026-12-09T03-13-53Z.rules', 'other.json'];
 const now = new Date('2026-12-12T04:00:00Z');
 
 test('the first line names the newest deploy note, which the owed gate compares', () => {
