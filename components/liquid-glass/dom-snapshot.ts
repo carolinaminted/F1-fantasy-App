@@ -562,6 +562,72 @@ function blurBackdrop(ctx: CanvasRenderingContext2D, box: Box, radius: number, b
   ctx.restore()
 }
 
+// ── Soft round glows (local change, not upstream: GLASS-25) ──────────────────
+//
+// `filter` is not painted, so a blurred round box (LightField's orbs and dots) came out as a hard
+// disc. Inside a lens every pixel the picture trails iOS's scroll by then shows as a hard edge
+// jumping. A blurred disc is painted instead as the soft gradient it is on screen.
+
+let probe: CanvasRenderingContext2D | null | undefined
+const rgbaOf = new Map<string, [number, number, number, number] | null>()
+
+/** Any CSS colour as sRGB bytes and alpha, read back through a 1 px canvas: `oklch()` cannot be spliced into an `rgba()` stop. */
+function colorBytes(color: string) {
+  const known = rgbaOf.get(color)
+  if (known !== undefined) return known
+  probe ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  let bytes: [number, number, number, number] | null = null
+  if (probe) {
+    probe.clearRect(0, 0, 1, 1)
+    probe.fillStyle = '#000'
+    probe.fillStyle = color
+    probe.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data
+    bytes = a ? [r, g, b, a / 255] : null
+  }
+  rgbaOf.set(color, bytes)
+  return bytes
+}
+
+/** Abramowitz and Stegun 7.1.26: the blurred edge of a large disc is an erfc. */
+function erfc(x: number) {
+  const z = Math.abs(x)
+  const t = 1 / (1 + 0.5 * z)
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))))
+  return x >= 0 ? r : 2 - r
+}
+
+/** The box's round disc in `color`, blurred by `sigma` px, as one radial gradient. */
+function paintSoftDisc(ctx: CanvasRenderingContext2D, box: Box, sigma: number, color: string) {
+  const bytes = colorBytes(color)
+  if (!bytes) return
+  const [r, g, b, alpha] = bytes
+  const radius = Math.min(box.w, box.h) / 2
+  const s = Math.max(0.5, sigma)
+  const outer = radius + 3 * s
+  const inner = Math.max(0, radius - 3 * s)
+  // The erfc edge holds for a disc much wider than its blur; for a small one (a dot under its glow) it
+  // overstates the centre, so the curve is scaled until its centre matches the exact 1 - e^(-R²/2σ²).
+  const fit = (1 - Math.exp(-(radius * radius) / (2 * s * s))) / (0.5 * erfc(-radius / (s * Math.SQRT2)))
+  const at = (d: number) => (alpha * fit * 0.5 * erfc((d - radius) / (s * Math.SQRT2))).toFixed(4)
+  ctx.save()
+  ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
+  ctx.scale(box.w / (2 * radius), box.h / (2 * radius))
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, outer)
+  if (inner > 0) gradient.addColorStop(0, `rgba(${r},${g},${b},${at(0)})`)
+  const steps = 16
+  for (let i = 0; i <= steps; i++) {
+    const d = inner + ((outer - inner) * i) / steps
+    // (Rounding can put the last stop a hair past 1, which addColorStop refuses.)
+    gradient.addColorStop(Math.min(1, d / outer), `rgba(${r},${g},${b},${at(d)})`)
+  }
+  ctx.fillStyle = gradient
+  ctx.beginPath()
+  ctx.arc(0, 0, outer, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
 // ── The walk ─────────────────────────────────────────────────────────────────
 
 /**
@@ -756,7 +822,16 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     ctx.globalAlpha = opacity
     // `background-clip: text` paints the background inside the letters only: no box.
     const hasBox = style.backgroundClip !== 'text'
-    if (hasBox && isVisibleColor(style.backgroundColor)) {
+    // A blurred round box of one colour is painted soft, with a centred glow if it has one (GLASS-25).
+    const blur = hasBox ? /blur\(([\d.]+)px\)/.exec(style.filter) : null
+    const soft = !!blur && style.backgroundImage === 'none' && isVisibleColor(style.backgroundColor) && radius >= Math.min(rect.width, rect.height) / 2 - 0.5
+    if (soft) {
+      const sigma = Number(blur[1])
+      const glow = /^(.*?)\s+0px\s+0px\s+([\d.]+)px(?:\s+0px)?$/.exec(style.boxShadow)
+      if (glow) paintSoftDisc(ctx, box, Math.hypot(sigma, Number(glow[2]) / 2), glow[1])
+      paintSoftDisc(ctx, box, sigma, style.backgroundColor)
+    }
+    if (!soft && hasBox && isVisibleColor(style.backgroundColor)) {
       ctx.beginPath()
       ctx.roundRect(box.x, box.y, box.w, box.h, radius)
       ctx.fillStyle = style.backgroundColor
