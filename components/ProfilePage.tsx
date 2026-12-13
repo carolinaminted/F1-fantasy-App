@@ -391,8 +391,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         {user.displayName}
       </span>
     </Tile>
-  ) : (
-    // The page's top tile, so it bends (rollout spec, section 3).
+  ) : ownPage ? null : (
+    // Only the admin member view, which has no Details card. Your own page drops it: the title icon and
+    // Details already say all of it, and Details carries the dues button (UI-16).
     <Tile lens={statLens} padding="md">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-primary-red/30 bg-primary-red/10">
@@ -407,13 +408,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           </p>
         </div>
         {showDuesIndicator && (
-          <button
-            onClick={() => setActivePage?.('duesPayment')}
-            disabled={!setActivePage}
-            className="shrink-0 rounded-full border border-primary-red/50 bg-primary-red/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-tone-danger transition-colors hover:bg-primary-red hover:text-on-primary disabled:cursor-default sm:ml-auto"
-          >
+          <span className="shrink-0 rounded-full border border-primary-red/50 bg-primary-red/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-tone-danger sm:ml-auto">
             Dues: Unpaid
-          </button>
+          </span>
         )}
       </div>
     </Tile>
@@ -441,7 +438,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         {tab === 'profile' && (
           <>
             {identity}
-            {showEditControls && <ProfileDetails user={user} />}
+            {showEditControls && (
+              <ProfileDetails
+                user={user}
+                onPayDues={showDuesIndicator && setActivePage ? () => setActivePage('duesPayment') : undefined}
+              />
+            )}
             {showEditControls && <AppearanceSettings />}
           </>
         )}
