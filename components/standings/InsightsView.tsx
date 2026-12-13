@@ -81,7 +81,9 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ users, currentUser, 
   const rows = ranked.map((user, i) => standingsRow(scorePlace(scores, i), user.id === currentUser?.id));
 
   return (
-    <div className="flex flex-col md:h-full gap-6 animate-fade-in pb-24 md:pb-safe pt-1 md:overflow-y-auto custom-scrollbar pr-1">
+    // overflow-x-hidden: a lens tile's canvas reaches at least 8px past the tile for its shadow, and the last
+    // Category Leaders tile has only pr-1 beside it, so the view scrolled sideways by 4px (UI-14).
+    <div className="flex flex-col md:h-full gap-6 animate-fade-in pb-24 md:pb-safe pt-1 md:overflow-y-auto md:overflow-x-hidden custom-scrollbar pr-1">
       <div>
         <SectionHeader
           title="Category Leaders"
