@@ -17,9 +17,9 @@ type SortKey = 'total' | Category;
 const SORTS: Segment<SortKey>[] = [
   { value: 'total',  label: 'Overall' },
   { value: 'gp',     label: 'Race',   icon: CheckeredFlagIcon },
-  { value: 'quali',  label: 'Quali',  icon: PolePositionIcon },
+  { value: 'quali',  label: 'Quali',  icon: PolePositionIcon, optionLabel: 'Qualifying' },
   { value: 'sprint', label: 'Sprint', icon: SprintIcon },
-  { value: 'fl',     label: 'FL',     icon: FastestLapIcon },
+  { value: 'fl',     label: 'FL',     icon: FastestLapIcon, optionLabel: 'Fastest Lap' },
 ];
 
 interface DriverRow {
@@ -141,7 +141,17 @@ export const EntityPointsView: React.FC<EntityPointsViewProps> = ({
           title="Driver Points"
           subtitle="Bar shows where each driver's points came from"
           icon={DriverIcon}
-          action={<SegmentedControl segments={SORTS} value={sort} onChange={v => setSort(v)} size="sm" scrollable />}
+          action={
+            <SegmentedControl
+              segments={SORTS}
+              value={sort}
+              onChange={v => setSort(v)}
+              size="sm"
+              scrollable
+              collapseOnMobile
+              ariaLabel="Driver points category"
+            />
+          }
         />
         <Tile padding="md">
           {sorted.map((row, i) => {
