@@ -416,6 +416,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
     </Tile>
   );
 
+  // Both parents shrink to their content, so the phone picker needs a width of its own.
+  const tabSwitch = (
+    <div className="w-56 max-w-full md:w-full">
+      <SegmentedControl
+        segments={PROFILE_TABS}
+        value={tab}
+        onChange={setTab}
+        scrollable
+        collapseOnMobile
+        ariaLabel="Profile section"
+      />
+    </div>
+  );
+
   return (
     // Your own profile is glass v2. Elsewhere it sits in its host's scope: Standings' in the inspection modal, the member
     // list's in the admin member view, where the engine is off and its lens tiles keep the Crystal look.
@@ -427,12 +441,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           <PageHeader
             title="PROFILE"
             icon={ProfileIcon}
-            below={<SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} scrollable />}
+            below={tabSwitch}
           />
         ) : (
-          <div className="flex justify-center">
-            <SegmentedControl segments={PROFILE_TABS} value={tab} onChange={setTab} scrollable />
-          </div>
+          <div className="flex justify-center">{tabSwitch}</div>
         )}
 
         {tab === 'profile' && (
