@@ -9,7 +9,8 @@ import { useWatermarkRank } from '../../contexts/WatermarkContext.tsx';
  * tried in the GLASS-01 spike and distracted from scrolling. Transform-only motion
  * (composited); base.css's reduced-motion rule stills it.
  */
-// [colour, size px, top, left, desktop only]. Desktop has the room, so it gets nine more.
+// [colour, size px, top, left, desktop only]. Desktop has the room, so it gets twelve more.
+// New dots go at the end: each dot's drift is offset by its index.
 const DOTS: [string, number, string, string, boolean?][] = [
   ['#DA291C', 14, '18%', '22%'], ['var(--color-category-quali)', 10, '52%', '58%'],
   ['var(--color-category-fl)', 12, '70%', '30%'], ['var(--color-category-sprint)', 8, '84%', '80%'],
@@ -20,6 +21,9 @@ const DOTS: [string, number, string, string, boolean?][] = [
   ['var(--color-category-fl)', 8, '34%', '70%', true], ['#DA291C', 6, '62%', '88%', true],
   ['var(--color-category-quali)', 10, '8%', '66%', true], ['var(--color-category-sprint)', 8, '58%', '8%', true],
   ['#DA291C', 7, '94%', '40%', true],
+  ['var(--color-category-sprint)', 9, '42%', '84%'], ['#DA291C', 8, '64%', '64%'],
+  ['var(--color-category-fl)', 8, '28%', '42%', true], ['var(--color-category-quali)', 10, '76%', '16%', true],
+  ['var(--color-category-sprint)', 9, '4%', '30%', true],
 ];
 
 export const LightField: React.FC = () => {
