@@ -9,6 +9,8 @@ const stored = (o = {}) => ({
   duesPaidStatus: 'Unpaid', createdAt: EARLIER, ...o,
 });
 
+const full = Array.from({ length: 500 }, (_, i) => `gen_${i}`);
+
 const users = [
   ['users: owner reads own profile', 'member', 'get', 'users/m1', null, stored(), 'ALLOW'],
   ['users: member cannot read another profile', 'member', 'get', 'users/m2', null, stored({ email: 'other@example.com' }), 'DENY'],
@@ -25,6 +27,12 @@ const users = [
   ['users: owner sets an accented first name', 'member', 'update', 'users/m1', stored({ firstName: 'José' }), stored(), 'ALLOW'],
   ["users: owner sets an apostrophe last name", 'member', 'update', 'users/m1', stored({ lastName: "O'Connor" }), stored(), 'ALLOW'],
   ['users: owner dismisses an announcement', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: ['a1'] }), stored(), 'ALLOW'],
+  ['users: owner dismisses a second announcement', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: ['a1', 'usa_26_1765000000000'] }), stored({ dismissedAnnouncements: ['a1'] }), 'ALLOW'],
+  ['users: owner adds two dismissals at once refused', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: ['a1', 'a2'] }), stored(), 'DENY'],
+  ['users: owner adds a non-string dismissal refused', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: [42] }), stored(), 'DENY'],
+  ['users: owner adds a 65-character dismissal refused', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: ['x'.repeat(65)] }), stored(), 'DENY'],
+  ['users: owner sets dismissals to a map refused', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: { a: 1 } }), stored(), 'DENY'],
+  ['users: owner grows dismissals past 500 refused', 'member', 'update', 'users/m1', stored({ dismissedAnnouncements: [...full, 'one_more'] }), stored({ dismissedAnnouncements: full }), 'DENY'],
   ['users: C1 owner adds isAdmin refused', 'member', 'update', 'users/m1', stored({ isAdmin: true }), stored(), 'DENY'],
   ['users: owner marks dues Paid refused', 'member', 'update', 'users/m1', stored({ duesPaidStatus: 'Paid' }), stored(), 'DENY'],
   ['users: owner changes email refused', 'member', 'update', 'users/m1', stored({ email: 'x@example.com' }), stored(), 'DENY'],
@@ -61,7 +69,7 @@ const reads = [
   ['public_users: owner creates ranked first refused', 'member', 'create', 'public_users/m1', pub({ rank: 1 }), null, 'DENY'],
   ['public_users: owner creates with an extra key refused', 'member', 'create', 'public_users/m1', pub({ isAdmin: true }), null, 'DENY'],
   ['public_users: owner renames', 'member', 'update', 'public_users/m1', pub({ displayName: 'New_Name', totalPoints: 120, rank: 3 }), pub({ totalPoints: 120, rank: 3 }), 'ALLOW'],
-  ['public_users: owner sets a photo', 'member', 'update', 'public_users/m1', pub({ photoURL: 'https://example.com/a.png' }), pub(), 'ALLOW'],
+  ['public_users: owner sets a photo refused (no client uses photoURL)', 'member', 'update', 'public_users/m1', pub({ photoURL: 'https://example.com/a.png' }), pub(), 'DENY'],
   ['public_users: owner sets own points refused', 'member', 'update', 'public_users/m1', pub({ totalPoints: 9999 }), pub(), 'DENY'],
   ['public_users: owner adds an unknown key refused', 'member', 'update', 'public_users/m1', pub({ isAdmin: true }), pub(), 'DENY'],
   ['public_users: owner renames to a restricted name refused', 'member', 'update', 'public_users/m1', pub({ displayName: 'Admin' }), pub(), 'DENY'],
@@ -114,6 +122,8 @@ const sweep = [
   ['dues: amount as text refused', 'member', 'create', 'dues_payments/p1', dues({ amount: '50' }), null, 'DENY'],
   ['dues: status confirmed refused', 'member', 'create', 'dues_payments/p1', dues({ status: 'confirmed' }), null, 'DENY'],
   ['dues: memo over 120 characters refused', 'member', 'create', 'dues_payments/p1', dues({ memo: 'x'.repeat(121) }), null, 'DENY'],
+  ['dues: 21-character season refused', 'member', 'create', 'dues_payments/p1', dues({ season: 'x'.repeat(21) }), null, 'DENY'],
+  ['dues: season with a space refused', 'member', 'create', 'dues_payments/p1', dues({ season: '2026 paid' }), null, 'DENY'],
   ['dues: extra key refused', 'member', 'create', 'dues_payments/p1', dues({ verified: true }), null, 'DENY'],
   ['dues: client-chosen timestamp refused', 'member', 'create', 'dues_payments/p1', dues({ timestamp: EARLIER }), null, 'DENY'],
   ['dues: owner reads own payment', 'member', 'get', 'dues_payments/p1', null, dues(), 'ALLOW'],
