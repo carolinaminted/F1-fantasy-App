@@ -50,6 +50,14 @@ const resolveDeployProjectId = (environment = process.env) => {
 };
 
 /**
+ * The project whose callables these are. A Firebase deploy names it (resolveDeployProjectId); the
+ * portal is deployed with gcloud, which sets no GCLOUD_PROJECT, so there it is the data target
+ * deploy-portal.sh passes as FIREBASE_PROJECT_ID.
+ */
+const resolveServingProjectId = (environment = process.env) =>
+  resolveDeployProjectId(environment) || environment.FIREBASE_PROJECT_ID?.trim() || '';
+
+/**
  * The service account this deploy should run as, or null to accept the platform default.
  * Throws on a malformed address so a typo in the table fails at discovery, with a message that
  * names the offender, rather than surfacing as an opaque mid-deploy FirebaseError.
@@ -73,4 +81,5 @@ module.exports = {
   VALID_SERVICE_ACCOUNT,
   resolveDeployProjectId,
   resolveRuntimeServiceAccount,
+  resolveServingProjectId,
 };

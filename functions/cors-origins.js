@@ -1,4 +1,4 @@
-const { resolveDeployProjectId } = require('./runtime-service-account');
+const { resolveServingProjectId } = require('./runtime-service-account');
 
 const STAGING_ORIGINS = Object.freeze([
   'https://f1.staging.carolinaminted.net',
@@ -27,14 +27,11 @@ const CORS_ORIGINS_BY_PROJECT = new Map([
 ]);
 
 /**
- * The portal is deployed with gcloud, which sets no GCLOUD_PROJECT, so there the project falls
- * back to the data target deploy-portal.sh passes as FIREBASE_PROJECT_ID.
- *
  * An unlisted project throws rather than resolving to an empty list: the SDK reads an empty list
  * as "CORS off", which would break the app in the browser with nothing in the deploy to say why.
  */
 const resolveCorsOrigins = (environment = process.env) => {
-  const projectId = resolveDeployProjectId(environment) || environment.FIREBASE_PROJECT_ID?.trim() || '';
+  const projectId = resolveServingProjectId(environment);
   const origins = CORS_ORIGINS_BY_PROJECT.get(projectId);
   if (!origins) {
     throw new Error(`No CORS origins are listed for project "${projectId}" in functions/cors-origins.js.`);
