@@ -48,7 +48,11 @@ set it.
   `httpsCallableFromURL` goes through `callAtURL` → the context provider → `X-Firebase-AppCheck`, so
   `getCallable` in `services/callableService.ts` needs no change. Firestore attaches it the same way.
 
-**Debug token, dev builds only.** When `import.meta.env.DEV` and `VITE_APPCHECK_DEBUG_TOKEN` is set,
+**Debug token, dev builds only.** Read each variable by name
+(`import.meta.env.VITE_APPCHECK_SITE_KEY`, and `import.meta.env.DEV ?
+import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined`), never by passing `import.meta.env` whole:
+Vite inlines a whole-object reference with every `VITE_*` value in it, which would put a debug token
+from a developer's `.env.staging.local` into a `vite build --mode staging` bundle. When `import.meta.env.DEV` and `VITE_APPCHECK_DEBUG_TOKEN` is set,
 assign `self.FIREBASE_APPCHECK_DEBUG_TOKEN` before `initializeAppCheck`. The value lives in a
 gitignored `.env.staging.local` (`*.local` is ignored). Production bundles never contain it, because
 `import.meta.env.DEV` is false in `vite build`. Local dev without a debug token keeps working until
@@ -103,9 +107,15 @@ An unlisted project throws at load.
   `onCall` — it does today, and a test pins that order. All callables, including the five built by
   `seasonOpCallable`, are covered, and future callables are enforced by default. Triggers ignore it.
 - `consumeAppCheckToken` from the table on `sendAuthCode` and `sendPasswordResetLink` only.
+- **Both handlers refuse a reused token themselves.** The SDK does not: with `consumeAppCheckToken`
+  it calls `verifyToken(token, { consume: true })` and sets `request.app.alreadyConsumed`, and the
+  handler decides (read in firebase-functions 7.4.0, `common/providers/https.js`). So the first line
+  of each is `refuseConsumedToken(request)`, which throws `unauthenticated` when
+  `request.app?.alreadyConsumed === true`. firebase-admin is 14.6.0, which supports `consume`.
 
 **What callers see.** No token or an invalid one: 401 `UNAUTHENTICATED` before any handler runs, so
-no rate-limit record is written. A replayed limited-use token is refused the same way. A normal
+no rate-limit record is written. A replayed limited-use token passes App Check and is then refused by `refuseConsumedToken`, also
+401 `UNAUTHENTICATED`, before the rate limit. A normal
 (session) token sent to a consuming callable is consumed, so a non-browser caller must use a fresh
 limited-use token for every call to those two.
 
