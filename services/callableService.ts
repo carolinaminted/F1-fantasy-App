@@ -5,6 +5,7 @@ import {
   type HttpsCallableOptions,
 } from '@firebase/functions';
 import { functions } from './firebase.ts';
+import { withAppCheckOptions } from './appCheck.ts';
 import type { PickSelection } from '../types.ts';
 
 const portalFunctionsBaseUrl = import.meta.env.VITE_PORTAL_FUNCTIONS_BASE_URL?.trim();
@@ -30,9 +31,10 @@ export const getCallable = <RequestData = unknown, ResponseData = unknown>(
   options?: HttpsCallableOptions,
 ): HttpsCallable<RequestData, ResponseData> => {
   const url = callableUrl(name);
+  const callableOptions = withAppCheckOptions(name, options);
   return url
-    ? httpsCallableFromURL<RequestData, ResponseData>(functions, url, options)
-    : httpsCallable<RequestData, ResponseData>(functions, name, options);
+    ? httpsCallableFromURL<RequestData, ResponseData>(functions, url, callableOptions)
+    : httpsCallable<RequestData, ResponseData>(functions, name, callableOptions);
 };
 
 /** Room for a cold start, but short enough that an unanswered Lock In ends in "not saved". */
