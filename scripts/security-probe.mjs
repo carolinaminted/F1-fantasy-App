@@ -336,9 +336,7 @@ async function callableCases(member) {
   }, { id: 'P-44', pendingUntil: 'SEC-06' });
 
   await check('SEC-06', 'a Firestore read without an App Check token is refused', async () => {
-    const res = await http(`${DOCS}/app_state/maintenance`, { appCheck: false });
-    if (res.status === 403) return pass(describe(res));
-    return res.status === 200 ? fail(`${describe(res)}: read served without a token`) : inconclusive(describe(res));
+    return readVerdict(await http(`${DOCS}/app_state/maintenance`, { appCheck: false }));
   }, { id: 'P-45', pendingUntil: 'SEC-06-FS' });
 
   // Rejected by the address check, before the rate limit and before any mail is sent.
