@@ -12,8 +12,10 @@ const withAdminClaim = (customClaims, admin) => {
  * Grants or revokes the admin claim and mirrors it to users/{uid}.isAdmin for display.
  *
  * The claim is written first: if the mirror write then fails, authority is already correct and
- * only the Manage Users badge is stale. A revoked admin keeps a valid ID token for up to an hour;
- * the client refreshes its token as soon as it sees the mirror change.
+ * only the Manage Users badge is stale. A revoke also revokes the member's refresh tokens, so the
+ * session cannot renew and they must sign in again ([SEC-30]). The ID token already issued still
+ * carries the admin claim until it expires, up to an hour: neither the rules nor the callables
+ * check revocation.
  */
 const setAdminRole = async ({ auth, db }, { actorUid, uid, admin }) => {
   if (typeof uid !== 'string' || !uid || uid.length > 128 || typeof admin !== 'boolean') {
@@ -37,6 +39,7 @@ const setAdminRole = async ({ auth, db }, { actorUid, uid, admin }) => {
   }
 
   await auth.setCustomUserClaims(uid, withAdminClaim(account.customClaims, admin));
+  if (!admin) await auth.revokeRefreshTokens(uid);
   await profileRef.update({ isAdmin: admin });
   return { uid, admin };
 };
