@@ -8,11 +8,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Authority is the custom claim set by setAdminRole ([SEC-01]). users/{uid}.isAdmin is only a
-    // display mirror and no rule reads it. .get() because setAdminRole deletes the claim on revoke,
-    // so a non-admin token carries no admin key and a bare .admin would error.
+    // Authority is the custom claim set by setAdminRole ([SEC-01]). .get() because setAdminRole
+    // deletes the claim on revoke, so a non-admin token carries no admin key and a bare .admin
+    // would error. The users/{uid}.isAdmin mirror is required too, so removing an admin takes
+    // effect at once rather than when their ID token expires ([SEC-30]). Only the Admin SDK
+    // writes the mirror: neither the owner nor an admin may change it from a client.
     function isAdmin() {
-      return isSignedIn() && request.auth.token.get('admin', false) == true;
+      return isSignedIn() && request.auth.token.get('admin', false) == true
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
     }
 
     // A login alone is not membership: a purged member's login, or one left by a failed
