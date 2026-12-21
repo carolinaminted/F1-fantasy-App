@@ -28,6 +28,13 @@
 - [ ] **[you]** Enable the reCAPTCHA Enterprise API on `formula-fantasy-staging`.
 - [ ] **[you]** Runbook 7a: register the staging web app with reCAPTCHA Enterprise; site key domains `f1.staging.carolinaminted.net` and `localhost`.
 - [ ] **[you]** Create four debug tokens (local dev, probe, E2E harness, pen tester). Put the local-dev one in `.env.staging.local` as `VITE_APPCHECK_DEBUG_TOKEN=` and the probe one in `.env.probe.local` as `PROBE_APPCHECK_DEBUG_TOKEN=`.
+- [ ] **[you]** Grant the functions' runtime account the App Check Token Verifier role. Replay protection (`consumeAppCheckToken`) verifies each token as the runtime identity, so without the role every `sendAuthCode` and `sendPasswordResetLink` call answers 401 once enforcement is on. Run the check first; run the grant only if `roles/firebaseappcheck.tokenVerifier` is not listed. Both as an account that can edit staging IAM; log them in the worklog's console table (`../worklog/pen-test-readiness.md`).
+
+```bash
+gcloud projects get-iam-policy formula-fantasy-staging --flatten='bindings[].members' --filter='bindings.members:serviceAccount:lol-functions-runtime@formula-fantasy-staging.iam.gserviceaccount.com' --format='value(bindings.role)'
+gcloud projects add-iam-policy-binding formula-fantasy-staging --member='serviceAccount:lol-functions-runtime@formula-fantasy-staging.iam.gserviceaccount.com' --role='roles/firebaseappcheck.tokenVerifier' --condition=None
+```
+
 - [ ] **[you]** Tell the agent the site key (public).
 
 Tasks 1–3 and 5 do not need these; Task 4's site-key step and the release do.
@@ -595,7 +602,7 @@ grep -c 'APPCHECK_' Dockerfile
 
 Expected: hashes match; three placeholders, one each; the Dockerfile references them (count ≥ 4). The image build itself runs `nginx -t` in Cloud Build at deploy; the served header is checked after the release (Task 7).
 
-- [ ] **Step 5: [you] Add the site key.** Only after the Preconditions: append to `.env.staging`
+- [ ] **Step 5: [you] Add the site key.** Only after the Preconditions (if they are not done yet, skip this step: Task 7 Step 1 adds and commits it before the verifier runs): append to `.env.staging`
 
 ```
 VITE_APPCHECK_SITE_KEY=<the site key the user gave>
@@ -826,38 +833,55 @@ git push -u origin fix/staging-checks-app-check
 gh pr create --fill --base main
 ```
 
-- [ ] **Step 6: Do not merge.** The PR merges immediately before the app release (Task 7, step 3), with no other staging release in between. Reinstall the plugin from the local clone after the merge, as for earlier lol-agents releases.
+- [ ] **Step 6: Do not merge.** The PR merges immediately before the app release (Task 7, Step 4), with no other staging release in between. Reinstall the plugin from the local clone after the merge, as for earlier lol-agents releases.
 
 ---
 
 ### Task 7: Release, checks, and Firestore enforcement
 
-- [ ] **Step 1:** change-verifier on `feat/sec-06-app-check`. Expected `INCOMPLETE` (the client has no automated browser test); relay every `not_checked` item.
-- [ ] **Step 2: [you]** local test with the dev debug token in `.env.staging.local`:
+- [ ] **Step 1: Add the site key and commit it** (Task 4 Step 5; the Preconditions must be done). The release gates apply to the tip commit, so this lands on `feat/sec-06-app-check` before the verifier and `sign local`. Skip the append if Task 4 Step 5 already did it.
+
+```bash
+grep -q '^VITE_APPCHECK_SITE_KEY=.' .env.staging || echo 'VITE_APPCHECK_SITE_KEY=<the site key the user gave>' >> .env.staging
+npm run build -- --mode staging
+git add .env.staging
+git commit -F - <<'EOF'
+chore(web): staging App Check site key
+
+Public, and versioned with the rest of .env.staging.
+
+Refs: [SEC-06]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+```
+
+- [ ] **Step 2:** change-verifier on `feat/sec-06-app-check`. Expected `INCOMPLETE` (the client has no automated browser test); relay every `not_checked` item.
+- [ ] **Step 3: [you]** local test with the dev debug token in `.env.staging.local`:
 
 ```bash
 npm run dev -- --mode staging
 ```
 
-Open `http://localhost:3000`: sign in with an emailed code, submit picks, open an admin screen, request a password reset. Then:
+Open `http://localhost:3000`: sign in with an emailed code, submit picks, open an admin screen, request a password reset. Then one run without the debug token: comment `VITE_APPCHECK_DEBUG_TOKEN` out of `.env.staging.local`, restart the dev server, and reload `http://localhost:3000` (localhost is one of the site key's domains) with DevTools > Network open. A real reCAPTCHA Enterprise token is issued if the network log shows a 200 from `content-firebaseappcheck.googleapis.com` ending `:exchangeRecaptchaEnterpriseToken`; sign-in still works. Restore the debug token, then:
 
 ```bash
 ./scripts/release-gates.sh sign local
 ```
 
-- [ ] **Step 3: [you]** merge the lol-plugins PR from Task 6, then reinstall the plugin.
-- [ ] **Step 4:** `/lol-agents:release-staging feat/sec-06-app-check`. Its `callables` check must report 401.
-- [ ] **Step 5: Checks after the deploy**
+- [ ] **Step 4: [you]** merge the lol-plugins PR from Task 6, then reinstall the plugin.
+- [ ] **Step 5:** `/lol-agents:release-staging feat/sec-06-app-check`. Its `callables` check must report 401.
+- [ ] **Step 6: Checks after the deploy**
 
 ```bash
 curl -sI https://f1.staging.carolinaminted.net/ | grep -i '^content-security-policy' | tr ';' '\n' | grep -E 'script-src|frame-src|connect-src'
 node scripts/security-probe.mjs --pending=SEC-06-FS
 ```
 
-Expected: the App Check origins in all three directives; P-09, P-10 and P-44 pass, P-45 XFAIL. **[you]** in a browser on the staging site, with DevTools open: sign in, submit picks, admin screen, password reset; no CSP violations in the console. App Check console > APIs > Cloud Firestore shows verified requests.
+Expected: the App Check origins in all three directives; P-09, P-10 and P-44 pass, P-45 XFAIL. **[you]** in a browser on the staging site, with DevTools open: sign in, submit picks, admin screen, password reset; no CSP violations in the console. App Check console > APIs > Cloud Firestore shows verified requests. If `sendAuthCode` or `sendPasswordResetLink` answers 401 on first use, check `roles/firebaseappcheck.tokenVerifier` on the runtime account first (the Preconditions' first command); adding it fixes it with no code release.
 
-- [ ] **Step 6:** close out: tracker [SEC-06] Released In `staging`, Commits; [SEC-13] row notes the P-09/P-10 tags.
-- [ ] **Step 7: [you], about a week later (≈2027-01-05):** runbook 7b (Firestore `ENFORCED`). Then:
+- [ ] **Step 7:** close out: tracker [SEC-06] Released In `staging`, Commits; [SEC-13] row notes the P-09/P-10 tags.
+- [ ] **Step 8: [you], about a week later (≈2027-01-05):** runbook 7b (Firestore `ENFORCED`). Then:
 
 ```bash
 node scripts/security-probe.mjs
@@ -865,7 +889,13 @@ node scripts/security-probe.mjs
 
 Expected: P-45 passes, nothing else changes.
 
-**Rollback.** Callables: set `formula-fantasy-staging` to `{ enforce: false, consumeMailTokens: false }` in `functions/app-check.js` and release it as a normal fix (a web-only rollback does not change the functions). Firestore: runbook 7b's PATCH to `UNENFORCED`.
+**Notes for the handover.**
+
+- The release's automated `callables` check now proves the function is up and enforcing App Check, not that handler code runs. The browser checks in Step 6 are the only handler test.
+- `deploy-staging.sh` deploys Functions before the frontend, so for a few minutes the old bundle (no token) is refused. Staging only; expected.
+- The sign-in screen shows the server's error text as-is ("Unauthenticated", "This App Check token was already used."). Check it reads acceptably during the browser test.
+
+**Rollback.** Callables: set `formula-fantasy-staging` to `{ enforce: false, consumeMailTokens: false }` in `functions/app-check.js` and release it as a normal fix (a web-only rollback does not change the functions). Only after that may the app be unregistered or the site key deleted (runbook 7a's rollback): while the callables are enforced no client could get a token. Firestore: runbook 7b's PATCH to `UNENFORCED`.
 
 ---
 

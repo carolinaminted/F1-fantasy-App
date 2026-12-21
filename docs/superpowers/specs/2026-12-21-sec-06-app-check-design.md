@@ -158,10 +158,14 @@ handoff, worklog or tracker row.
    callables would fail there anyway). Token time-to-live stays at the default (believed one hour,
    unverified).
 3. Create the four debug tokens.
-4. The site key goes into `.env.staging` (committed by the agent on the feature branch).
+4. Grant `roles/firebaseappcheck.tokenVerifier` on `formula-fantasy-staging` to
+   `lol-functions-runtime@formula-fantasy-staging.iam.gserviceaccount.com` (replay protection
+   verifies tokens as the runtime identity), or confirm it is already held.
+5. The site key goes into `.env.staging` (committed by the agent on the feature branch).
 
-Without steps 1–4 the release would ship a client with no key against enforced callables, and every
-callable on staging would refuse.
+Without steps 1–5 the release would ship a client with no key against enforced callables, and every
+callable on staging would refuse; without the grant in step 4, `sendAuthCode` and
+`sendPasswordResetLink` would answer 401 even to a valid token.
 
 **Docs** (`lol-docs` PR): runbook 7a becomes Enterprise-only, drops the run.app host and lists the
 four tokens; the tester pack gets the debug token and its caveat (it bypasses App Check, so findings
@@ -171,7 +175,7 @@ that depend on it are rated with that in mind).
 
 **Order.**
 
-1. Console steps 1–4.
+1. Console steps 1–5.
 2. Branch `feat/sec-06-app-check` from `staging`: client, CSP, `functions/app-check.js`, probe,
    tests. change-verifier (expected `INCOMPLETE`: the client has no automated test), local test with
    the dev debug token, `sign local`.
@@ -207,7 +211,9 @@ case, now active, passes.
 ## Unverified, to settle during implementation
 
 - The exact CSP origins for reCAPTCHA Enterprise and the App Check token endpoint.
-- Whether replay protection (`consumeAppCheckToken` / limited-use tokens) is still in beta.
+- Resolved: replay protection (`consumeAppCheckToken` / limited-use tokens) is still beta per
+  Firebase's Cloud Functions App Check page (Replay protection (beta)), checked 2026-12-21, and it
+  needs the App Check Token Verifier role on the function's service account (console step 4).
 - The default App Check token time-to-live.
 - That Firebase recommends reCAPTCHA Enterprise over v3 for new web integrations, and that App
   Check itself has no charge.
