@@ -380,15 +380,17 @@ exports.sendAuthCode = onCall({ cors: corsOrigins, memory: "512MiB", secrets: em
           throw new HttpsError("resource-exhausted", "Too many attempts. Please wait 1 minute.");
       }
   }
-  await rateLimitRef.set({ lastAttempt: FieldValue.serverTimestamp() });
+  // expireAt is the field the Firestore TTL policy deletes on ([SEC-31]).
+  await rateLimitRef.set({ lastAttempt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 60000) });
 
   const credentials = emailCredentials();
   let gmailEmail = credentials.user || "your-email@gmail.com";
   let gmailPassword = credentials.pass || "your-app-password";
   
   const code = crypto.randomInt(100000, 1000000).toString();
+  const expiresAt = Date.now() + 600000;
   await db.collection("email_verifications").doc(email).set({
-    code: code, email: email, expiresAt: Date.now() + 600000,
+    code: code, email: email, expiresAt, expireAt: Timestamp.fromMillis(expiresAt),
     createdAt: FieldValue.serverTimestamp()
   });
 
@@ -450,10 +452,12 @@ exports.verifyAuthCode = onCall({ cors: corsOrigins }, async (request) => {
         const outcome = evaluateCodeAttempt(doc.exists ? doc.data() : null, code, Date.now());
         if (outcome.action === 'delete') t.delete(docRef);
         if (outcome.action === 'verify') {
+            const expiresAt = Date.now() + REGISTRATION_WINDOW_MS;
             t.update(docRef, {
                 verified: true,
                 verifiedAt: FieldValue.serverTimestamp(),
-                expiresAt: Date.now() + REGISTRATION_WINDOW_MS,
+                expiresAt,
+                expireAt: Timestamp.fromMillis(expiresAt),
                 failedAttempts: 0,
                 tokenHash,
             });
