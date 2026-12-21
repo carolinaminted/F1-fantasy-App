@@ -27,6 +27,7 @@ const { LONG_RUNNING } = require("./deploy-targets");
 const { openSeason } = require("./season-ops/open");
 const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS, newVerificationToken } = require("./auth-code");
 const { resolveClientIp } = require("./client-ip");
+const { requestFields } = require("./request-fields");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
@@ -366,11 +367,12 @@ exports.registerMember = onCall({ cors: corsOrigins }, async (request) => {
 });
 
 exports.sendAuthCode = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
-  const email = normalizeEmail(request.data.email);
+  const data = requestFields(request.data);
+  const email = normalizeEmail(data.email);
   if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
   await checkRateLimit(request, 'send_auth_code', 3, 600);
-  await registration.claimInviteForEmail(db, FieldValue, request.data?.invitationCode, email);
+  await registration.claimInviteForEmail(db, FieldValue, data.invitationCode, email);
 
   const rateLimitRef = db.collection("rate_limits").doc(email);
   const rateLimitDoc = await rateLimitRef.get();
@@ -436,9 +438,10 @@ exports.sendAuthCode = onCall({ cors: corsOrigins, memory: "512MiB", secrets: em
 });
 
 exports.verifyAuthCode = onCall({ cors: corsOrigins }, async (request) => {
-    const email = normalizeEmail(request.data.email);
-    const { code } = request.data;
-    if (!email || !code) return { valid: false, message: "Missing data" };
+    const data = requestFields(request.data);
+    const email = normalizeEmail(data.email);
+    const { code } = data;
+    if (!email || typeof code !== 'string' || !code) return { valid: false, message: "Missing data" };
 
     await checkRateLimit(request, 'verify_auth_code', 10, 600);
 
@@ -482,7 +485,7 @@ exports.validateInvitationCode = onCall({ cors: corsOrigins }, async (request) =
 });
 
 exports.sendPasswordResetLink = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
-    const email = normalizeEmail(request.data.email);
+    const email = normalizeEmail(requestFields(request.data).email);
     if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
     await checkRateLimit(request, 'password_reset', 3, 600);
