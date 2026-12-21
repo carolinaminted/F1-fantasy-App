@@ -17,6 +17,7 @@ const { resolveRuntimeTarget } = require("./runtime-target");
 const { resolveRuntimeServiceAccount, resolveDeployProjectId } = require("./runtime-service-account");
 const { resolveEmailSecretNames } = require("./email-secrets");
 const { resolveCorsOrigins } = require("./cors-origins");
+const { resolveAppCheck, refuseConsumedToken } = require("./app-check");
 const { parseScoredEventIds, isSeasonInSetup } = require("./season-config");
 const { concludeSeason } = require("./season-ops/conclude");
 const { archiveSeason } = require("./season-ops/archive");
@@ -43,9 +44,15 @@ const registration = require("./registration");
 // Run as a dedicated least-privilege account instead of the default compute service account,
 // which holds roles/editor. See runtime-service-account.js for which identity lands where.
 const runtimeServiceAccount = resolveRuntimeServiceAccount();
-if (runtimeServiceAccount) {
-  setGlobalOptions({ serviceAccount: runtimeServiceAccount });
-}
+
+// App Check per project (see app-check.js). Set globally, so every callable — including any added
+// later — is enforced where the project enforces. Must run before the first onCall: the SDK reads
+// enforceAppCheck when a callable is defined.
+const appCheck = resolveAppCheck();
+setGlobalOptions({
+  enforceAppCheck: appCheck.enforce,
+  ...(runtimeServiceAccount ? { serviceAccount: runtimeServiceAccount } : {}),
+});
 
 // Every onCall answers only the app's own origins. See cors-origins.js.
 const corsOrigins = resolveCorsOrigins();
@@ -365,7 +372,8 @@ exports.registerMember = onCall({ cors: corsOrigins }, async (request) => {
     );
 });
 
-exports.sendAuthCode = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+exports.sendAuthCode = onCall({ cors: corsOrigins, consumeAppCheckToken: appCheck.consumeMailTokens, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+  refuseConsumedToken(request);
   const email = normalizeEmail(request.data.email);
   if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
@@ -481,7 +489,8 @@ exports.validateInvitationCode = onCall({ cors: corsOrigins }, async (request) =
     return { valid: true };
 });
 
-exports.sendPasswordResetLink = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+exports.sendPasswordResetLink = onCall({ cors: corsOrigins, consumeAppCheckToken: appCheck.consumeMailTokens, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+    refuseConsumedToken(request);
     const email = normalizeEmail(request.data.email);
     if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 

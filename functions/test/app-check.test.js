@@ -40,3 +40,38 @@ test('a fresh token, or a callable that does not consume, passes', () => {
   refuseConsumedToken({ app: { appId: 'x' } });
   refuseConsumedToken({});
 });
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+
+// The SDK reads enforceAppCheck when onCall is called, i.e. at definition, so the global must
+// already be set. It is not exposed on __endpoint, so the order is pinned in the source.
+test('setGlobalOptions runs before the first onCall', () => {
+  const globals = indexSource.indexOf('setGlobalOptions({');
+  const firstOnCall = indexSource.search(/\bonCall\(/);
+  assert.ok(globals > 0, 'setGlobalOptions({ not found');
+  assert.ok(globals < firstOnCall, 'setGlobalOptions must come before the first onCall(');
+});
+
+test('loading index.js on staging sets enforceAppCheck globally', () => {
+  const r = spawnSync(process.execPath, ['-e',
+    "require('./index.js'); console.log(JSON.stringify(require('firebase-functions/v2/options').getGlobalOptions()))"], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, GCLOUD_PROJECT: 'formula-fantasy-staging' },
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const options = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.equal(options.enforceAppCheck, true);
+  assert.equal(options.serviceAccount, 'lol-functions-runtime@formula-fantasy-staging.iam.gserviceaccount.com');
+});
+
+test('exactly the two mail callables consume their token and refuse a reused one first', () => {
+  const pattern = /exports\.(\w+) = onCall\(\{[^}]*consumeAppCheckToken: appCheck\.consumeMailTokens[^}]*\}, async \(request\) => \{\s*refuseConsumedToken\(request\);/g;
+  const consuming = [...indexSource.matchAll(pattern)].map((m) => m[1]).sort();
+  assert.deepEqual(consuming, ['sendAuthCode', 'sendPasswordResetLink']);
+  assert.equal(indexSource.match(/consumeAppCheckToken/g).length, 2);
+});
