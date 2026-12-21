@@ -16,6 +16,7 @@ const nodemailer = require("nodemailer");
 const { resolveRuntimeTarget } = require("./runtime-target");
 const { resolveRuntimeServiceAccount, resolveDeployProjectId } = require("./runtime-service-account");
 const { resolveEmailSecretNames } = require("./email-secrets");
+const { resolveCorsOrigins } = require("./cors-origins");
 const { parseScoredEventIds, isSeasonInSetup } = require("./season-config");
 const { concludeSeason } = require("./season-ops/conclude");
 const { archiveSeason } = require("./season-ops/archive");
@@ -45,6 +46,9 @@ const runtimeServiceAccount = resolveRuntimeServiceAccount();
 if (runtimeServiceAccount) {
   setGlobalOptions({ serviceAccount: runtimeServiceAccount });
 }
+
+// Every onCall answers only the app's own origins. See cors-origins.js.
+const corsOrigins = resolveCorsOrigins();
 
 // The Gmail app password, declared here rather than bound after the deploy. See email-secrets.js
 // for why that distinction matters and which projects are listed.
@@ -231,7 +235,7 @@ exports.updateLeaderboardOnCancellation = onDocumentWritten(
     }
 );
 
-exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
+exports.manualLeaderboardSync = onCall({ cors: corsOrigins }, async (request) => {
     const actor = requireAdmin(request, 'manual_leaderboard_sync');
 
     await checkRateLimit(request, 'manual_sync', 5, 300);
@@ -256,7 +260,7 @@ exports.manualLeaderboardSync = onCall({ cors: true }, async (request) => {
  * One admin-only callable per season lifecycle step. The step modules enforce every precondition
  * and throw a message written for the admin, which is passed back as failed-precondition.
  */
-const seasonOpCallable = (action, run, options = {}) => onCall({ cors: true, ...options }, async (request) => {
+const seasonOpCallable = (action, run, options = {}) => onCall({ cors: corsOrigins, ...options }, async (request) => {
     const actor = requireAdmin(request, action);
     await checkRateLimit(request, 'season_ops', 5, 300);
     const seasonId = request.data && request.data.seasonId;
@@ -296,7 +300,7 @@ exports.backupLeague = seasonOpCallable('season_backup', (database, { seasonId, 
 exports.startNewSeason = seasonOpCallable('season_start', resetSeason, LONG_RUNNING.startNewSeason);
 exports.openSeason = seasonOpCallable('season_open', openSeason);
 
-exports.setAdminRole = onCall({ cors: true }, async (request) => {
+exports.setAdminRole = onCall({ cors: corsOrigins }, async (request) => {
     const actor = requireAdmin(request, 'set_admin_role');
     await checkRateLimit(request, 'set_admin_role', 10, 300);
 
@@ -311,7 +315,7 @@ exports.setAdminRole = onCall({ cors: true }, async (request) => {
     return result;
 });
 
-exports.purgeMember = onCall({ cors: true }, async (request) => {
+exports.purgeMember = onCall({ cors: corsOrigins }, async (request) => {
     const actor = requireAdmin(request, 'purge_member');
     await checkRateLimit(request, 'purge_member', 10, 300);
 
@@ -330,13 +334,13 @@ exports.purgeMember = onCall({ cors: true }, async (request) => {
 
 // A member's own picks only: there is no on-behalf parameter and no admin lock bypass. Admins edit
 // another member's lineup from Admin > Users, which keeps its direct write and admin log.
-exports.submitPicks = onCall({ cors: true }, async (request) => {
+exports.submitPicks = onCall({ cors: corsOrigins }, async (request) => {
     const auth = guards.requireAuth(request);
     await checkRateLimit(request, 'submit_picks', 30, 600);
     return submitPicks(db, { auth, data: request.data, now: new Date(), FieldValue });
 });
 
-exports.createInvitationCodes = onCall({ cors: true }, async (request) => {
+exports.createInvitationCodes = onCall({ cors: corsOrigins }, async (request) => {
     const actor = requireAdmin(request, 'create_invitation_codes');
     await checkRateLimit(request, 'create_invitation_codes', 10, 300);
 
@@ -352,7 +356,7 @@ exports.createInvitationCodes = onCall({ cors: true }, async (request) => {
     return { codes };
 });
 
-exports.registerMember = onCall({ cors: true }, async (request) => {
+exports.registerMember = onCall({ cors: corsOrigins }, async (request) => {
     await checkRateLimit(request, 'register_member', 5, 600);
     return registration.registerMember(
         { db, auth: getAuth(), FieldValue, logger },
@@ -361,7 +365,7 @@ exports.registerMember = onCall({ cors: true }, async (request) => {
     );
 });
 
-exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+exports.sendAuthCode = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
   const email = normalizeEmail(request.data.email);
   if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
@@ -431,7 +435,7 @@ exports.sendAuthCode = onCall({ cors: true, memory: "512MiB", secrets: emailSecr
   return { success: true };
 });
 
-exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
+exports.verifyAuthCode = onCall({ cors: corsOrigins }, async (request) => {
     const email = normalizeEmail(request.data.email);
     const { code } = request.data;
     if (!email || !code) return { valid: false, message: "Missing data" };
@@ -464,7 +468,7 @@ exports.verifyAuthCode = onCall({ cors: true }, async (request) => {
     return { valid: true, verificationToken: token };
 });
 
-exports.validateInvitationCode = onCall({ cors: true }, async (request) => {
+exports.validateInvitationCode = onCall({ cors: corsOrigins }, async (request) => {
     const code = request.data?.code;
     // Kept as invalid-argument: deploy-portal.sh's anonymous probe expects a 400 for empty input.
     if (!code) throw new HttpsError("invalid-argument", "Code required");
@@ -477,7 +481,7 @@ exports.validateInvitationCode = onCall({ cors: true }, async (request) => {
     return { valid: true };
 });
 
-exports.sendPasswordResetLink = onCall({ cors: true, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
+exports.sendPasswordResetLink = onCall({ cors: corsOrigins, memory: "512MiB", secrets: emailSecretParams }, async (request) => {
     const email = normalizeEmail(request.data.email);
     if (!email) throw new HttpsError("invalid-argument", "A valid email address is required");
 
