@@ -7,7 +7,7 @@
 //   scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]
 //
 // --list prints every case with the deploy it waits on and exits before any network request.
-// --pending=SEC-03,B1,B2,SEC-14,SEC-06,SEC-06-FS,SEC-26,SEC-27,SEC-33 (or all) names deploys that have not landed yet: a case tagged with
+// --pending=SEC-03,B1,B2,SEC-14,SEC-06,SEC-06-FS,SEC-26,SEC-27,SEC-33,SEC-22,SEC-24 (or all) names deploys that have not landed yet: a case tagged with
 // one of them that fails reports XFAIL, "expected FAIL (pending <item>)", and does not fail the
 // run. A tagged write that a non-admin could not undo if it were accepted is not attempted while
 // its deploy is pending. Without the flag every case is held to its post-deploy expectation.
@@ -48,7 +48,7 @@ const { SEASON_CALLABLES } = createRequire(import.meta.url)('../functions/deploy
 const ADMIN_CALLABLES = ['manualLeaderboardSync', 'setAdminRole', ...SEASON_CALLABLES];
 
 const USAGE = 'usage: scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]';
-const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14', 'SEC-06', 'SEC-06-FS', 'SEC-26', 'SEC-27', 'SEC-33'];
+const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14', 'SEC-06', 'SEC-06-FS', 'SEC-26', 'SEC-27', 'SEC-33', 'SEC-22', 'SEC-24'];
 const args = process.argv.slice(2);
 const pendingArg = args.find((arg) => arg.startsWith('--pending='))?.slice('--pending='.length);
 const pendingItems = new Set(pendingArg === 'all' ? PENDING_ITEMS : pendingArg ? pendingArg.split(',') : []);
@@ -364,6 +364,17 @@ async function callableCases(member) {
     return broken.length ? fail(broken.join('; ')) : pass('16 malformed calls, none answered 5xx');
   }, { id: 'P-46', pendingUntil: 'SEC-26' });
 
+  // The address has no account, so neither request sends mail; the limit applies to it all the same.
+  await check('SEC-22', 'a second password reset for one address inside a minute is refused', async () => {
+    const payload = { email: `lol-probe-${RUN}@example.com` };
+    const first = await call('sendPasswordResetLink', payload);
+    if (first.code === 'RESOURCE_EXHAUSTED') return inconclusive('rate limited by IP before the case ran; wait 10 minutes');
+    if (first.status !== 200) return inconclusive(`first request: ${describe(first)}`);
+    const second = await call('sendPasswordResetLink', payload);
+    if (second.json?.error?.details?.reason === 'address_limited') return pass(describe(second));
+    return second.status === 200 ? fail('both requests were accepted') : inconclusive(`second request: ${describe(second)}`);
+  }, { id: 'P-53', pendingUntil: 'SEC-22' });
+
   // Rejected by the address check, before the rate limit and before any mail is sent.
   await check('SEC-05', 'sendPasswordResetLink refuses a list of addresses', async () => {
     const res = await call('sendPasswordResetLink', { email: 'a@example.com, b@example.com' });
@@ -450,6 +461,18 @@ async function orphanCases(orphan) {
 
   // Shaped to pass the B1 create rules, so only B2's blanket refusal stops them.
   const created = [];
+  await check('SEC-24', 'orphan login cannot submit picks', async () => {
+    if (!orphan) return skip(none);
+    const picks = { aTeams: [null, null], bTeam: null, aDrivers: [null, null, null], bDrivers: [null, null], fastestLap: null };
+    const res = await call('submitPicks', { eventId: 'bhr_27', picks }, { token: orphan.token });
+    const reason = res.json?.error?.details?.reason;
+    if (reason === 'not_member') return pass(describe(res));
+    if (res.status === 200) leftovers.push(`userPicks/${orphan.uid}: an admin must delete it`);
+    return res.status === 200 || reason === 'lineup'
+      ? fail(`${describe(res)}: a login with no users doc got past the member check`)
+      : inconclusive(`${describe(res)} ${reason ?? ''}: refused before the member check; is bhr_27 open?`);
+  }, { id: 'P-52', pendingUntil: 'SEC-24', irreversible: true });
+
   await check('SEC-02, SEC-03', 'orphan login cannot create its own users doc', async () => {
     if (!orphan) return skip(none);
     const path = `users/${orphan.uid}`;
