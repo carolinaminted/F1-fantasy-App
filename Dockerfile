@@ -28,7 +28,8 @@ COPY --from=build /app/.env.${BUILD_MODE} /tmp/build.env
 #
 # The CSP origins come from the same .env file Vite built the bundle from, so the
 # header cannot allow a different functions origin than the bundle calls, or block
-# Analytics in a build that starts it.
+# Analytics in a build that starts it. The App Check origins (reCAPTCHA and the token
+# endpoint) follow the same rule: allowed only when the env file sets VITE_APPCHECK_SITE_KEY.
 RUN case "$BUILD_MODE" in \
       staging|prod-staging) ;; \
       production) sed -i '/X-Robots-Tag/d' /etc/nginx/conf.d/default.conf ;; \
@@ -43,14 +44,24 @@ RUN case "$BUILD_MODE" in \
        else \
          analytics_script=''; analytics_connect=''; analytics_img=''; \
        fi \
+    && if grep -q '^VITE_APPCHECK_SITE_KEY=.' /tmp/build.env; then \
+         appcheck_script='https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/'; \
+         appcheck_frame='https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/'; \
+         appcheck_connect='https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/'; \
+       else \
+         appcheck_script=''; appcheck_frame=''; appcheck_connect=''; \
+       fi \
     && rm /tmp/build.env \
     && sed -i \
          -e "/Content-Security-Policy/ s# FUNCTIONS_ORIGIN# $functions_origin#" \
          -e "/Content-Security-Policy/ s# ANALYTICS_SCRIPT_SRC#${analytics_script:+ $analytics_script}#" \
          -e "/Content-Security-Policy/ s# ANALYTICS_CONNECT_SRC#${analytics_connect:+ $analytics_connect}#" \
          -e "/Content-Security-Policy/ s# ANALYTICS_IMG_SRC#${analytics_img:+ $analytics_img}#" \
+         -e "/Content-Security-Policy/ s# APPCHECK_SCRIPT_SRC#${appcheck_script:+ $appcheck_script}#" \
+         -e "/Content-Security-Policy/ s# APPCHECK_FRAME_SRC#${appcheck_frame:+ $appcheck_frame}#" \
+         -e "/Content-Security-Policy/ s# APPCHECK_CONNECT_SRC#${appcheck_connect:+ $appcheck_connect}#" \
          /etc/nginx/security-headers.conf \
-    && if grep -v '^#' /etc/nginx/security-headers.conf | grep -qE 'FUNCTIONS_ORIGIN|ANALYTICS_'; then echo "Unfilled CSP placeholder" >&2; exit 1; fi \
+    && if grep -v '^#' /etc/nginx/security-headers.conf | grep -qE 'FUNCTIONS_ORIGIN|ANALYTICS_|APPCHECK_'; then echo "Unfilled CSP placeholder" >&2; exit 1; fi \
     && nginx -t
 
 EXPOSE 8080

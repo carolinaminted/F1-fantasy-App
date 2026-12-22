@@ -7,7 +7,7 @@
 //   scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]
 //
 // --list prints every case with the deploy it waits on and exits before any network request.
-// --pending=SEC-03,B1,B2,SEC-14 (or all) names deploys that have not landed yet: a case tagged with
+// --pending=SEC-03,B1,B2,SEC-14,SEC-06,SEC-06-FS (or all) names deploys that have not landed yet: a case tagged with
 // one of them that fails reports XFAIL, "expected FAIL (pending <item>)", and does not fail the
 // run. A tagged write that a non-admin could not undo if it were accepted is not attempted while
 // its deploy is pending. Without the flag every case is held to its post-deploy expectation.
@@ -48,7 +48,7 @@ const { SEASON_CALLABLES } = createRequire(import.meta.url)('../functions/deploy
 const ADMIN_CALLABLES = ['manualLeaderboardSync', 'setAdminRole', ...SEASON_CALLABLES];
 
 const USAGE = 'usage: scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]';
-const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14'];
+const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14', 'SEC-06', 'SEC-06-FS'];
 const args = process.argv.slice(2);
 const pendingArg = args.find((arg) => arg.startsWith('--pending='))?.slice('--pending='.length);
 const pendingItems = new Set(pendingArg === 'all' ? PENDING_ITEMS : pendingArg ? pendingArg.split(',') : []);
@@ -158,7 +158,11 @@ const fsCreateStamped = (path, fields, stampField, token) => http(`${DOCS}:commi
 });
 const tokenEmail = (token) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).email;
 
-const call = (name, data, options = {}) => http(`${FUNCTIONS}/${name}`, { method: 'POST', body: { data }, ...options });
+const call = async (name, data, options = {}) => {
+  const limited = LIMITED_USE_CALLABLES.has(name) && options.appCheck !== false && Boolean(local.PROBE_APPCHECK_DEBUG_TOKEN);
+  const headers = limited ? { ...options.headers, 'X-Firebase-AppCheck': await exchangeAppCheck(true) } : options.headers;
+  return http(`${FUNCTIONS}/${name}`, { method: 'POST', body: { data }, ...options, headers, appCheck: limited ? false : options.appCheck });
+};
 
 // ---------------------------------------------------------------------------------------------
 // Results
@@ -217,13 +221,21 @@ async function undo(what, request) {
 // ---------------------------------------------------------------------------------------------
 // Cases
 
-async function resolveAppCheck() {
-  if (!local.PROBE_APPCHECK_DEBUG_TOKEN) return;
+// Callables that consume their App Check token on the server: each call needs a fresh
+// limited-use token, or the second one is refused as a replay.
+const LIMITED_USE_CALLABLES = new Set(['sendAuthCode', 'sendPasswordResetLink']);
+
+async function exchangeAppCheck(limitedUse) {
   const res = await http(`https://firebaseappcheck.googleapis.com/v1/projects/${PROJECT}/apps/${APP_ID}:exchangeDebugToken?key=${API_KEY}`, {
-    method: 'POST', body: { debug_token: local.PROBE_APPCHECK_DEBUG_TOKEN }, appCheck: false,
+    method: 'POST', body: { debugToken: local.PROBE_APPCHECK_DEBUG_TOKEN, limitedUse }, appCheck: false,
   });
   if (res.status !== 200 || !res.json?.token) throw new Error(`App Check debug token exchange failed: ${describe(res)}`);
-  appCheckToken = res.json.token;
+  return res.json.token;
+}
+
+async function resolveAppCheck() {
+  if (!local.PROBE_APPCHECK_DEBUG_TOKEN) return;
+  appCheckToken = await exchangeAppCheck(false);
 }
 
 async function signIn(email, password, label) {
@@ -300,9 +312,9 @@ async function callableCases(member) {
     if (res.code === 'UNAUTHENTICATED') return pass(describe(res));
     if (res.code === 'RESOURCE_EXHAUSTED') return inconclusive('rate limited before the answer; wait 10 minutes');
     return res.status < 500 ? fail(`${describe(res)}: the function ran`) : inconclusive(describe(res));
-  });
+  }, { pendingUntil: 'SEC-06' });
 
-  await check('SEC-06', 'a callable does not grant CORS to a foreign origin', async () => {
+  await check('SEC-23', 'a callable does not grant CORS to a foreign origin', async () => {
     const origin = 'https://probe-evil.example';
     const res = await http(`${FUNCTIONS}/validateInvitationCode`, {
       method: 'OPTIONS', appCheck: false,
@@ -311,6 +323,21 @@ async function callableCases(member) {
     const granted = res.headers.get('access-control-allow-origin');
     return granted === origin || granted === '*' ? fail(`Access-Control-Allow-Origin: ${granted}`) : pass(`Access-Control-Allow-Origin: ${granted ?? 'absent'}`);
   });
+
+  // The SEC-05 list-of-addresses payload is refused before the rate limit and before any mail.
+  await check('SEC-06', 'a reused limited-use App Check token is refused', async () => {
+    if (!local.PROBE_APPCHECK_DEBUG_TOKEN) return skip('set PROBE_APPCHECK_DEBUG_TOKEN in .env.probe.local');
+    const headers = { 'X-Firebase-AppCheck': await exchangeAppCheck(true) };
+    const payload = { email: 'a@example.com, b@example.com' };
+    const first = await call('sendPasswordResetLink', payload, { appCheck: false, headers });
+    if (first.code !== 'INVALID_ARGUMENT') return inconclusive(`first use: ${describe(first)}`);
+    const second = await call('sendPasswordResetLink', payload, { appCheck: false, headers });
+    return second.code === 'UNAUTHENTICATED' ? pass(`second use: ${describe(second)}`) : fail(`second use: ${describe(second)}`);
+  }, { id: 'P-44', pendingUntil: 'SEC-06' });
+
+  await check('SEC-06', 'a Firestore read without an App Check token is refused', async () => {
+    return readVerdict(await http(`${DOCS}/app_state/maintenance`, { appCheck: false }));
+  }, { id: 'P-45', pendingUntil: 'SEC-06-FS' });
 
   // Rejected by the address check, before the rate limit and before any mail is sent.
   await check('SEC-05', 'sendPasswordResetLink refuses a list of addresses', async () => {

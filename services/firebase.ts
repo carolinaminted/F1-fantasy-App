@@ -10,10 +10,29 @@ import {
 import { getFirestore } from "@firebase/firestore";
 import { getFunctions } from "@firebase/functions";
 import { getAnalytics } from "@firebase/analytics";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "@firebase/app-check";
 import { firebaseConfig } from '../firebaseConfig.ts';
+import { resolveAppCheckSettings } from './appCheck.ts';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+
+// App Check, staging only (see appCheck.ts). The debug token is read only in dev builds, so
+// `vite build` compiles the branch away and no bundle carries it.
+const appCheckSettings = resolveAppCheckSettings({
+  siteKey: import.meta.env.VITE_APPCHECK_SITE_KEY,
+  debugToken: import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined,
+});
+if (appCheckSettings) {
+  if (appCheckSettings.debugToken) {
+    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      appCheckSettings.debugToken;
+  }
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(appCheckSettings.siteKey),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
 
 // Analytics is enabled in production but intentionally not configured in staging.
 export const analytics = firebaseConfig.measurementId ? getAnalytics(app) : null;

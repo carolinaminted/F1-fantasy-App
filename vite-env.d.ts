@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_ENV_LABEL?: string;
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_PORTAL_FUNCTIONS_BASE_URL?: string;
+  readonly VITE_APPCHECK_SITE_KEY?: string;
+  readonly VITE_APPCHECK_DEBUG_TOKEN?: string;
 }
 
 interface ImportMeta {
