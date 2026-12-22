@@ -28,6 +28,8 @@ const { LONG_RUNNING } = require("./deploy-targets");
 const { openSeason } = require("./season-ops/open");
 const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS, newVerificationToken } = require("./auth-code");
 const { resolveClientIp, rateLimitKey } = require("./client-ip");
+const { claimAddressSlot, claimDailyMail } = require("./mail-limits");
+const { requestPasswordReset } = require("./password-reset");
 const { requestFields } = require("./request-fields");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
@@ -382,16 +384,7 @@ exports.sendAuthCode = onCall({ cors: corsOrigins, consumeAppCheckToken: appChec
   await checkRateLimit(request, 'send_auth_code', 3, 600);
   await registration.claimInviteForEmail(db, FieldValue, data.invitationCode, email);
 
-  const rateLimitRef = db.collection("rate_limits").doc(email);
-  const rateLimitDoc = await rateLimitRef.get();
-  if (rateLimitDoc.exists) {
-      const lastAttempt = rateLimitDoc.data().lastAttempt;
-      if (lastAttempt && Date.now() - lastAttempt.toMillis() < 60000) {
-          throw new HttpsError("resource-exhausted", "Too many attempts. Please wait 1 minute.");
-      }
-  }
-  // expireAt is the field the Firestore TTL policy deletes on ([SEC-31]).
-  await rateLimitRef.set({ lastAttempt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 60000) });
+  await claimAddressSlot(db, Timestamp, { kind: 'code', email, now: Date.now() });
 
   const credentials = emailCredentials();
   let gmailEmail = credentials.user || "your-email@gmail.com";
@@ -406,6 +399,11 @@ exports.sendAuthCode = onCall({ cors: corsOrigins, consumeAppCheckToken: appChec
 
   if (gmailEmail === "your-email@gmail.com" || gmailPassword === "your-app-password") {
       throw new HttpsError("failed-precondition", "Email service not configured.");
+  }
+
+  if (!(await claimDailyMail(db, Timestamp, { now: Date.now() }))) {
+      logger.warn("mail_daily_cap", { event: "mail_daily_cap", operation: "send_auth_code" });
+      throw new HttpsError("resource-exhausted", "Too many attempts. Please try again tomorrow.", { reason: "mail_daily_cap" });
   }
 
   const transporter = nodemailer.createTransport({ service: "gmail", auth: { user: gmailEmail, pass: gmailPassword } });
@@ -511,23 +509,7 @@ exports.sendPasswordResetLink = onCall({ cors: corsOrigins, consumeAppCheckToken
         throw new HttpsError("failed-precondition", "Email service not configured.");
     }
 
-    let resetLink;
-    try {
-        logger.info("Attempting Firebase Admin generatePasswordResetLink...");
-        resetLink = await getAuth().generatePasswordResetLink(email);
-        logger.info("Reset link generated successfully");
-    } catch (err) {
-        logger.error("STEP 1 FAILED - Firebase Admin SDK:", {
-            code: err.code,
-            message: err.message,
-            errorInfo: err.errorInfo,
-            fullError: JSON.stringify(err),
-        });
-        // Always return success to prevent email enumeration
-        return { success: true };
-    }
-
-    const htmlContent = `
+    const resetEmailHtml = (resetLink) => `
       <div style="background-color: #0A0A0A; color: #F5F5F5; font-family: 'Arial', sans-serif; padding: 40px; text-align: center; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #2C2C2C;">
         <div style="margin-bottom: 40px;">
           <div style="font-size: 36px; font-weight: 900; font-style: italic; line-height: 1; letter-spacing: -1px; margin-bottom: 5px;">
@@ -560,29 +542,15 @@ exports.sendPasswordResetLink = onCall({ cors: corsOrigins, consumeAppCheckToken
       </div>
     `;
 
-    try {
-        const transporter = nodemailer.createTransport({ 
-            service: "gmail", 
-            auth: { user: gmailEmail, pass: gmailPassword } 
-        });
-
-        logger.info("Attempting nodemailer sendMail...");
-        await transporter.sendMail({
+    const transporter = nodemailer.createTransport({ service: "gmail", auth: { user: gmailEmail, pass: gmailPassword } });
+    return requestPasswordReset({
+        db, Timestamp, logger,
+        generateLink: (address) => getAuth().generatePasswordResetLink(address),
+        sendMail: (resetLink) => transporter.sendMail({
             from: `"Lights Out League" <${gmailEmail}>`,
             to: email,
             subject: "Reset Your Password — Lights Out League",
-            html: htmlContent
-        });
-        logger.info("Email sent successfully");
-    } catch (err) {
-        logger.error("STEP 2 FAILED - Nodemailer SMTP:", {
-            code: err.code,
-            message: err.message,
-            responseCode: err.responseCode,
-            command: err.command,
-        });
-    }
-
-    // Always return success to prevent email enumeration
-    return { success: true };
+            html: resetEmailHtml(resetLink),
+        }),
+    }, { email });
 });
