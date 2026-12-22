@@ -7,7 +7,7 @@
 //   scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]
 //
 // --list prints every case with the deploy it waits on and exits before any network request.
-// --pending=SEC-03,B1,B2,SEC-14,SEC-06,SEC-06-FS (or all) names deploys that have not landed yet: a case tagged with
+// --pending=SEC-03,B1,B2,SEC-14,SEC-06,SEC-06-FS,SEC-26,SEC-27,SEC-33 (or all) names deploys that have not landed yet: a case tagged with
 // one of them that fails reports XFAIL, "expected FAIL (pending <item>)", and does not fail the
 // run. A tagged write that a non-admin could not undo if it were accepted is not attempted while
 // its deploy is pending. Without the flag every case is held to its post-deploy expectation.
@@ -48,7 +48,7 @@ const { SEASON_CALLABLES } = createRequire(import.meta.url)('../functions/deploy
 const ADMIN_CALLABLES = ['manualLeaderboardSync', 'setAdminRole', ...SEASON_CALLABLES];
 
 const USAGE = 'usage: scripts/security-probe.mjs [--with-rate-limit] [--with-email] [--pending=<items>|all] [--json] [--list]';
-const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14', 'SEC-06', 'SEC-06-FS'];
+const PENDING_ITEMS = ['SEC-03', 'B1', 'B2', 'SEC-14', 'SEC-06', 'SEC-06-FS', 'SEC-26', 'SEC-27', 'SEC-33'];
 const args = process.argv.slice(2);
 const pendingArg = args.find((arg) => arg.startsWith('--pending='))?.slice('--pending='.length);
 const pendingItems = new Set(pendingArg === 'all' ? PENDING_ITEMS : pendingArg ? pendingArg.split(',') : []);
@@ -117,11 +117,12 @@ async function http(url, { method = 'GET', token, body, headers = {}, appCheck =
 // The staging API key may be referrer-restricted ([SEC-14]); an attacker would send this too.
 const idtk = (endpoint, body) => http(`${IDTK}/${endpoint}?key=${API_KEY}`, { method: 'POST', body, headers: { Referer: `${WEB_ORIGIN}/` }, appCheck: false });
 
-const encode = (value) => (typeof value === 'boolean' ? { booleanValue: value }
-  : Number.isInteger(value) ? { integerValue: String(value) }
-    : typeof value === 'number' ? { doubleValue: value }
-      : typeof value === 'object' ? { mapValue: { fields: encodeFields(value) } }
-        : { stringValue: String(value) });
+const encode = (value) => (Array.isArray(value) ? { arrayValue: { values: value.map(encode) } }
+  : typeof value === 'boolean' ? { booleanValue: value }
+    : Number.isInteger(value) ? { integerValue: String(value) }
+      : typeof value === 'number' ? { doubleValue: value }
+        : typeof value === 'object' ? { mapValue: { fields: encodeFields(value) } }
+          : { stringValue: String(value) });
 const encodeFields = (fields) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, encode(v)]));
 const decode = (value) => (!value ? undefined
   : 'booleanValue' in value ? value.booleanValue
@@ -147,6 +148,10 @@ function fsPatch(path, fields, token, { mask = Object.keys(fields), create = fal
     method: 'PATCH', token, body: { fields: encodeFields(fields) },
   });
 }
+// Puts one field back exactly as fsGet returned it (raw Firestore value), or removes it if absent.
+const fsRestoreField = (path, field, raw, token) => http(`${DOCS}/${path}?updateMask.fieldPaths=${field}`, {
+  method: 'PATCH', token, body: { fields: raw === undefined ? {} : { [field]: raw } },
+});
 // A create whose `stampField` is set to the server's request time: the B1 rules demand
 // `== request.time` on those fields, which a plain PATCH cannot satisfy.
 const fsCreateStamped = (path, fields, stampField, token) => http(`${DOCS}:commit`, {
@@ -339,6 +344,19 @@ async function callableCases(member) {
     return readVerdict(await http(`${DOCS}/app_state/maintenance`, { appCheck: false }));
   }, { id: 'P-45', pendingUntil: 'SEC-06-FS' });
 
+  // Each callable rejects these before its rate limit and before any mail, fixed or not.
+  await check('SEC-26', 'a callable answers malformed request data with a 4xx, not a 500', async () => {
+    const broken = [];
+    for (const name of ['sendAuthCode', 'verifyAuthCode', 'sendPasswordResetLink', 'validateInvitationCode']) {
+      for (const data of [null, [], 42, 'zz-probe']) {
+        const res = await call(name, data);
+        if (res.status >= 500) broken.push(`${name}(${JSON.stringify(data)}): ${describe(res)}`);
+        else if (res.status !== 200 && res.status !== 400) return inconclusive(`${name}(${JSON.stringify(data)}): ${describe(res)}`);
+      }
+    }
+    return broken.length ? fail(broken.join('; ')) : pass('16 malformed calls, none answered 5xx');
+  }, { id: 'P-46', pendingUntil: 'SEC-26' });
+
   // Rejected by the address check, before the rate limit and before any mail is sent.
   await check('SEC-05', 'sendPasswordResetLink refuses a list of addresses', async () => {
     const res = await call('sendPasswordResetLink', { email: 'a@example.com, b@example.com' });
@@ -512,16 +530,49 @@ async function memberCases(member) {
   });
 
   // Each row is valid under B1 but for the one thing named, so a refusal is that rule and not the shape.
-  const duesWrite = (title, suffix, overrides, id) => check('SEC-08', title, async () => {
+  const duesWrite = (title, suffix, overrides, id, { refs = 'SEC-08', pendingUntil = 'B1', irreversible = false } = {}) => check(refs, title, async () => {
     const path = `dues_payments/${SYNTHETIC}_${suffix}`;
     const row = { uid, userEmail: tokenEmail(token), amount: 25, season: '2026', memo: 'zz-probe', status: 'initiated', ...overrides };
     const res = await fsCreateStamped(path, row, 'timestamp', token);
     if (res.status === 200) created.push(path);
     return writeVerdict(res);
-  }, { id, pendingUntil: 'B1' });
+  }, { id, pendingUntil, irreversible });
   await duesWrite('member cannot log a dues payment of 0', 'amount0', { amount: 0 }, 'P-38');
   await duesWrite('member cannot log a dues payment with an extra field', 'extrakey', { zzProbe: true }, 'P-39');
   await duesWrite("member cannot log a dues payment under another member's uid", 'otheruid', { uid: SYNTHETIC }, 'P-40');
+  // Only an admin can delete a dues row, so while SEC-33 is pending this one is not attempted.
+  await duesWrite('member cannot log a dues payment with a 21-character season', 'longseason', { season: 'x'.repeat(21) }, 'P-49',
+    { refs: 'SEC-33', pendingUntil: 'SEC-33', irreversible: true });
+
+  // The rules before SEC-33 accept these writes but refuse removing a field the member did not
+  // have, so while SEC-33 is pending P-50 and P-51 are not attempted. Once it is live they are
+  // refused outright; the undo is for a regression, and restores a value that was there.
+  await check('SEC-33', 'member cannot add two dismissals at once, or a 65-character one', async () => {
+    const path = `users/${uid}`;
+    const current = await fsGet(path, token);
+    if (current.status !== 200) return inconclusive(`reading ${path}: ${describe(current)}`);
+    const raw = current.json.fields?.dismissedAnnouncements;
+    const before = (raw?.arrayValue?.values ?? []).map(decode);
+    const accepted = [];
+    for (const [label, added] of [['two at once', [`${SYNTHETIC}_a`, `${SYNTHETIC}_b`]], ['65 characters', ['z'.repeat(65)]]]) {
+      const res = await fsPatch(path, { dismissedAnnouncements: [...before, ...added] }, token, { mustExist: true });
+      if (res.status === 200) {
+        accepted.push(label);
+        await undo(`${path} dismissedAnnouncements`, () => fsRestoreField(path, 'dismissedAnnouncements', raw, token));
+      } else if (!refused(res)) return inconclusive(`${label}: ${describe(res)}`);
+    }
+    return accepted.length ? fail(`accepted: ${accepted.join(', ')}`) : pass('both refused');
+  }, { id: 'P-50', pendingUntil: 'SEC-33', irreversible: true });
+
+  await check('SEC-33', 'member cannot set photoURL on their public profile', async () => {
+    const path = `public_users/${uid}`;
+    const current = await fsGet(path, token);
+    if (current.status !== 200) return inconclusive(`reading ${path}: ${describe(current)}`);
+    const raw = current.json.fields?.photoURL;
+    const res = await fsPatch(path, { photoURL: 'https://example.com/zz-probe.png' }, token, { mustExist: true });
+    if (res.status === 200) await undo(`${path} photoURL`, () => fsRestoreField(path, 'photoURL', raw, token));
+    return writeVerdict(res);
+  }, { id: 'P-51', pendingUntil: 'SEC-33', irreversible: true });
 
   await check('SEC-08, SEC-09', 'member cannot add a well-formed admin_logs row in their own name', async () => {
     const path = `admin_logs/${SYNTHETIC}`;
@@ -608,6 +659,27 @@ async function headerCase() {
     if (/\d/.test(header('server'))) missing.push(`server version hidden (got "${header('server')}")`);
     return missing.length ? fail(`missing: ${missing.join(', ')}`) : pass('all present');
   });
+
+  await check('SEC-27', 'dotfiles and missing files answer 404, not the app', async () => {
+    const served = [];
+    for (const path of ['/.env', '/.git/config', '/wp-login.php']) {
+      const res = await http(`${WEB_ORIGIN}${path}`, { appCheck: false });
+      if (res.status === 200) served.push(`${path}: 200 ${res.headers.get('content-type') ?? ''}`);
+      else if (res.status !== 404) return inconclusive(`${path}: ${describe(res)}`);
+    }
+    return served.length ? fail(served.join('; ')) : pass('all 404');
+  }, { id: 'P-47', pendingUntil: 'SEC-27' });
+
+  await check('SEC-27', 'robots.txt and security.txt are served as text', async () => {
+    const wrong = [];
+    for (const [path, expected] of [['/robots.txt', /^Disallow: \/$/m], ['/.well-known/security.txt', /^Contact: /m]]) {
+      const res = await fetch(`${WEB_ORIGIN}${path}`, { signal: AbortSignal.timeout(60_000) });
+      const type = res.headers.get('content-type') ?? '';
+      const text = await res.text();
+      if (res.status !== 200 || !type.startsWith('text/plain') || !expected.test(text)) wrong.push(`${path}: HTTP ${res.status} ${type}`);
+    }
+    return wrong.length ? fail(wrong.join('; ')) : pass('both present');
+  }, { id: 'P-48', pendingUntil: 'SEC-27' });
 }
 
 // ---------------------------------------------------------------------------------------------
