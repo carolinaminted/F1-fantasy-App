@@ -329,15 +329,22 @@ async function callableCases(member) {
     return granted === origin || granted === '*' ? fail(`Access-Control-Allow-Origin: ${granted}`) : pass(`Access-Control-Allow-Origin: ${granted ?? 'absent'}`);
   });
 
+  // Google's consume check accepts a limited-use token once or twice, never more (measured
+  // 2026-12-22: 30 tokens, 8 uses each), and the second use is an accepted risk. A third is not.
   // The SEC-05 list-of-addresses payload is refused before the rate limit and before any mail.
-  await check('SEC-06', 'a reused limited-use App Check token is refused', async () => {
+  await check('SEC-06', 'a limited-use App Check token works at most twice', async () => {
     if (!local.PROBE_APPCHECK_DEBUG_TOKEN) return skip('set PROBE_APPCHECK_DEBUG_TOKEN in .env.probe.local');
     const headers = { 'X-Firebase-AppCheck': await exchangeAppCheck(true) };
     const payload = { email: 'a@example.com, b@example.com' };
-    const first = await call('sendPasswordResetLink', payload, { appCheck: false, headers });
-    if (first.code !== 'INVALID_ARGUMENT') return inconclusive(`first use: ${describe(first)}`);
-    const second = await call('sendPasswordResetLink', payload, { appCheck: false, headers });
-    return second.code === 'UNAUTHENTICATED' ? pass(`second use: ${describe(second)}`) : fail(`second use: ${describe(second)}`);
+    const uses = 6;
+    let accepted = 0;
+    for (let use = 1; use <= uses; use++) {
+      const res = await call('sendPasswordResetLink', payload, { appCheck: false, headers });
+      if (res.code === 'INVALID_ARGUMENT') accepted++;
+      else if (use === 1 || res.code !== 'UNAUTHENTICATED') return inconclusive(`use ${use}: ${describe(res)}`);
+    }
+    const detail = `accepted ${accepted} of ${uses} uses`;
+    return accepted <= 2 ? pass(detail) : fail(detail);
   }, { id: 'P-44', pendingUntil: 'SEC-06' });
 
   await check('SEC-06', 'a Firestore read without an App Check token is refused', async () => {
