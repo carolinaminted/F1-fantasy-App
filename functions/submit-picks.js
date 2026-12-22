@@ -68,10 +68,17 @@ const submitPicks = async (db, { auth, data, now, FieldValue }) => {
   }
 
   const lineup = validatePickShape(picks);
+  const profileRef = db.doc(`users/${uid}`);
   const picksRef = db.doc(`userPicks/${uid}`);
   const entitiesRef = db.doc('app_state/entities');
 
   await db.runTransaction(async (t) => {
+    // A login alone is not membership, as in isMember() in firestore.rules: a purged member's token
+    // works until it expires, and scoring would put their picks back on the leaderboard ([SEC-24]).
+    // Read here, not earlier, so a purge that lands mid-submission still refuses it.
+    if (!(await t.get(profileRef)).exists) {
+      throw refuse('permission-denied', 'not_member', 'Only league members can submit picks.');
+    }
     const picksSnap = await t.get(picksRef);
     const entitiesSnap = await t.get(entitiesRef);
     const stored = picksSnap.exists ? picksSnap.data() : {};

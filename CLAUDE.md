@@ -362,7 +362,8 @@ older model until the post-test release.
   the field it reads was forgeable.
 - **The browser no longer writes these; a callable does.** `registerMember` creates the Auth user,
   `users` and `public_users` and consumes the invite in one transaction.
-  `submitPicks` writes a member's own lineup after checking the lock, class quotas and entities, and
+  `submitPicks` writes a member's own lineup after checking membership, the lock, class quotas and
+  entities, and
   stamps `submittedAt` / `submittedBy`; admins edit another member's picks directly from Admin >
   Users, logged as `admin_pick_override`. `createInvitationCodes` generates codes with
   `crypto.randomInt`. `setAdminRole` as above. `purgeMember` deletes a member's Auth account, then

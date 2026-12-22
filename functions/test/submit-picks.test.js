@@ -16,6 +16,7 @@ const activeSeason = (scoredEventIds = ['aus_27', 'bhr_27']) => (
 
 // aus_27 locked on 27 Feb; bhr_27 is a sprint weekend that locks at sprint qualifying, 12 Mar 15:30Z.
 const league = (overrides = {}) => fakeFirestore({
+  'users/m1': { displayName: 'M' },
   'season_config/current': activeSeason(),
   'app_state/season_calendar': { events: [{ id: 'aus_27', round: 1, hasSprint: false }, { id: 'bhr_27', round: 2, hasSprint: true }] },
   'app_state/event_schedules': {
@@ -50,6 +51,27 @@ test('a first submission creates the picks document', async () => {
   const db = league();
   await submit(db, { eventId: 'bhr_27', picks: VALID });
   assert.deepEqual(storedPicks(db), { bhr_27: { ...VALID, submittedAt: 'SERVER_TIMESTAMP', submittedBy: 'm1' } });
+});
+
+test('refuses a login with no users document, admin claim or not, and writes nothing ([SEC-24])', async () => {
+  for (const auth of [{ uid: 'orphan', token: {} }, { uid: 'orphan', token: { admin: true } }]) {
+    const db = league();
+    await assert.rejects(submit(db, { eventId: 'bhr_27', picks: VALID }, auth), refusedWith('permission-denied', 'not_member'));
+    assert.equal(db.docs.has('userPicks/orphan'), false);
+  }
+});
+
+// A read before the transaction would miss this: purgeMember deletes the profile and picks together.
+test('refuses a member purged while their submission is in flight', async () => {
+  const db = league({ 'userPicks/m1': { aus_27: VALID } });
+  const { runTransaction } = db;
+  db.runTransaction = async (...args) => {
+    db.docs.delete('users/m1');
+    db.docs.delete('userPicks/m1');
+    return runTransaction.apply(db, args);
+  };
+  await assert.rejects(submit(db, { eventId: 'bhr_27', picks: VALID }), refusedWith('permission-denied', 'not_member'));
+  assert.equal(storedPicks(db), undefined);
 });
 
 test('a resubmission keeps the penalty an admin set, whatever the payload says', async () => {
