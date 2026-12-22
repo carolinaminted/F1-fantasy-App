@@ -11,11 +11,14 @@ export const OTHER_TIME = '2026-11-01T12:00:00Z';
 export const NOW = '$REQUEST_TIME';
 export const EARLIER = '$OTHER_TIME';
 
+// `mirror` is users/{uid}.isAdmin. isAdmin() needs it as well as the claim ([SEC-30]), so `revoked`
+// is an admin whose role was just removed but whose ID token has not expired.
 export const ROLES = {
   anon: null,
-  member: { uid: 'm1', token: { email: 'member@example.com' }, member: true },
-  other: { uid: 'm2', token: { email: 'other@example.com' }, member: true },
-  admin: { uid: 'a1', token: { email: 'admin@example.com', admin: true }, member: true },
+  member: { uid: 'm1', token: { email: 'member@example.com' }, member: true, mirror: false },
+  other: { uid: 'm2', token: { email: 'other@example.com' }, member: true, mirror: false },
+  admin: { uid: 'a1', token: { email: 'admin@example.com', admin: true }, member: true, mirror: true },
+  revoked: { uid: 'a2', token: { email: 'revoked@example.com', admin: true }, member: true, mirror: false },
   orphan: { uid: 'o1', token: { email: 'orphan@example.com' }, member: false },
 };
 
@@ -57,6 +60,13 @@ export const expandCase = ([, role, method, path, incoming, existing, expect]) =
       args: [{ exactValue: `${DOCS}/users/${who.uid}` }],
       result: { value: who.member },
     }];
+    if (who.member) {
+      testCase.functionMocks.push({
+        function: 'get',
+        args: [{ exactValue: `${DOCS}/users/${who.uid}` }],
+        result: { value: { data: { isAdmin: who.mirror } } },
+      });
+    }
   }
   return testCase;
 };

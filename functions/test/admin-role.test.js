@@ -12,11 +12,13 @@ const hasCode = (code) => (error) => error.code === code;
 
 const fakeAuth = (users) => ({
   users,
+  revoked: [],
   getUser: async (uid) => {
     if (!users[uid]) throw Object.assign(new Error('missing'), { code: 'auth/user-not-found' });
     return { uid, customClaims: users[uid].customClaims };
   },
   setCustomUserClaims: async (uid, claims) => { users[uid].customClaims = claims; },
+  async revokeRefreshTokens(uid) { this.revoked.push(uid); },
 });
 const fakeDb = (docs) => ({
   docs,
@@ -71,6 +73,7 @@ test('setAdminRole grants the claim and mirrors it', async () => {
   assert.deepEqual(await setAdminRole({ auth, db }, { actorUid: 'a', uid: 'm', admin: true }), { uid: 'm', admin: true });
   assert.deepEqual(auth.users.m.customClaims, { beta: true, admin: true });
   assert.equal(db.docs['users/m'].isAdmin, true);
+  assert.deepEqual(auth.revoked, [], 'a grant leaves the session alone');
 });
 
 test('setAdminRole revokes the claim and mirrors it', async () => {
@@ -79,6 +82,7 @@ test('setAdminRole revokes the claim and mirrors it', async () => {
   await setAdminRole({ auth, db }, { actorUid: 'a', uid: 'm', admin: false });
   assert.deepEqual(auth.users.m.customClaims, {});
   assert.equal(db.docs['users/m'].isAdmin, false);
+  assert.deepEqual(auth.revoked, ['m'], 'a revoke ends the session so it cannot renew');
 });
 
 test('setAdminRole will not let an admin revoke themselves', async () => {
@@ -86,6 +90,7 @@ test('setAdminRole will not let an admin revoke themselves', async () => {
   const db = fakeDb({ 'users/a': { isAdmin: true } });
   await assert.rejects(setAdminRole({ auth, db }, { actorUid: 'a', uid: 'a', admin: false }), hasCode('failed-precondition'));
   assert.deepEqual(auth.users.a.customClaims, { admin: true });
+  assert.deepEqual(auth.revoked, []);
 });
 
 test('setAdminRole refuses malformed input', async () => {

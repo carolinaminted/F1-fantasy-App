@@ -8,11 +8,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Authority is the custom claim set by setAdminRole ([SEC-01]). users/{uid}.isAdmin is only a
-    // display mirror and no rule reads it. .get() because setAdminRole deletes the claim on revoke,
-    // so a non-admin token carries no admin key and a bare .admin would error.
+    // Authority is the custom claim set by setAdminRole ([SEC-01]). .get() because setAdminRole
+    // deletes the claim on revoke, so a non-admin token carries no admin key and a bare .admin
+    // would error. The users/{uid}.isAdmin mirror is required too, so removing an admin takes
+    // effect at once rather than when their ID token expires ([SEC-30]). Only the Admin SDK
+    // writes the mirror: neither the owner nor an admin may change it from a client.
     function isAdmin() {
-      return isSignedIn() && request.auth.token.get('admin', false) == true;
+      return isSignedIn() && request.auth.token.get('admin', false) == true
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
     }
 
     // A login alone is not membership: a purged member's login, or one left by a failed
@@ -39,6 +43,15 @@ service cloud.firestore {
         && v.matches('^[a-zA-Z\\x{00C0}-\\x{00FF} \'.-]+$');
     }
 
+    // dismissAnnouncementForUser adds one id per write with arrayUnion. Rules cannot check every
+    // element of a list, so check the one being added and cap the total ([SEC-33]).
+    function validDismissals(next, prev) {
+      return next is list && next.size() <= 500
+        && next.removeAll(prev).size() <= 1
+        && (next.removeAll(prev).size() == 0
+          || (next.removeAll(prev)[0] is string && next.removeAll(prev)[0].size() <= 64));
+    }
+
     // affectedKeys, not changedKeys: changedKeys ignores a key being added, which is how a member
     // could add isAdmin to their own profile ([SEC-02]).
     function changed() {
@@ -57,7 +70,8 @@ service cloud.firestore {
           && (!('displayName' in changed()) || validDisplayName(request.resource.data.displayName))
           && (!('firstName' in changed()) || validRealName(request.resource.data.firstName))
           && (!('lastName' in changed()) || validRealName(request.resource.data.lastName))
-          && (!('dismissedAnnouncements' in changed()) || request.resource.data.dismissedAnnouncements is list))
+          && (!('dismissedAnnouncements' in changed())
+            || validDismissals(request.resource.data.dismissedAnnouncements, resource.data.get('dismissedAnnouncements', []))))
         || (isAdmin() && !changed().hasAny(['isAdmin', 'email', 'createdAt']));
 
       allow delete: if isAdmin();
@@ -75,10 +89,10 @@ service cloud.firestore {
       // registerMember creates the entry ([SEC-03]); the scorer owns points and rank.
       allow create: if false;
 
+      // No client reads or writes photoURL, so the owner may not set it ([SEC-33]).
       allow update: if isAdmin() || (isOwner(userId)
-        && changed().hasOnly(['displayName', 'photoURL'])
-        && (!('displayName' in changed()) || validDisplayName(request.resource.data.displayName))
-        && (!('photoURL' in changed()) || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 500)));
+        && changed().hasOnly(['displayName'])
+        && (!('displayName' in changed()) || validDisplayName(request.resource.data.displayName)));
 
       allow delete: if isAdmin();
     }
@@ -145,6 +159,7 @@ service cloud.firestore {
         && request.resource.data.amount > 0
         && request.resource.data.amount <= 1000
         && request.resource.data.season is string
+        && request.resource.data.season.matches('^[A-Za-z0-9_-]{1,20}$')
         && request.resource.data.memo is string
         && request.resource.data.memo.size() <= 120
         && request.resource.data.status == 'initiated'

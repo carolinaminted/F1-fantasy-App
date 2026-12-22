@@ -17,11 +17,26 @@ test('a signed-out read has null auth and no mocks', () => {
 test('a member carries uid, token and an exists() mock for their profile', () => {
   const tc = expandCase(['member read', 'member', 'get', 'userPicks/m2', null, {}, 'ALLOW']);
   assert.deepEqual(tc.request.auth, { uid: 'm1', token: ROLES.member.token });
-  assert.deepEqual(tc.functionMocks, [{
+  assert.deepEqual(tc.functionMocks[0], {
     function: 'exists',
     args: [{ exactValue: `${DOCS}/users/m1` }],
     result: { value: true },
-  }]);
+  });
+});
+
+test("an admin's profile mirrors the claim through a get() mock", () => {
+  const tc = expandCase(['admin read', 'admin', 'get', 'users/m1', null, {}, 'ALLOW']);
+  assert.deepEqual(tc.functionMocks[1], {
+    function: 'get',
+    args: [{ exactValue: `${DOCS}/users/a1` }],
+    result: { value: { data: { isAdmin: true } } },
+  });
+});
+
+test('a removed admin still holds the claim but their profile says otherwise', () => {
+  const tc = expandCase(['revoked read', 'revoked', 'get', 'users/m1', null, {}, 'DENY']);
+  assert.equal(tc.request.auth.token.admin, true);
+  assert.deepEqual(tc.functionMocks[1].result, { value: { data: { isAdmin: false } } });
 });
 
 test('an orphan login is signed in but has no profile', () => {
