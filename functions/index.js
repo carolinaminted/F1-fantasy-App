@@ -27,7 +27,7 @@ const { resolveBackupBucket } = require("./backup-buckets");
 const { LONG_RUNNING } = require("./deploy-targets");
 const { openSeason } = require("./season-ops/open");
 const { evaluateCodeAttempt, REGISTRATION_WINDOW_MS, newVerificationToken } = require("./auth-code");
-const { resolveClientIp } = require("./client-ip");
+const { resolveClientIp, rateLimitKey } = require("./client-ip");
 const { normalizeEmail } = require("./email-address");
 const guards = require("./auth-guards");
 const { setAdminRole } = require("./admin-role");
@@ -196,8 +196,8 @@ const getClientIp = (request) => {
 
 const checkRateLimit = async (request, operation, limit, windowSeconds) => {
     const ip = getClientIp(request);
-    const safeIp = ip.replace(/[^a-zA-Z0-9]/g, '_');
-    const docRef = db.collection('rate_limits_ip').doc(`${operation}_${safeIp}`);
+    const bucket = rateLimitKey(ip);
+    const docRef = db.collection('rate_limits_ip').doc(`${operation}_${bucket.replace(/[^a-zA-Z0-9]/g, '_')}`);
 
     await db.runTransaction(async (t) => {
         const doc = await t.get(docRef);
@@ -212,7 +212,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
         } else {
             if (data.count >= limit) {
                 // The raw header is logged so the trusted hop count in client-ip.js can be checked against real traffic.
-                logger.warn("rate_limited", { event: "rate_limited", operation, ip, xForwardedFor: request.rawRequest?.headers?.["x-forwarded-for"] ?? null });
+                logger.warn("rate_limited", { event: "rate_limited", operation, ip, bucket, xForwardedFor: request.rawRequest?.headers?.["x-forwarded-for"] ?? null });
                 throw new HttpsError('resource-exhausted', `Too many attempts. Please try again in ${Math.ceil((data.resetTime.seconds - now.seconds) / 60)} minutes.`, { reason: 'rate_limited' });
             }
             t.update(docRef, { count: data.count + 1 });

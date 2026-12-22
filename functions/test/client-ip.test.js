@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { TRUSTED_HOPS, resolveClientIp } = require('../client-ip');
+const { TRUSTED_HOPS, resolveClientIp, rateLimitKey } = require('../client-ip');
 
 test('trusts one hop from the end by default', () => {
   assert.equal(TRUSTED_HOPS, 1);
@@ -46,4 +46,37 @@ test('falls back to the socket address when the header is missing or empty', () 
 
 test('reports unknown when nothing identifies the caller', () => {
   assert.equal(resolveClientIp(undefined, undefined), 'unknown');
+});
+
+test('rateLimitKey leaves IPv4 and unknown callers as they are', () => {
+  assert.equal(rateLimitKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(rateLimitKey('unknown'), 'unknown');
+});
+
+test('rateLimitKey puts every address in one IPv6 /64 in the same bucket', () => {
+  const keys = ['2001:db8:1:2::42', '2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:0DB8:0001:0002:0:0:0:1'].map(rateLimitKey);
+  assert.deepEqual(new Set(keys), new Set(['2001:db8:1:2::/64']));
+});
+
+test('rateLimitKey keeps neighbouring /64s apart', () => {
+  assert.notEqual(rateLimitKey('2001:db8:1:2::1'), rateLimitKey('2001:db8:1:3::1'));
+});
+
+test('rateLimitKey expands a compressed prefix', () => {
+  assert.equal(rateLimitKey('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(rateLimitKey('::1'), '0:0:0:0::/64');
+});
+
+test('rateLimitKey reads an IPv4-mapped address as the IPv4 caller it is', () => {
+  assert.equal(rateLimitKey('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(rateLimitKey('::FFFF:cb00:7107'), '203.0.113.7');
+});
+
+test('rateLimitKey drops a zone id and brackets', () => {
+  assert.equal(rateLimitKey('[2001:db8:1:2::42]'), '2001:db8:1:2::/64');
+  assert.equal(rateLimitKey('fe80::1%eth0'), 'fe80:0:0:0::/64');
+});
+
+test('rateLimitKey leaves a string that is not an address alone', () => {
+  assert.equal(rateLimitKey('not:an:ip'), 'not:an:ip');
 });
