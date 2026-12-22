@@ -13,9 +13,8 @@ const withAdminClaim = (customClaims, admin) => {
  *
  * The claim is written first: if the mirror write then fails, authority is already correct and
  * only the Manage Users badge is stale. A revoke also revokes the member's refresh tokens, so the
- * session cannot renew and they must sign in again ([SEC-30]). The rules also require the mirror,
- * so Firestore refuses at once; the callables read only the claim, so the ID token already issued
- * passes requireAdmin until it expires, up to an hour.
+ * session cannot renew and they must sign in again ([SEC-30]). The rules and requireAdmin also
+ * require the mirror, so the ID token already issued stops working for both at once.
  */
 const setAdminRole = async ({ auth, db }, { actorUid, uid, admin }) => {
   if (typeof uid !== 'string' || !uid || uid.length > 128 || typeof admin !== 'boolean') {

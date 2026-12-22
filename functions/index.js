@@ -221,7 +221,7 @@ const checkRateLimit = async (request, operation, limit, windowSeconds) => {
     });
 };
 
-const requireAdmin = (request, action) => guards.requireAdmin(request, action, logger);
+const requireAdmin = (request, action) => guards.requireAdmin(db, request, action, logger);
 const auditAdminAction = (auth, entry) => guards.auditAdminAction({ db, FieldValue, logger }, auth, entry);
 
 // --- EXPORTED FUNCTIONS ---
@@ -244,7 +244,7 @@ exports.updateLeaderboardOnCancellation = onDocumentWritten(
 );
 
 exports.manualLeaderboardSync = onCall({ cors: corsOrigins }, async (request) => {
-    const actor = requireAdmin(request, 'manual_leaderboard_sync');
+    const actor = await requireAdmin(request, 'manual_leaderboard_sync');
 
     await checkRateLimit(request, 'manual_sync', 5, 300);
 
@@ -269,7 +269,7 @@ exports.manualLeaderboardSync = onCall({ cors: corsOrigins }, async (request) =>
  * and throw a message written for the admin, which is passed back as failed-precondition.
  */
 const seasonOpCallable = (action, run, options = {}) => onCall({ cors: corsOrigins, ...options }, async (request) => {
-    const actor = requireAdmin(request, action);
+    const actor = await requireAdmin(request, action);
     await checkRateLimit(request, 'season_ops', 5, 300);
     const seasonId = request.data && request.data.seasonId;
     if (typeof seasonId !== 'string' || !seasonId) {
@@ -309,7 +309,7 @@ exports.startNewSeason = seasonOpCallable('season_start', resetSeason, LONG_RUNN
 exports.openSeason = seasonOpCallable('season_open', openSeason);
 
 exports.setAdminRole = onCall({ cors: corsOrigins }, async (request) => {
-    const actor = requireAdmin(request, 'set_admin_role');
+    const actor = await requireAdmin(request, 'set_admin_role');
     await checkRateLimit(request, 'set_admin_role', 10, 300);
 
     const { uid, admin: grant } = request.data || {};
@@ -324,7 +324,7 @@ exports.setAdminRole = onCall({ cors: corsOrigins }, async (request) => {
 });
 
 exports.purgeMember = onCall({ cors: corsOrigins }, async (request) => {
-    const actor = requireAdmin(request, 'purge_member');
+    const actor = await requireAdmin(request, 'purge_member');
     await checkRateLimit(request, 'purge_member', 10, 300);
 
     const uid = request.data?.uid;
@@ -349,7 +349,7 @@ exports.submitPicks = onCall({ cors: corsOrigins }, async (request) => {
 });
 
 exports.createInvitationCodes = onCall({ cors: corsOrigins }, async (request) => {
-    const actor = requireAdmin(request, 'create_invitation_codes');
+    const actor = await requireAdmin(request, 'create_invitation_codes');
     await checkRateLimit(request, 'create_invitation_codes', 10, 300);
 
     const codes = await invitationCodes.createInvitationCodes(db, FieldValue, {

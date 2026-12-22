@@ -351,11 +351,12 @@ The pen-test hardening (`[SEC-00]`) is on `staging` and not yet on `prod`. Produ
 older model until the post-test release.
 
 - **Admin authority is the `admin` custom claim.** Rules' `isAdmin()` reads
-  `request.auth.token.admin` and also requires the `users/{uid}.isAdmin` mirror, so a removed admin
-  loses Firestore access at once (`[SEC-30]`); callables check the claim alone. The `setAdminRole`
+  `request.auth.token.admin` and also requires the `users/{uid}.isAdmin` mirror, and so does
+  `requireAdmin` in the callables, so a removed admin loses both at once (`[SEC-30]`, `[SEC-36]`).
+  `requireAdmin` is async: a call site without `await` would let every caller in. The `setAdminRole`
   callable sets both, claim first, revokes the session's refresh tokens on a removal, and refuses
   to let an admin remove their own role. An account with the claim but not the mirror is not an
-  admin to the rules. The one-time
+  admin to either. The one-time
   move from the field to the claim is `functions/scripts/bootstrap-admin-claims.js`: staging only,
   a dry run by default, and `--apply --grant <uid,...>` with the genuine admins named by hand, since
   the field it reads was forgeable.

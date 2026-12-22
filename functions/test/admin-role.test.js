@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { requireAuth, requireAdmin, logAdminActionServer } = require('../auth-guards');
 const { setAdminRole, withAdminClaim } = require('../admin-role');
 const { parseArguments, planClaims, resolveGrants } = require('../scripts/bootstrap-admin-claims');
@@ -24,7 +26,7 @@ const fakeDb = (docs) => ({
   docs,
   collection: (name) => ({
     doc: (id) => ({
-      get: async () => ({ exists: `${name}/${id}` in docs }),
+      get: async () => ({ exists: `${name}/${id}` in docs, data: () => docs[`${name}/${id}`] }),
       update: async (data) => { Object.assign(docs[`${name}/${id}`], data); },
     }),
     add: async (data) => { docs[`${name}/auto${Object.keys(docs).length}`] = data; },
@@ -35,30 +37,59 @@ test('requireAuth refuses a caller with no token', () => {
   assert.throws(() => requireAuth({}), hasCode('unauthenticated'));
 });
 
-test('requireAdmin accepts only the admin claim', () => {
+const adminDb = () => fakeDb({ 'users/a': { isAdmin: true }, 'users/m': { isAdmin: false }, 'users/old': {} });
+const caller = (uid, token = { admin: true }) => ({ auth: { uid, token } });
+
+test('requireAdmin accepts the admin claim backed by the profile mirror', async () => {
   const logger = quietLogger();
-  const admin = { auth: { uid: 'a', token: { admin: true } } };
-  assert.equal(requireAdmin(admin, 'sync', logger).uid, 'a');
+  assert.equal((await requireAdmin(adminDb(), caller('a'), 'sync', logger)).uid, 'a');
   assert.deepEqual(logger.warnings, []);
 });
 
-test('requireAdmin refuses a member and logs a structured event', () => {
+test('requireAdmin refuses a member and logs a structured event', async () => {
   const logger = quietLogger();
-  assert.throws(() => requireAdmin({ auth: { uid: 'm', token: {} } }, 'sync', logger), hasCode('permission-denied'));
+  await assert.rejects(requireAdmin(adminDb(), caller('m', {}), 'sync', logger), hasCode('permission-denied'));
   assert.deepEqual(logger.warnings, [{
     message: 'unauthorized_admin_attempt',
     fields: { event: 'unauthorized_admin_attempt', action: 'sync', uid: 'm' },
   }]);
 });
 
-test('requireAdmin refuses a truthy claim that is not exactly true', () => {
-  ['true', 1, {}].forEach((value) => {
-    assert.throws(() => requireAdmin({ auth: { uid: 'm', token: { admin: value } } }, 'sync', quietLogger()), hasCode('permission-denied'));
-  });
+test('requireAdmin refuses a removed admin whose token still carries the claim ([SEC-36])', async () => {
+  for (const uid of ['m', 'old', 'purged']) {
+    const logger = quietLogger();
+    await assert.rejects(requireAdmin(adminDb(), caller(uid), 'sync', logger), hasCode('permission-denied'), uid);
+    assert.equal(logger.warnings.length, 1, uid);
+  }
 });
 
-test('requireAdmin refuses an unauthenticated caller before looking for a claim', () => {
-  assert.throws(() => requireAdmin({}, 'sync', quietLogger()), hasCode('unauthenticated'));
+test('requireAdmin refuses the mirror without the claim', async () => {
+  await assert.rejects(requireAdmin(adminDb(), caller('a', {}), 'sync', quietLogger()), hasCode('permission-denied'));
+});
+
+test('requireAdmin refuses a truthy claim or mirror that is not exactly true', async () => {
+  for (const value of ['true', 1, {}]) {
+    await assert.rejects(requireAdmin(adminDb(), caller('a', { admin: value }), 'sync', quietLogger()), hasCode('permission-denied'));
+    await assert.rejects(requireAdmin(fakeDb({ 'users/a': { isAdmin: value } }), caller('a'), 'sync', quietLogger()), hasCode('permission-denied'));
+  }
+});
+
+test('requireAdmin refuses an unauthenticated caller before any read', async () => {
+  const noReads = { collection: () => { throw new Error('read attempted'); } };
+  await assert.rejects(requireAdmin(noReads, {}, 'sync', quietLogger()), hasCode('unauthenticated'));
+});
+
+test('requireAdmin lets a failed read stop the call', async () => {
+  const down = { collection: () => ({ doc: () => ({ get: async () => { throw new Error('unavailable'); } }) }) };
+  await assert.rejects(requireAdmin(down, caller('a'), 'sync', quietLogger()), /unavailable/);
+});
+
+// A forgotten await would leave a pending promise in place of the actor and let every caller in.
+test('index.js awaits requireAdmin at every call site', () => {
+  const lines = readFileSync(join(__dirname, '../index.js'), 'utf8').split('\n')
+    .filter((line) => /\brequireAdmin\(/.test(line) && !line.includes('guards.requireAdmin('));
+  assert.equal(lines.length, 5);
+  for (const line of lines) assert.match(line, /= await requireAdmin\(request, /);
 });
 
 test('withAdminClaim keeps every other claim', () => {
