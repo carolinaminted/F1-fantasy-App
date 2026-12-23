@@ -9,7 +9,7 @@
 #     --account carolinaminted@gmail.com \
 #     --substitutions _BUILD_MODE=staging,_IMAGE_TAG=<tag>,\
 # _REGISTRY_PATH=us-west1-docker.pkg.dev/formula-fantasy-staging/cloud-run-source-deploy/lights-out-league-staging,\
-# _BUILD_SA=projects/formula-fantasy-staging/serviceAccounts/342911349882-compute@developer.gserviceaccount.com
+# _BUILD_SA=projects/formula-fantasy-staging/serviceAccounts/lol-build@formula-fantasy-staging.iam.gserviceaccount.com
 steps:
   - name: gcr.io/cloud-builders/docker
     args:

@@ -12,7 +12,8 @@ readonly STAGING_BRANCH="staging"
 readonly FIREBASE_CLI_VERSION="15.28.1"
 readonly STAGING_GCLOUD_ACCOUNT="carolinaminted@gmail.com"
 readonly STAGING_REGISTRY_PATH="us-west1-docker.pkg.dev/formula-fantasy-staging/cloud-run-source-deploy/lights-out-league-staging"
-readonly STAGING_BUILD_SA="projects/formula-fantasy-staging/serviceAccounts/342911349882-compute@developer.gserviceaccount.com"
+readonly STAGING_BUILD_SA="projects/formula-fantasy-staging/serviceAccounts/lol-build@formula-fantasy-staging.iam.gserviceaccount.com"
+readonly STAGING_WEB_SA="lol-web-runtime@formula-fantasy-staging.iam.gserviceaccount.com"
 readonly STAGING_FUNCTIONS_REGION="us-central1"
 # Every function this project deploys. Gen 2 functions are Cloud Run services underneath, and
 # that service is named with the function name lowercased — hence `run_service_name` below.
@@ -157,6 +158,16 @@ else
     || fail "runtime service account does not exist in $STAGING_FIREBASE_PROJECT: $runtime_sa"
   echo "  exists in $STAGING_FIREBASE_PROJECT"
 fi
+
+echo "Checking the web build and web runtime service accounts..."
+for web_sa in "${STAGING_BUILD_SA##*/}" "$STAGING_WEB_SA"; do
+  env -u DEBUG gcloud iam service-accounts describe "$web_sa" \
+    --project "$STAGING_FIREBASE_PROJECT" \
+    --account "$STAGING_GCLOUD_ACCOUNT" \
+    --format='value(email)' >/dev/null 2>&1 \
+    || fail "service account does not exist in $STAGING_FIREBASE_PROJECT: $web_sa"
+  echo "  $web_sa"
+done
 
 if [[ "$dry_run" == true ]]; then
   echo
@@ -349,6 +360,7 @@ env -u DEBUG gcloud run deploy "$STAGING_RUN_SERVICE" \
   --region "$STAGING_RUN_REGION" \
   --project "$STAGING_FIREBASE_PROJECT" \
   --account "$STAGING_GCLOUD_ACCOUNT" \
+  --service-account "$STAGING_WEB_SA" \
   --allow-unauthenticated \
   --cpu 1 \
   --memory 512Mi \
@@ -535,6 +547,16 @@ if [[ "$serving_image" != "$expected_image" ]]; then
 fi
 
 echo "  image digest verified on the serving revision"
+
+# Without --service-account Cloud Run falls back to the default compute account ([SEC-11]).
+serving_sa="$(env -u DEBUG gcloud run revisions describe "$serving_revision" \
+  --project "$STAGING_FIREBASE_PROJECT" \
+  --region "$STAGING_RUN_REGION" \
+  --account "$STAGING_GCLOUD_ACCOUNT" \
+  --format='value(spec.serviceAccountName)')"
+[[ "$serving_sa" == "$STAGING_WEB_SA" ]] \
+  || fail "the web service runs as ${serving_sa:-an unset account}, not $STAGING_WEB_SA"
+echo "  runs as:         $serving_sa"
 
 echo
 echo "Staging deployment complete: https://f1.staging.carolinaminted.net"
