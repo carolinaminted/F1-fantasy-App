@@ -370,7 +370,15 @@ older model until the post-test release.
   their live records in one transaction, and refuses admins and the caller (`[M-3]`).
 - **Reads need a member.** `isMember()` is signed in *and* `users/{uid}` exists; picks, standings,
   app state and archives require it. Only `app_state/maintenance` is world-readable.
-- **App Check is not on yet** (`[SEC-06]`).
+- **App Check is on for every staging callable** (`[SEC-06]`), and for Firestore from about
+  2027-01-05 (`lol-docs` console runbook, item 7b). Production has none until `[SEC-20]`:
+  `functions/app-check.js` holds the setting per project. Local dev and scripts need a debug token.
+- **Mail is limited three ways** (`[SEC-22]`): per IP, per address (`functions/mail-limits.js`), and
+  200 a day for the project. An accepted password reset takes at least 4 seconds, so its timing does
+  not show whether the address has an account.
+- **Staging identities** (`[SEC-11]`): the web service runs as `lol-web-runtime` with no roles, web
+  images build as `lol-build`, and functions run as `lol-functions-runtime`. The default compute
+  account only builds functions and must not get `roles/editor` back.
 - **Security probe.** `scripts/security-probe.mjs` tries every write a member or an anonymous
   caller must not make and passes when each is refused. Staging only, with no override. Run it after
   any staging deploy that changes `firestore.rules` or `functions/`; credentials go in the
