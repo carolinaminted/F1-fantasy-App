@@ -16,6 +16,7 @@ import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { RotateCcwIcon } from './icons/RotateCcwIcon.tsx';
 import type { AdminDestination } from '../routes.ts';
 import { hasEventResults } from '../utils/eventStatus.ts';
+import { snapshotsForSave } from '../utils/resultSnapshots.ts';
 
 interface ResultsManagerPageProps {
     raceResults: RaceResults;
@@ -113,17 +114,9 @@ const ResultsManagerPage: React.FC<ResultsManagerPageProps> = ({ raceResults, on
 
             const changeSummary = generateDiff(currentRes, results);
 
-            // Snapshot 1: Driver Teams (Existing)
-            const driverTeamsSnapshot: { [driverId: string]: string } = {};
-            allDrivers.forEach(d => {
-                driverTeamsSnapshot[d.id] = d.constructorId;
-            });
-
-            // Snapshot 2: Scoring Rules (New)
             const resultsWithSnapshot = {
                 ...results,
-                driverTeams: driverTeamsSnapshot,
-                scoringSnapshot: activePointsSystem,
+                ...snapshotsForSave(raceResults[eventId], allDrivers, activePointsSystem),
             };
 
             await onResultsUpdate(eventId, resultsWithSnapshot);
