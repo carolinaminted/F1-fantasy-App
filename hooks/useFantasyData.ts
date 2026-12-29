@@ -10,7 +10,13 @@ const useFantasyData = (
     pointsSystem: PointsSystem,
     allDrivers: Driver[],
     allConstructors: Constructor[],
-    cancelledEventIds: Set<string> = new Set()
+    cancelledEventIds: Set<string> = new Set(),
+    /**
+     * The race whose lineup is being edited, when the caller is the picker. Its saved lineup is
+     * what the member is replacing, so usage leaves it out: counted, an at-limit pick swapped out
+     * of the lineup could not be put back, and the review priced every kept pick one too high.
+     */
+    editingEventId?: string
 ) => {
   const data = useMemo(() => {
     // Only show Active entities in selection forms
@@ -50,7 +56,7 @@ const useFantasyData = (
   }, [allDrivers, allConstructors]);
 
   const scoredEventIds = useScoredEventIds();
-  const usageRollup = useMemo(() => calculateUsageRollup(seasonPicks, scoredEventIds, cancelledEventIds), [seasonPicks, scoredEventIds, cancelledEventIds]);
+  const usageRollup = useMemo(() => calculateUsageRollup(seasonPicks, scoredEventIds, cancelledEventIds, editingEventId), [seasonPicks, scoredEventIds, cancelledEventIds, editingEventId]);
   const scoreRollup = useMemo(() => calculateScoreRollup(seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds), [seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds]);
   const selectionYield = useMemo(() => calculateSelectionYield(seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds), [seasonPicks, raceResults, pointsSystem, allDrivers, scoredEventIds, cancelledEventIds]);
 

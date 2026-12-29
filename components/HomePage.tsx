@@ -60,7 +60,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
     return events[events.length - 1] || events[0];
   });
   
-  const fantasyData = useFantasyData(seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors, cancelledEventIds);
+  const fantasyData = useFantasyData(seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors, cancelledEventIds, selectedEvent?.id);
 
   // Identify the next immediate race (for status logic)
   const nextRace = useMemo(() => {
