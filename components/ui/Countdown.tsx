@@ -46,6 +46,14 @@ export const Countdown: React.FC<CountdownProps> = ({
     return difference !== undefined && difference <= 0;
   });
 
+  // A changed target (an admin moved the deadline) shows at once, in either direction: without
+  // this the old figure stayed for a tick, and a countdown that had expired stayed expired.
+  useEffect(() => {
+    const next = compute();
+    setState(next);
+    setExpired(next.difference !== undefined && next.difference <= 0);
+  }, [compute]);
+
   useEffect(() => {
     const { difference } = compute();
     if (difference !== undefined && difference <= 0) { setExpired(true); return; }

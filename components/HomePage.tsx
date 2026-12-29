@@ -27,7 +27,7 @@ interface HomePageProps {
 
 const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, formLocks, pointsSystem, allDrivers, allConstructors, events, initialEventId, cancelledEventIds, raceResults, viewSwitch }) => {
   // Default to the first upcoming (open) event.
-  const [selectedEvent, setSelectedEvent] = useState<Event>(() => {
+  const [chosenEvent, setSelectedEvent] = useState<Event>(() => {
     // 0. Pre-selection from navigation
     if (initialEventId) {
         const target = events.find(e => e.id === initialEventId);
@@ -59,6 +59,9 @@ const HomePage: React.FC<HomePageProps> = ({ user, seasonPicks, onPicksSubmit, f
     // 3. Final Fallback: End of season or valid data missing, show the last event.
     return events[events.length - 1] || events[0];
   });
+  // The list is live: when an admin moves a lock time the race's object is replaced, and the one
+  // chosen at mount would keep the old deadline and open or locked state until a reload.
+  const selectedEvent = events.find(e => e.id === chosenEvent?.id) ?? chosenEvent;
   
   const fantasyData = useFantasyData(seasonPicks, raceResults, pointsSystem, allDrivers, allConstructors, cancelledEventIds, selectedEvent?.id);
 
