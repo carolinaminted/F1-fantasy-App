@@ -41,3 +41,11 @@ test('an entry the scorer cannot read is skipped, and everyone else is still cou
   assert.deepEqual(events.a.teams, { mcl: 1, fer: 1, has: 1 });
   assert.deepEqual(events.a.drivers, { nor: 1, lec: 1, oco: 1 });
 });
+
+test('an event whose results were deleted is not counted: the scaffold left behind is not a result', () => {
+  // Delete results stores nulls in every position. On a race that has not run, counting it would
+  // publish the league's picks for it before lock.
+  const scaffold = { grandPrixFinish: [null, null], gpQualifying: [null], fastestLap: null, p22Driver: null };
+  const { events } = countPickTrends({ u1: { a: lineup(), next: lineup() } }, { a: ran, next: scaffold }, new Set(['a', 'next']), new Set());
+  assert.deepEqual(Object.keys(events), ['a']);
+});
