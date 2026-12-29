@@ -46,5 +46,23 @@ out="$(FAKE_TAGS="staging-${short}" gates_serving_commit staging)" && rc=0 || rc
 FAKE_TAGS="latest" gates_serving_commit production >/dev/null && rc=0 || rc=$?
 [[ $rc -eq $EXIT_UNKNOWN ]] && ok || bad "untagged image returned $rc, expected $EXIT_UNKNOWN"
 
+# 5 and 6. Notes plumbing, against a throwaway origin. A note whose push failed exists only here:
+# fetching must not rewind the local notes to origin's and lose it.
+g() { git -c user.name=test -c user.email=test@example.invalid "$@"; }
+(
+  cd "$tmp" && g init -q --bare origin.git && g clone -q origin.git clone 2>/dev/null && cd clone \
+    && g commit -q --allow-empty -m one && g push -q origin HEAD 2>/dev/null \
+    && g notes --ref="$NOTES_REF" add -m 'on origin' HEAD && g push -q origin "$NOTES_REF" \
+    && g notes --ref="$NOTES_REF" append -m 'push failed, local only' HEAD \
+    && gates_fetch_notes \
+    && g notes --ref="$NOTES_REF" show HEAD | grep -q 'push failed, local only'
+) && ok || bad "gates_fetch_notes lost a note that was never pushed"
+
+(
+  cd "$tmp" && g clone -q origin.git second 2>/dev/null && cd second \
+    && gates_fetch_notes \
+    && g notes --ref="$NOTES_REF" show HEAD | grep -q 'on origin'
+) && ok || bad "gates_fetch_notes did not bring origin's notes into a clone without any"
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

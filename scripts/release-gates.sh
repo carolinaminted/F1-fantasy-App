@@ -61,8 +61,10 @@ gates_repo_root() { git rev-parse --show-toplevel 2>/dev/null || pwd; }
 
 # Notes are not fetched or pushed by default. Both directions are best-effort: an offline
 # machine must still be able to read whatever notes it already has.
+# No `+` on the refspec: a forced fetch would rewind the local notes to origin's, and a note
+# whose push failed ("push it later") would be gone the next time any command here ran.
 gates_fetch_notes() {
-  git fetch --quiet origin "+${NOTES_REF}:${NOTES_REF}" 2>/dev/null || true
+  git fetch --quiet origin "${NOTES_REF}:${NOTES_REF}" 2>/dev/null || true
 }
 
 gates_push_notes() {
