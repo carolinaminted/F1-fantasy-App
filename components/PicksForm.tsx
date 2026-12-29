@@ -102,6 +102,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
   const submitInFlight = useRef(false);
   /** From submit until the save is acked: covers the rollback echo that can follow a rejection. */
   const holdDraft = useRef(false);
+  // The race on screen now, for an answer that arrives after the member has moved to another.
+  const shownEventId = useRef(event.id);
+  shownEventId.current = event.id;
   const syncedEventId = useRef(event.id);
   /** Which slot the option sheet is currently editing. */
   const [openSlot, setOpenSlot] = useState<
@@ -315,6 +318,7 @@ const PicksForm: React.FC<PicksFormProps> = ({
         return;
     }
 
+    const submittedEventId = event.id;
     submitInFlight.current = true;
     holdDraft.current = true;
     setSubmitError(null);
@@ -322,13 +326,15 @@ const PicksForm: React.FC<PicksFormProps> = ({
     // The call rejects at its own timeout, so an unanswered save ends as an error, never as saved.
     const slowTimer = setTimeout(() => setSubmitState(s => (s === 'saving' ? 'slow' : s)), SLOW_SAVE_MS);
     try {
-        await onPicksSubmit(event.id, picks);
+        await onPicksSubmit(submittedEventId, picks);
+        if (shownEventId.current !== submittedEventId) return;
         holdDraft.current = false;
         setJustConfirmed(true);
         setSubmitState('idle');
         setShowReview(false);
         setIsEditing(false);
     } catch (err) {
+        if (shownEventId.current !== submittedEventId) return;
         if (isLockedRefusal(err)) {
             // The lock passed while the sheet was open: show the locked view, not a retry button.
             holdDraft.current = false;
@@ -578,7 +584,9 @@ const PicksForm: React.FC<PicksFormProps> = ({
 
       <LineupReview
         isOpen={showReview}
-        onClose={() => setShowReview(false)}
+        // Not while a save is in flight: the sheet is what keeps the race and the lineup on screen
+        // the ones the answer belongs to.
+        onClose={() => { if (!submitInFlight.current) setShowReview(false); }}
         onConfirm={confirmSubmit}
         picks={picks}
         eventName={event.name}

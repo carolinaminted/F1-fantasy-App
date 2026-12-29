@@ -73,8 +73,8 @@ export const LineupReview: React.FC<LineupReviewProps> = ({
       size="md"
       footer={
         <>
-          <button type="button" onClick={onClose}
-            className="text-highlight-silver hover:text-pure-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors">
+          <button type="button" onClick={onClose} disabled={isSaving}
+            className="text-highlight-silver hover:text-pure-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             Keep Editing
           </button>
           <button type="button" onClick={onConfirm} disabled={validationIssues.length > 0 || isSaving}
