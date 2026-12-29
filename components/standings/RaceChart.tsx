@@ -3,6 +3,7 @@ import { MEDAL_TEXT, standingsRow, listRowClass } from '../ui/index.ts';
 import { CheckeredFlagIcon } from '../icons/CheckeredFlagIcon.tsx';
 import { F1CarIcon } from '../icons/F1CarIcon.tsx';
 import type { User } from '../../types.ts';
+import { rankedPlace, rankOrDash } from '../../utils/rank.ts';
 
 /** The standings as a race to the flag: one car per member, distance by points. */
 export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasMore: boolean, onFetchMore: () => void, isPaging: boolean, onSelectUser?: (user: User) => void }> = ({ users, currentUser, hasMore, onFetchMore, isPaging, onSelectUser }) => {
@@ -12,7 +13,9 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
     const maxPoints = Math.max(...users.map(u => u.totalPoints || 0), 1);
     const isYou = (user: User) => user.id === currentUser?.id
         || (!!currentUser?.displayName && user.displayName?.toLowerCase() === currentUser.displayName.toLowerCase());
-    const rows = users.map((user, idx) => standingsRow(user.rank || idx + 1, isYou(user)));
+    // A member nobody has ranked yet (a new season, or no picks) has no place: the row's position
+    // in the list is not a rank, and must not earn a medal.
+    const rows = users.map(user => standingsRow(rankedPlace(user.rank) ?? 0, isYou(user)));
     
     // Top padding is set on its own: a later lg:py-6 used to win at lg and cut it to 24px, so the
     // tile's overflow-hidden clipped the finish flag, which sits 40px above the track.
@@ -29,7 +32,7 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                 <div className="space-y-1 relative z-10 pb-8 pt-4">
                     {users.map((user, idx) => {
                         const points = user.totalPoints || 0;
-                        const rank = user.rank || idx + 1;
+                        const rank = rankedPlace(user.rank);
                         const percent = (points / maxPoints) * 100;
                         
                         let carColor = "text-primary-red"; 
@@ -55,7 +58,7 @@ export const RaceChart: React.FC<{ users: User[], currentUser: User | null, hasM
                         return (
                             <div key={user.id} style={rows[idx].style} className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 h-10 md:h-12 lg:h-14 group px-1 md:px-2 ${listRowClass(rows, idx)}`}>
                                 <div className={`w-5 sm:w-6 md:w-8 text-center font-black text-xs sm:text-sm md:text-lg lg:text-xl ${rankColor} shrink-0`}>
-                                    {rank}
+                                    {rankOrDash(rank)}
                                 </div>
                                 <div className="w-[4.5rem] sm:w-24 md:w-60 lg:w-72 text-left font-semibold md:font-bold text-[10px] md:text-sm lg:text-base text-highlight-silver md:group-hover:text-pure-white transition-colors shrink-0 flex items-center gap-1.5">
                                     <span className="md:hidden truncate">

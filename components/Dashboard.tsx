@@ -20,6 +20,7 @@ import ChampionHero from './ChampionHero.tsx';
 import { Skeleton } from './LoadingSkeleton.tsx';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 import { rankInCategory } from '../utils/categoryRank.ts';
+import { rankedPlace, rankOrDash } from '../utils/rank.ts';
 
 interface DashboardProps {
   user: User | null;
@@ -101,7 +102,10 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const leagueUsers = leaderboardCache?.users ?? [];
   const topSix = useMemo(() => leagueUsers.slice(0, 6), [leaderboardCache]);
-  const topSixRows = topSix.map((u, i) => standingsRow(i + 1, u.id === user?.id));
+  // The stored rank, not the row's position: ties share a place, and before the first results
+  // nobody has one.
+  const topSixPlaces = topSix.map(u => rankedPlace(u.rank));
+  const topSixRows = topSix.map((u, i) => standingsRow(topSixPlaces[i] ?? 0, u.id === user?.id));
 
   const topFinishers = useMemo(() => {
     if (!lastScored) return [];
@@ -273,8 +277,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                   return (
                     <div key={u.id} style={topSixRows[i].style}
                       className={`flex items-center gap-3 px-2 py-2.5 ${listRowClass(topSixRows, i)}`}>
-                      <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[i + 1] ?? 'text-highlight-silver'}`}>
-                        {i + 1}
+                      <span className={`w-6 text-center font-black ${NUMERIC} ${MEDAL_TEXT[topSixPlaces[i] ?? 0] ?? 'text-highlight-silver'}`}>
+                        {rankOrDash(topSixPlaces[i])}
                       </span>
                       <span className="flex-1 truncate text-sm font-bold text-pure-white">{u.displayName}</span>
                       <span className={`text-sm font-bold ${NUMERIC} text-highlight-silver`}>
