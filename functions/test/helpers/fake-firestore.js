@@ -74,11 +74,13 @@ const fakeFirestore = (seed = {}) => {
     docs,
     doc: docRef,
     collection: collectionRef,
+    // As the real BulkWriter: each write has its own promise, which settles once close() sends it.
     bulkWriter: () => {
       const ops = [];
+      const queue = (apply) => new Promise((resolve) => { ops.push(() => { apply(); resolve(); }); });
       return {
-        set: (ref, data) => { ops.push(() => docs.set(ref.path, clone(data))); },
-        delete: (ref) => { ops.push(() => docs.delete(ref.path)); },
+        set: (ref, data) => queue(() => docs.set(ref.path, clone(data))),
+        delete: (ref) => queue(() => docs.delete(ref.path)),
         close: async () => { ops.forEach((op) => op()); },
       };
     },
@@ -103,4 +105,23 @@ const fakeFirestore = (seed = {}) => {
   };
 };
 
-module.exports = { fakeFirestore, DELETE };
+/**
+ * Makes every BulkWriter write to `path` fail the way the real one does: the write's own promise
+ * rejects, the document is left as it was, and close() still resolves. A write promise nobody
+ * awaits is not an unhandled rejection there either.
+ */
+const failBulkWritesTo = (db, path) => {
+  const realBulk = db.bulkWriter;
+  db.bulkWriter = () => {
+    const writer = realBulk();
+    const orFail = (op) => (ref, data) => {
+      if (ref.path !== path) return op(ref, data);
+      const failed = Promise.reject(new Error(`write to ${path} failed`));
+      failed.catch(() => {});
+      return failed;
+    };
+    return { ...writer, set: orFail(writer.set), delete: orFail(writer.delete) };
+  };
+};
+
+module.exports = { fakeFirestore, failBulkWritesTo, DELETE };

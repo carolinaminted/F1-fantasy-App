@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fakeFirestore, DELETE } = require('./helpers/fake-firestore');
+const { fakeFirestore, failBulkWritesTo, DELETE } = require('./helpers/fake-firestore');
 const { resetSeason } = require('../season-ops/reset');
 
 const FieldValue = { serverTimestamp: () => 'SERVER_TIME', delete: () => DELETE };
@@ -97,3 +97,16 @@ test('a crashed run is simply re-run to the same end state', async () => {
   await resetSeason(db, { seasonId: '2026', FieldValue });
   expectResetState(db);
 });
+
+// BulkWriter.close() resolves even when a write failed, so the step has to look at each write.
+// A reset that carried on would report success with last season's picks or dues still in place.
+for (const [what, path] of [['clearing a member\'s picks', 'userPicks/u2'], ['resetting a member\'s dues', 'users/u2']]) {
+  test(`a failed write while ${what} stops the reset before the season moves to setup`, async () => {
+    const db = fakeFirestore(seed());
+    failBulkWritesTo(db, path);
+    await assert.rejects(resetSeason(db, { seasonId: '2026', FieldValue }), new RegExp(`1 of \\d+ writes failed.*${path}`));
+    assert.equal(db.docs.get('season_config/current').status, 'archived');
+    assert.equal(db.docs.get('season_config/current').activeSeasonId, '2026');
+    assert.equal(db.docs.get('season_ops/2026').reset, undefined);
+  });
+}

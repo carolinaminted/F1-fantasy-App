@@ -11,4 +11,17 @@ const commitInBatches = async (db, writes, size = MAX_BATCH_WRITES) => {
   }
 };
 
-module.exports = { commitInBatches, MAX_BATCH_WRITES };
+/**
+ * Closes a BulkWriter and throws if any of its writes failed. close() resolves either way: a
+ * failed write only rejects the promise that write returned, so each one has to be looked at.
+ */
+const closeBulkWriter = async (writer, writes) => {
+  const [results] = await Promise.all([Promise.allSettled(writes), writer.close()]);
+  const failed = results.filter((r) => r.status === 'rejected');
+  if (failed.length) {
+    const first = failed[0].reason;
+    throw new Error(`${failed.length} of ${writes.length} writes failed; the first: ${first?.message ?? first}`);
+  }
+};
+
+module.exports = { commitInBatches, closeBulkWriter, MAX_BATCH_WRITES };

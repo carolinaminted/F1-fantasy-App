@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fakeFirestore } = require('./helpers/fake-firestore');
+const { fakeFirestore, failBulkWritesTo } = require('./helpers/fake-firestore');
 const { archiveSeason } = require('../season-ops/archive');
 
 const FieldValue = { serverTimestamp: () => 'SERVER_TIME' };
@@ -72,4 +72,15 @@ test('a verify failure is recorded and the status stays concluded', async () => 
   assert.equal(db.docs.get('season_config/current').status, 'concluded');
   assert.equal(db.docs.get('season_ops/2026').archive.state, 'failed');
   assert.equal(db.docs.has('season_archives/2026'), false);
+});
+
+// BulkWriter.close() resolves even when a write failed. Career stats are not verified afterwards,
+// so without a check the archive would call itself verified over a stale career_stats document.
+test('a failed career stats write stops the archive before it is marked verified', async () => {
+  const db = fakeFirestore(seed());
+  failBulkWritesTo(db, 'career_stats/u2');
+  await assert.rejects(archiveSeason(db, { seasonId: '2026', FieldValue }), /1 of 2 writes failed.*career_stats\/u2/);
+  assert.equal(db.docs.get('season_config/current').status, 'concluded');
+  assert.equal(db.docs.get('season_ops/2026').archive.state, 'running');
+  assert.equal(db.docs.has('career_stats/u2'), false);
 });

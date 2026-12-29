@@ -5,6 +5,8 @@
  *
  * Each step is idempotent and the status changes last, so a run that dies partway is re-run.
  */
+const { closeBulkWriter } = require('../batched-writes');
+
 const ZERO_BREAKDOWN = { gp: 0, sprint: 0, quali: 0, fl: 0, p22: 0 };
 
 const toMillis = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : new Date(t).getTime());
@@ -39,11 +41,12 @@ const resetSeason = async (db, { seasonId, FieldValue }) => {
   );
 
   const clearWriter = db.bulkWriter();
-  publicSnap.docs.forEach((d) => clearWriter.set(d.ref, {
-    ...d.data(), totalPoints: 0, rank: 999, breakdown: ZERO_BREAKDOWN,
-  }));
-  picksSnap.docs.forEach((d) => clearWriter.delete(d.ref));
-  await clearWriter.close();
+  await closeBulkWriter(clearWriter, [
+    ...publicSnap.docs.map((d) => clearWriter.set(d.ref, {
+      ...d.data(), totalPoints: 0, rank: 999, breakdown: ZERO_BREAKDOWN,
+    })),
+    ...picksSnap.docs.map((d) => clearWriter.delete(d.ref)),
+  ]);
 
   await db.doc('app_state/race_results').set({});
   await db.doc('app_state/form_locks').set({});
@@ -52,8 +55,7 @@ const resetSeason = async (db, { seasonId, FieldValue }) => {
   await db.doc('app_state/cancelled_events').set({ events: {} });
 
   const duesWriter = db.bulkWriter();
-  usersSnap.docs.forEach((d) => duesWriter.set(d.ref, { ...d.data(), duesPaidStatus: 'Unpaid' }));
-  await duesWriter.close();
+  await closeBulkWriter(duesWriter, usersSnap.docs.map((d) => duesWriter.set(d.ref, { ...d.data(), duesPaidStatus: 'Unpaid' })));
 
   // The old season's finish stays in its archive; the new config must not carry it.
   await db.doc('season_config/current').update({

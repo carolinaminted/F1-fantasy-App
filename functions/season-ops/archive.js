@@ -1,4 +1,5 @@
 const { planArchive, diffArchive, computeCareerStats } = require('./archive-plan');
+const { closeBulkWriter } = require('../batched-writes');
 
 /**
  * Freeze a concluded season into season_archives/{seasonId}, verify the copy against what was
@@ -51,9 +52,10 @@ const archiveSeason = async (db, { seasonId, notes = '', FieldValue }) => {
   const stale = Object.keys(await readArchive(db, root)).filter((p) => !planned.has(p));
 
   const writer = db.bulkWriter();
-  writes.forEach(({ path, data }) => writer.set(db.doc(path), data));
-  stale.forEach((path) => writer.delete(db.doc(path)));
-  await writer.close();
+  await closeBulkWriter(writer, [
+    ...writes.map(({ path, data }) => writer.set(db.doc(path), data)),
+    ...stale.map((path) => writer.delete(db.doc(path))),
+  ]);
 
   const mismatches = diffArchive(writes, await readArchive(db, root));
   if (mismatches.length) {
@@ -76,9 +78,8 @@ const archiveSeason = async (db, { seasonId, notes = '', FieldValue }) => {
     archives.push({ seasonId: id, standings });
   }
   const careerWriter = db.bulkWriter();
-  Object.entries(computeCareerStats(archives))
-    .forEach(([uid, stats]) => careerWriter.set(db.doc(`career_stats/${uid}`), stats));
-  await careerWriter.close();
+  await closeBulkWriter(careerWriter, Object.entries(computeCareerStats(archives))
+    .map(([uid, stats]) => careerWriter.set(db.doc(`career_stats/${uid}`), stats)));
 
   await db.doc('season_config/current').update({ status: 'archived' });
   await opsRef.set({ archive: {
