@@ -13,6 +13,7 @@ import { GlassButton, PageShell } from './ui/index.ts';
 import { alertTone } from './ui/tokens.ts';
 import { sendApiPasswordReset } from '../services/apiService.ts';
 import { sendCodeErrorMessage, mayAlreadyBeRegistered } from '../services/signupErrors.ts';
+import { signInErrorMessage, resetFailureMessage } from '../services/authErrors.ts';
 
 const AuthScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -291,7 +292,7 @@ const AuthScreen: React.FC = () => {
           await signInWithEmailAndPassword(auth, email, password);
           localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
       } catch (error: any) {
-          setError('Invalid email or password. Please try again.');
+          setError(signInErrorMessage(error));
           setIsLoading(false);
       }
   };
@@ -315,20 +316,13 @@ const AuthScreen: React.FC = () => {
               await sendResetLink({ email });
           }
       } catch (err: any) {
-          // Rate limit error from server
-          if (
-              err.code === 'functions/resource-exhausted'
-              || err.code === 'resource-exhausted'
-              || err.code === 'rate_limited'
-          ) {
-              setError("Too many attempts. Please wait a few minutes.");
-              setIsLoading(false);
-              return;
-          }
           console.error("Password reset error:", err);
+          setError(resetFailureMessage(err));
+          setIsLoading(false);
+          return;
       }
-      
-      // Always show generic success to prevent email enumeration
+
+      // The same message whether or not the address has an account, to prevent email enumeration
       setResetMessage("If an account exists with this email, a password reset link has been sent. Check your inbox and spam folder.");
       setResetAttempts(prev => prev + 1);
       setResetCooldownTime(60); // Start 60s cooldown

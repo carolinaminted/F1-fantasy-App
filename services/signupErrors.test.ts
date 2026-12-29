@@ -15,9 +15,13 @@ test('an invitation the server refuses for this address says what the invitee ca
   assert.match(subject.INVITE_TIED_MESSAGE, /league admin/);
 });
 
-test('a rate limit asks the invitee to wait', () => {
+test("a rate limit shows the server's wait, and asks the invitee to wait when it gives none", () => {
   assert.equal(
-    subject.sendCodeErrorMessage(refusal('resource-exhausted')),
+    subject.sendCodeErrorMessage(refusal('resource-exhausted', 'Too many attempts. Please try again in 9 minutes.')),
+    'Too many attempts. Please try again in 9 minutes.',
+  );
+  assert.equal(
+    subject.sendCodeErrorMessage({ code: 'functions/resource-exhausted' }),
     'Too many requests. Please wait a moment before trying again.',
   );
 });

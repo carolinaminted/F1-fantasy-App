@@ -11,7 +11,8 @@ export const INVITE_TIED_MESSAGE =
 export const sendCodeErrorMessage = (err: unknown): string => {
   const { code, message } = (err ?? {}) as { code?: string; message?: string };
   if (code === 'resource-exhausted' || code === 'functions/resource-exhausted' || code === 'rate_limited') {
-    return 'Too many requests. Please wait a moment before trying again.';
+    // The server says how long: a minute for this address, ten for this network, tomorrow for the daily cap.
+    return message || 'Too many requests. Please wait a moment before trying again.';
   }
   if (code === 'not-found' || code === 'functions/not-found') return INVITE_TIED_MESSAGE;
   return message || 'Failed to process request. Please check your connection.';
