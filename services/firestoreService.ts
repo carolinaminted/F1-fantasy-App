@@ -1,7 +1,7 @@
 
 import { db, auth } from './firebase.ts';
 import { doc, getDoc, setDoc, collection, getDocs, updateDoc, query, orderBy, addDoc, Timestamp, deleteDoc, writeBatch, serverTimestamp, where, limit, startAfter, QueryDocumentSnapshot, DocumentData, deleteField, onSnapshot, arrayUnion, getCountFromServer } from '@firebase/firestore';
-import type { SeasonOps } from './seasonOps.ts';
+import { LONG_RUNNING_TIMEOUT_MS, type SeasonOps } from './seasonOps.ts';
 import { PickSelection, User, RaceResults, ScoringSettingsDoc, Driver, Constructor, EventSchedule, InvitationCode, AdminLogEntry, LeagueConfig, MaintenanceState, ResultsAnnouncementState, GeneralAnnouncementState, CancelledEventsState, PickTrends } from '../types.ts';
 import { LEAGUE_DUES_AMOUNT } from '../constants.ts';
 import { cancelApiEvent, restoreApiEvent, saveApiRaceResults, triggerApiLeaderboardSync } from './apiService.ts';
@@ -89,12 +89,12 @@ export const subscribeSeasonOps = (seasonId: string, onChange: (ops: SeasonOps |
         (error) => { console.error('Firestore listener error (season_ops):', error); onChange(undefined); });
 
 export const backupLeagueCall = async (seasonId: string) => {
-    const fn = getCallable<{ seasonId: string }, { outputUri: string }>('backupLeague');
+    const fn = getCallable<{ seasonId: string }, { outputUri: string }>('backupLeague', { timeout: LONG_RUNNING_TIMEOUT_MS.backupLeague });
     return (await fn({ seasonId })).data;
 };
 
 export const startNewSeasonCall = async (seasonId: string) => {
-    const fn = getCallable<{ seasonId: string }, { nextSeasonId: string; counts: Record<string, number> }>('startNewSeason');
+    const fn = getCallable<{ seasonId: string }, { nextSeasonId: string; counts: Record<string, number> }>('startNewSeason', { timeout: LONG_RUNNING_TIMEOUT_MS.startNewSeason });
     return (await fn({ seasonId })).data;
 };
 
@@ -104,7 +104,7 @@ export const openSeasonCall = async (seasonId: string) => {
 };
 
 export const archiveSeasonCall = async (seasonId: string) => {
-    const fn = getCallable<{ seasonId: string }, { ok: boolean; mismatches: string[]; counts: Record<string, number> }>('archiveSeason');
+    const fn = getCallable<{ seasonId: string }, { ok: boolean; mismatches: string[]; counts: Record<string, number> }>('archiveSeason', { timeout: LONG_RUNNING_TIMEOUT_MS.archiveSeason });
     return (await fn({ seasonId })).data;
 };
 

@@ -16,3 +16,14 @@ export const stepProgress = (ops: SeasonOps | undefined) => {
   const backupCurrent = ops?.backup?.state === 'done' && backupAt > archivedAt;
   return { archiveVerified, backupCurrent };
 };
+
+/**
+ * How long the browser waits for the season steps the server lets run long (LONG_RUNNING in
+ * functions/deploy-targets.js). The Firebase SDK gives a callable 70 seconds by default; past that
+ * the admin would see an error and get the buttons back while the server was still working.
+ */
+export const LONG_RUNNING_TIMEOUT_MS = {
+  archiveSeason: 540_000,
+  backupLeague: 540_000,
+  startNewSeason: 540_000,
+} as const;
