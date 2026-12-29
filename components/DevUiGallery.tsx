@@ -42,11 +42,11 @@ const COUNT_TABS: Segment<RaceTab>[] = [
 interface DemoRow { pos: number; team: string; points: number; delta: number; you?: boolean }
 
 const DEMO_ROWS: DemoRow[] = [
-  { pos: 1, team: 'Go Jonny Go Go',  points: 1457, delta: 0 },
-  { pos: 2, team: 'SixWheelFanCar',  points: 1440, delta: -17 },
-  { pos: 3, team: 'Big Baked Ziti',  points: 1420, delta: -37, you: true },
-  { pos: 4, team: 'Motor City Madman', points: 1417, delta: -40 },
-  { pos: 5, team: 'Mr. Softees Taint', points: 1335, delta: -122 },
+  { pos: 1, team: 'Apex Hunters', points: 1500, delta: 0 },
+  { pos: 2, team: 'Late Brakers', points: 1480, delta: -20 },
+  { pos: 3, team: 'Pit Wall Poets', points: 1455, delta: -45, you: true },
+  { pos: 4, team: 'Slipstream Society', points: 1450, delta: -50 },
+  { pos: 5, team: 'Gravel Trap Racing', points: 1360, delta: -140 },
 ];
 
 const COLUMNS: Column<DemoRow>[] = [
