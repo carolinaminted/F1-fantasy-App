@@ -21,7 +21,7 @@ import { UsageSection } from './profile/UsageSection.tsx';
 import { AppearanceSettings } from './profile/AppearanceSettings.tsx';
 import { HistoryList, type EventCategory } from './profile/HistoryList.tsx';
 import { firestoreTimestampToDate } from '../utils/dateUtils.ts';
-import { teamSessionPoints, driverSessionPoints, type SessionPoints } from '../services/scoringService.ts';
+import { teamSessionPoints, driverSessionPoints, categoryPoints, type SessionPoints } from '../services/scoringService.ts';
 import type { Page } from '../App.tsx';
 
 interface ProfilePageProps {
@@ -165,8 +165,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             if (!event.hasSprint) return;
             break;
           case 'quali':
-            title = 'GP Qualifying Points Breakdown';
-            pointSource = results.gpQualifying;
+            title = 'Qualifying Points Breakdown';
+            pointSource = results.gpQualifying ?? results.sprintQualifying;
             break;
           case 'fl':
             title = 'Fastest Lap Points Breakdown';
@@ -181,20 +181,19 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
             );
           }
         } else if (pointSource) {
-          const key = SESSION_KEY[category];
           const teamScores = teamSessionPoints(results, pointsSystem, allDrivers);
           const allPickedTeams = [...(picks.aTeams || []), picks.bTeam].filter(Boolean) as string[];
           const allPickedDrivers = [...(picks.aDrivers || []), ...(picks.bDrivers || [])].filter(Boolean) as string[];
 
           allPickedTeams.forEach(teamId => {
-            const teamPoints = teamScores[teamId]?.[key] ?? 0;
+            const teamPoints = categoryPoints(teamScores[teamId], category);
             eventEntries.push(
               <li key={`team-${teamId}`}>{getEntityName(teamId)}: <span className="font-semibold">{teamPoints} pts</span></li>
             );
           });
 
           allPickedDrivers.forEach(driverId => {
-            const driverPoints = driverSessionPoints(driverId, results, pointsSystem)[key];
+            const driverPoints = categoryPoints(driverSessionPoints(driverId, results, pointsSystem), category);
             eventEntries.push(
               <li key={`driver-${driverId}`}>{getEntityName(driverId)}: <span className="font-semibold">{driverPoints} pts</span></li>
             );

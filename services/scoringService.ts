@@ -59,6 +59,16 @@ const ZERO_SESSIONS: SessionPoints = { gp: 0, sprint: 0, gpQuali: 0, sprintQuali
 export const sessionTotal = (p: SessionPoints) => p.gp + p.sprint + p.gpQuali + p.sprintQuali;
 
 /**
+ * One entity's points in a scoring category. Qualifying is both qualifying sessions, which is what
+ * breakdown.quali and the Qualifying tile count; a breakdown that listed GP qualifying alone would
+ * not add up to them on a sprint weekend.
+ */
+export const categoryPoints = (p: SessionPoints | undefined, category: 'gp' | 'sprint' | 'quali'): number => {
+    if (!p) return 0;
+    return category === 'quali' ? p.gpQuali + p.sprintQuali : p[category];
+};
+
+/**
  * Every constructor's points in one event. It scans the results, so each team gets the points of
  * whoever drove for it that weekend (the result's driverTeams snapshot, falling back to the current
  * driver list), scored by the result's own scoringSnapshot when it has one.

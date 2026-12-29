@@ -135,3 +135,14 @@ test('processLeaderboardStats: the 999 placeholder becomes no rank, a real rank 
   ], null);
   assert.deepEqual(rows.map((r) => [r.id, r.rank, r.displayRank]), [['a', 1, 1], ['n', undefined, undefined]]);
 });
+
+test('the Qualifying category counts both qualifying sessions, as the standings breakdown does', async () => {
+  const { categoryPoints } = await import('./scoringService.ts') as unknown as {
+    categoryPoints: (p: { gp: number; sprint: number; gpQuali: number; sprintQuali: number } | undefined, c: 'gp' | 'sprint' | 'quali') => number;
+  };
+  const points = { gp: 25, sprint: 8, gpQuali: 3, sprintQuali: 2 };
+  assert.equal(categoryPoints(points, 'quali'), 5);
+  assert.equal(categoryPoints(points, 'gp'), 25);
+  assert.equal(categoryPoints(points, 'sprint'), 8);
+  assert.equal(categoryPoints(undefined, 'quali'), 0);
+});
