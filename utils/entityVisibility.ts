@@ -21,3 +21,15 @@ export const optionsWithStored = <T extends { id: string }>(options: T[], stored
   const stored = everyone.find(e => e.id === storedId);
   return stored ? [...options, stored] : options;
 };
+
+/** The id a new driver or team gets from the code an admin types. */
+export const entityIdFrom = (code: string): string => code.toLowerCase().replace(/\s+/g, '_');
+
+/**
+ * The entity already holding the id a typed code would become. Two entries with one id cannot be
+ * told apart afterwards: editing either rewrites both, and picks and results for that id are ambiguous.
+ */
+export const entityUsingCode = <T extends { id: string }>(entities: T[], code: string): T | undefined => {
+  const id = entityIdFrom(code);
+  return entities.find(e => e.id === id);
+};

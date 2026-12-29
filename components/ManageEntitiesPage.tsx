@@ -12,6 +12,7 @@ import {
 import { SECONDARY_PILL } from './ui/tokens.ts';
 import { AdminToolShell, useUnsavedChanges, UnsavedChangesBanner } from './admin/index.ts';
 import { useToast } from '../contexts/ToastContext.tsx';
+import { entityIdFrom, entityUsingCode } from '../utils/entityVisibility.ts';
 import { CONSTRUCTORS } from '../constants.ts';
 import type { AdminDestination } from '../routes.ts';
 
@@ -113,10 +114,18 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
 
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        
+
+        if (!editEntityId) {
+            const holder = entityUsingCode<Driver | Constructor>(activeTab === 'drivers' ? drivers : constructors, formId);
+            if (holder) {
+                showToast(`The code "${entityIdFrom(formId)}" already belongs to ${holder.name}. Choose another.`, 'error');
+                return;
+            }
+        }
+
         if (activeTab === 'drivers') {
             const newDriver: Driver = {
-                id: editEntityId || formId.toLowerCase().replace(/\s+/g, '_'),
+                id: editEntityId || entityIdFrom(formId),
                 name: formName,
                 class: formClass,
                 constructorId: formTeamId,
@@ -129,7 +138,7 @@ const ManageEntitiesPage: React.FC<ManageEntitiesPageProps> = ({ setAdminSubPage
             });
         } else {
              const newConstructor: Constructor = {
-                id: editEntityId || formId.toLowerCase().replace(/\s+/g, '_'),
+                id: editEntityId || entityIdFrom(formId),
                 name: formName,
                 class: formClass,
                 isActive: formIsActive,

@@ -38,3 +38,15 @@ test('a stored pick stays in its dropdown after it is retired or re-classed', as
   assert.deepEqual(optionsWithStored([racing], null, everyone), [racing]);
   assert.deepEqual(optionsWithStored([racing], 'ver', everyone), [racing]);
 });
+
+test('a new driver or team cannot take a code that is already in the list, retired entries included', async () => {
+  const { entityIdFrom, entityUsingCode } = await import('./entityVisibility.ts') as unknown as {
+    entityIdFrom: (code: string) => string;
+    entityUsingCode: <T extends { id: string }>(entities: T[], code: string) => T | undefined;
+  };
+  assert.equal(entityIdFrom('VER'), 'ver');
+  assert.equal(entityIdFrom('Racing Bulls'), 'racing_bulls');
+  // The id is what the typed code becomes, so 'TSU' collides with the retired 'tsu'.
+  assert.equal(entityUsingCode([racing, retiredUsed], 'TSU'), retiredUsed);
+  assert.equal(entityUsingCode([racing, retiredUsed], 'col'), undefined);
+});
