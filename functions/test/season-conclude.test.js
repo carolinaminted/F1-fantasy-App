@@ -53,3 +53,22 @@ test('refuses a season that is not active, or not the active one', async () => {
   await assert.rejects(concludeSeason(concluded, { seasonId: '2026', FieldValue }), /cannot conclude: status is concluded/);
   await assert.rejects(concludeSeason(fakeFirestore(seed(allSettled)), { seasonId: '2027', FieldValue }), /cannot conclude: active season is 2026/);
 });
+
+test('recalculates before it reads the standings, so a late penalty decides the champion', async () => {
+  const db = fakeFirestore(seed({
+    ...allSettled,
+    'public_users/u1': { displayName: 'Uno', totalPoints: 90 },
+    'public_users/u2': { displayName: 'Dos', totalPoints: 80 },
+  }));
+  // What a recalculation does once u1's penalty is counted.
+  const recalculate = async () => { await db.doc('public_users/u1').set({ displayName: 'Uno', totalPoints: 70 }); };
+  const result = await concludeSeason(db, { seasonId: '2026', FieldValue, recalculate });
+  assert.deepEqual(result.champions, ['u2']);
+});
+
+test('recalculates only once every precondition holds', async () => {
+  let calls = 0;
+  const recalculate = async () => { calls += 1; };
+  await assert.rejects(concludeSeason(fakeFirestore(seed()), { seasonId: '2026', FieldValue, recalculate }), /no results for b_26/);
+  assert.equal(calls, 0);
+});

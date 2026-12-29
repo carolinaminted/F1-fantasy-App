@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { User, PickSelection, RaceResults, PointsSystem, Driver, Constructor, Event, EntityClass } from '../types.ts';
-import { getUserPicks, updateUserAdminStatus, updateUserDuesStatus, updatePickPenalty, purgeMember, saveUserPicks, logAdminAction } from '../services/firestoreService.ts';
+import { getUserPicks, updateUserAdminStatus, updateUserDuesStatus, updatePickPenalty, purgeMember, saveUserPicks, logAdminAction, triggerManualLeaderboardSync } from '../services/firestoreService.ts';
 import ProfilePage from './ProfilePage.tsx';
 import { AdminIcon } from './icons/AdminIcon.tsx';
 import { DuesIcon } from './icons/DuesIcon.tsx';
@@ -14,6 +14,7 @@ import { alertTone } from './ui/tokens.ts';
 import { ConfirmModal, Toggle } from './admin/index.ts';
 import { validateLineup } from '../services/pickValidation.ts';
 import { useScoredEventIds } from '../contexts/SeasonContext.tsx';
+import { hasEventResults } from '../utils/eventStatus.ts';
 
 interface AdminUserProfileViewProps {
     targetUser: User;
@@ -85,6 +86,21 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
         }
     }, [selectedEventId, seasonPicks]);
 
+    /**
+     * A penalty, a pick edit and a deletion write nothing the scoring triggers watch, so standings
+     * would keep the old totals until the next results save. Returns what to add to the toast when
+     * the recalculation fails: the change it follows is already saved.
+     */
+    const resyncStandings = async (): Promise<string> => {
+        try {
+            await triggerManualLeaderboardSync();
+            return '';
+        } catch (error) {
+            console.error("Standings recalculation failed:", error);
+            return ' Standings were not recalculated: use Recalculate scores on the Admin page.';
+        }
+    };
+
     const handleAdminSubmitPicks = async () => {
         if (!selectedEventId) {
             showToast("Please select an event first.", 'error');
@@ -143,7 +159,8 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                 [selectedEventId]: adminPicks
             }));
 
-            showToast(`Picks successfully submitted on behalf of ${targetUser.displayName} for event ${selectedEventId}.`, 'success');
+            const note = hasEventResults(raceResults[selectedEventId]) ? await resyncStandings() : '';
+            showToast(`Picks successfully submitted on behalf of ${targetUser.displayName} for event ${selectedEventId}.${note}`, note ? 'info' : 'success');
         } catch (error) {
             console.error("Failed to submit picks on behalf:", error);
             showToast("Failed to save picks on behalf of user.", 'error');
@@ -216,7 +233,8 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                     penaltyReason: reason
                 }
             }));
-            showToast("Penalty applied successfully.", 'success');
+            const note = hasEventResults(raceResults[eventId]) ? await resyncStandings() : '';
+            showToast(`Penalty applied successfully.${note}`, note ? 'info' : 'success');
         } catch (error) {
             console.error("Failed to update penalty", error);
             showToast("Failed to apply penalty. Please try again.", 'error');
@@ -227,7 +245,8 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
         setIsPurging(true);
         try {
             await purgeMember(targetUser.id);
-            showToast(`${targetUser.displayName} was deleted.`, 'success');
+            const note = await resyncStandings();
+            showToast(`${targetUser.displayName} was deleted.${note}`, note ? 'info' : 'success');
             setShowPurgeModal(false);
             onDeleteUser(targetUser.id);
         } catch (error: any) {

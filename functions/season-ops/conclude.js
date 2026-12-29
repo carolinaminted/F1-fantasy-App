@@ -14,7 +14,7 @@ const hasAnyResult = (r) => !!r && (
  * same ordering and shared places as the Standings page. Writes nothing unless every precondition
  * holds.
  */
-const concludeSeason = async (db, { seasonId, FieldValue }) => {
+const concludeSeason = async (db, { seasonId, FieldValue, recalculate = async () => {} }) => {
   const fail = (why) => { throw new Error(`cannot conclude: ${why}`); };
   const configSnap = await db.doc('season_config/current').get();
   if (!configSnap.exists) fail('season_config/current is missing');
@@ -22,15 +22,19 @@ const concludeSeason = async (db, { seasonId, FieldValue }) => {
   if (config.activeSeasonId !== seasonId) fail(`active season is ${config.activeSeasonId}, not ${seasonId}`);
   if (config.status !== 'active') fail(`status is ${config.status}`);
 
-  const [resultsSnap, cancelledSnap, publicSnap] = await Promise.all([
+  const [resultsSnap, cancelledSnap] = await Promise.all([
     db.doc('app_state/race_results').get(),
     db.doc('app_state/cancelled_events').get(),
-    db.collection('public_users').get(),
   ]);
   const results = resultsSnap.exists ? resultsSnap.data() : {};
   const cancelled = new Set(Object.keys((cancelledSnap.exists && cancelledSnap.data().events) || {}));
   const missing = config.scoredEventIds.filter((id) => !cancelled.has(id) && !hasAnyResult(results[id]));
   if (missing.length) fail(`no results for ${missing.join(', ')}`);
+
+  // Only results and cancellations trigger a recalculation. A penalty or an admin pick edit made
+  // since the last one is not in public_users yet, and this step cannot be run again.
+  await recalculate();
+  const publicSnap = await db.collection('public_users').get();
 
   const standings = computeFinalStandings(publicSnap.docs.map((d) => ({ uid: d.id, data: d.data() })));
   const { champions, podium } = podiumOf(standings);

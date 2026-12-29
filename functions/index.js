@@ -283,7 +283,7 @@ const seasonOpCallable = (action, run, options = {}) => onCall({ cors: corsOrigi
     });
     let result;
     try {
-        result = await run(db, { seasonId, FieldValue });
+        result = await run(db, { seasonId, FieldValue, recalculate: recalculateEntireLeague });
     } catch (err) {
         await audit(String(err.message || err));
         logger.error(`${action} failed:`, err);
