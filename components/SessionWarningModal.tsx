@@ -39,7 +39,9 @@ const SessionWarningModal: React.FC<SessionWarningModalProps> = ({ isOpen, expir
     const formattedTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center glass-scrim p-4 animate-fade-in">
+        // Above every other scrim (the drawer, the admin sheets): activity is ignored while this
+        // shows, so a warning under another overlay signs the member out unwarned.
+        <div className="fixed inset-0 z-[1500] flex items-center justify-center glass-scrim p-4 animate-fade-in">
             <div className="glass-raised rounded-3xl p-8 max-w-sm w-full text-center">
                 <div className="w-16 h-16 bg-primary-red/20 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
                     <HistoryIcon className="w-8 h-8 text-primary-red" />
