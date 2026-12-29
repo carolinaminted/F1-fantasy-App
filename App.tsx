@@ -690,9 +690,9 @@ const App: React.FC = () => {
         // Listener 2: User Picks (Realtime Penalties/Selections)
         const picksRef = doc(db, 'userPicks', firebaseUser.uid);
         unsubscribePicks = onSnapshot(picksRef, (picksSnap) => {
-            if (picksSnap.exists()) {
-                setSeasonPicks(picksSnap.data() as { [eventId: string]: PickSelection });
-            }
+            // A member with no picks document has no picks. Keeping the last state would show the
+            // previous account's lineups after a switch in another tab, and last season's after a reset.
+            setSeasonPicks(picksSnap.exists() ? picksSnap.data() as { [eventId: string]: PickSelection } : {});
         });
 
       } else {
