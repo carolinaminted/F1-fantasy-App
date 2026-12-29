@@ -128,7 +128,7 @@ export function SegmentedControl<T extends string>({
 
   const scroller = scrollable
     ? (
-      <div className="w-full overflow-x-auto no-scrollbar flex justify-start md:justify-center">
+      <div className="w-full overflow-x-auto overflow-y-hidden no-scrollbar flex justify-start md:justify-center">
         {bar}
       </div>
     )
