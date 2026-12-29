@@ -50,6 +50,18 @@ test('production answers a tagged candidate and nothing that merely resembles on
   }
 });
 
+test('production answers a candidate whatever length git gives the short commit id', () => {
+  const origins = resolveCorsOrigins({ GCLOUD_PROJECT: 'lights-out-league-prod' });
+  const tagged = (sha) => `https://p${sha}---lights-out-league-web-lhnygdejra-uw.a.run.app`;
+  // git lengthens --short as a repository grows: 8 characters from 16,384 objects.
+  for (const sha of ['0cb4639', '0cb46390', '0cb4639012ab', '0cb4639'.padEnd(40, 'a')]) {
+    assert.equal(preflight(origins, tagged(sha)), tagged(sha), sha);
+  }
+  for (const sha of ['0cb463', '0cb4639'.padEnd(41, 'a'), '0cb4639g']) {
+    assert.equal(preflight(origins, tagged(sha)), undefined, sha);
+  }
+});
+
 test('an unlisted project fails at load instead of quietly turning CORS off', () => {
   assert.throws(() => resolveCorsOrigins({ GCLOUD_PROJECT: 'some-other-project' }), /some-other-project/);
   assert.throws(() => resolveCorsOrigins({}), /No CORS origins/);

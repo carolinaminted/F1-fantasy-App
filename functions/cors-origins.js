@@ -9,7 +9,8 @@ const PRODUCTION_ORIGINS = Object.freeze([
   'https://f1.carolinaminted.net',
   // The zero-traffic candidate deploy-production.sh tags p<sha>; its smoke test (the
   // candidate-verified gate) signs in and writes through these callables from this origin.
-  /^https:\/\/p[0-9a-f]{7}---lights-out-league-web-lhnygdejra-uw\.a\.run\.app$/,
+  // The sha is `git rev-parse --short`, which git lengthens past 7 as the repository grows.
+  /^https:\/\/p[0-9a-f]{7,40}---lights-out-league-web-lhnygdejra-uw\.a\.run\.app$/,
 ]);
 
 /**
