@@ -1,3 +1,5 @@
+const { normalizePickRecord } = require('./pick-record');
+
 /**
  * League-wide pick counts per event, for the Standings "Popular" view, written to
  * app_state/pick_trends by recalculateEntireLeague so no client downloads every member's picks.
@@ -10,11 +12,15 @@ const countPickTrends = (picksByUser, raceResults, scoredEventIds, cancelledEven
   const bump = (bucket, id) => { if (id) bucket[id] = (bucket[id] || 0) + 1; };
 
   Object.values(picksByUser).forEach((userPicks) => {
-    Object.entries(userPicks).forEach(([eventId, picks]) => {
+    Object.entries(userPicks).forEach(([eventId, stored]) => {
       if (!scoredEventIds.has(eventId) || cancelledEventIds.has(eventId) || !raceResults[eventId]) return;
+      // The scorer skips an entry it cannot read; throwing here instead would stop the whole
+      // recalculation, standings included.
+      const picks = normalizePickRecord(stored);
+      if (!picks) return;
       const counts = events[eventId] || (events[eventId] = { teams: {}, drivers: {} });
-      [...(picks.aTeams || []), picks.bTeam].forEach((id) => bump(counts.teams, id));
-      [...(picks.aDrivers || []), ...(picks.bDrivers || [])].forEach((id) => bump(counts.drivers, id));
+      [...picks.aTeams, picks.bTeam].forEach((id) => bump(counts.teams, id));
+      [...picks.aDrivers, ...picks.bDrivers].forEach((id) => bump(counts.drivers, id));
     });
   });
 

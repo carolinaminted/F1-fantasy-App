@@ -32,3 +32,12 @@ test('unscored and cancelled events are not counted', () => {
 test('no picks gives no events', () => {
   assert.deepEqual(countPickTrends({}, { a: ran }, new Set(['a']), new Set()), { events: {} });
 });
+
+test('an entry the scorer cannot read is skipped, and everyone else is still counted', () => {
+  const { events } = countPickTrends(
+    { u1: { a: null }, u2: { a: lineup({ aTeams: { 0: 'mcl' } }) }, u3: { a: lineup() } },
+    { a: ran }, new Set(['a']), new Set(),
+  );
+  assert.deepEqual(events.a.teams, { mcl: 1, fer: 1, has: 1 });
+  assert.deepEqual(events.a.drivers, { nor: 1, lec: 1, oco: 1 });
+});
