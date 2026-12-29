@@ -36,7 +36,7 @@ import { TrophyIcon } from './components/icons/TrophyIcon.tsx';
 import { CalendarIcon } from './components/icons/CalendarIcon.tsx';
 import { LeagueIcon } from './components/icons/LeagueIcon.tsx';
 import { ChevronDownIcon } from './components/icons/ChevronDownIcon.tsx';
-import { RACE_RESULTS, DEFAULT_POINTS_SYSTEM, DRIVERS, CONSTRUCTORS } from './constants.ts';
+import { DEFAULT_POINTS_SYSTEM, DRIVERS, CONSTRUCTORS } from './constants.ts';
 import {
   pathForPage, pageForPath, DEV_UI_PATH, REDIRECTS,
   isAdminTool, LOCKED_ADMIN_TOOLS, type AdminDestination,
@@ -53,7 +53,7 @@ import { GlassEngineProvider, GlassLensSlot } from './components/liquid-glass/la
 import { auth, db } from './services/firebase.ts';
 import { onAuthStateChanged } from '@firebase/auth';
 import { onSnapshot, doc } from '@firebase/firestore';
-import { getUserProfile, getUserPicks, saveFormLocks, saveRaceResults, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
+import { getUserProfile, getUserPicks, saveFormLocks, saveEventRaceResults, saveScoringSettings, saveLeagueEntities, getEventSchedules, getAllUsersAndPicks, DEFAULT_PAGE_SIZE, onCancelledEvents } from './services/firestoreService.ts';
 import { submitPicks } from './services/callableService.ts';
 import { submitPicksErrorMessage } from './services/submitPicksErrors.ts';
 import { calculateScoreRollup } from './services/scoringService.ts';
@@ -595,13 +595,9 @@ const App: React.FC = () => {
 
         const resultsRef = doc(db, 'app_state', 'race_results');
         unsubscribeResults = onSnapshot(resultsRef, (docSnap) => {
-          if (docSnap.exists() && Object.keys(docSnap.data()).length > 0) {
-            setRaceResults(docSnap.data() as RaceResults);
-          } else if (!docSnap.metadata.fromCache) {
-            // A client that starts offline gets a fromCache snapshot saying the doc does not
-            // exist. Seeding from that queues a write that lands on reconnect over live data.
-            saveRaceResults(RACE_RESULTS);
-          }
+          // Start new season empties this document. Keeping the last non-empty state would leave
+          // the old season's results on screen, and in the next results save, until a reload.
+          setRaceResults(docSnap.exists() ? docSnap.data() as RaceResults : {});
         });
 
         const locksRef = doc(db, 'app_state', 'form_locks');
@@ -769,7 +765,7 @@ const App: React.FC = () => {
 
   const handleResultsUpdate = async (eventId: string, results: any) => {
     try {
-      await saveEventRaceResults(eventId, results, raceResults);
+      await saveEventRaceResults(eventId, results);
     } catch (error) {
       console.error("Failed to save race results:", error);
       throw error;

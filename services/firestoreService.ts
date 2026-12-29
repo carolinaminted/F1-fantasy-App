@@ -170,14 +170,12 @@ export const saveRaceResults = async (results: RaceResults) => {
     await setDoc(ref, results, { merge: true });
 };
 
-export const saveEventRaceResults = async (
-    eventId: string,
-    results: RaceResults[string],
-    currentResults: RaceResults,
-) => {
+export const saveEventRaceResults = async (eventId: string, results: RaceResults[string]) => {
     const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
     if (apiBaseUrl) return saveApiRaceResults(apiBaseUrl, eventId, results);
-    return saveRaceResults({ ...currentResults, [eventId]: results });
+    // One event only: the merge write leaves the others as the server has them. Sending this
+    // browser's whole copy would write back whatever it still held from before a season reset.
+    return saveRaceResults({ [eventId]: results });
 };
 
 export const saveScoringSettings = async (settings: ScoringSettingsDoc) => {

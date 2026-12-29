@@ -1,5 +1,5 @@
 import { EntityClass } from './types.ts';
-import type { Constructor, Driver, Event, PointsSystem, RaceResults } from './types.ts';
+import type { Constructor, Driver, Event, PointsSystem } from './types.ts';
 
 export const LEAGUE_TIMEZONE = 'America/New_York';
 export const LEAGUE_DUES_AMOUNT = 25; // in USD
@@ -59,5 +59,3 @@ export const DEFAULT_POINTS_SYSTEM: PointsSystem = {
   gpQualifying: [3, 2, 1],
   sprintQualifying: [3, 2, 1],
 };
-
-export let RACE_RESULTS: RaceResults = {};
