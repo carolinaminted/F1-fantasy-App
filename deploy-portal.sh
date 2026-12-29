@@ -202,8 +202,10 @@ readonly source_path="$source_dir/functions"
 leaked_env="$(find "$source_path" -name '.env*' -print)"
 [[ -z "$leaked_env" ]] || fail "the archived source contains env files: $leaked_env"
 source_kb="$(du -sk "$source_path" | cut -f1)"
-# The repo-root upload of 2026-08-26 was 414 KB; the functions source is ~60 KB.
-(( source_kb < 400 )) || fail "the archived source is ${source_kb} KB, which looks like more than functions/"
+# Catches a repo-root upload like the one of 2026-08-26. In December 2026 functions/ archives
+# to about 630 KB with its tests and the whole repo to about 5 MB; deploy-targets.test.js fails
+# when functions/ comes within a third of this limit.
+(( source_kb < 2000 )) || fail "the archived source is ${source_kb} KB, which looks like more than functions/"
 
 echo "Portal deployment targets locked:"
 echo "  Project:   $PORTAL_PROJECT (account $PORTAL_ACCOUNT, region $FUNCTIONS_REGION)"

@@ -121,3 +121,17 @@ test('deploy-staging.sh lists the same functions as the staging target', () => {
     ...DEPLOY_TARGETS['formula-fantasy-staging'].functions,
   ]);
 });
+
+test('deploy-portal.sh leaves room for the functions source under its size guard', () => {
+  const script = fs.readFileSync(path.join(__dirname, '..', '..', 'deploy-portal.sh'), 'utf8');
+  const limitKb = Number(script.match(/\(\( source_kb < (\d+) \)\)/)[1]);
+  // What `git archive HEAD functions` holds, counted in 4 KB blocks as `du -sk` does.
+  const blocksKb = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((kb, entry) => {
+    if (entry.name === 'node_modules' || entry.name === '.DS_Store' || entry.name.startsWith('.env')) return kb;
+    const full = path.join(dir, entry.name);
+    return kb + (entry.isDirectory() ? blocksKb(full) : Math.ceil(fs.statSync(full).size / 4096) * 4);
+  }, 0);
+  const sourceKb = blocksKb(path.join(__dirname, '..'));
+  // Half as much again, so the guard is raised in an ordinary change, not found on release day.
+  assert.ok(sourceKb * 1.5 <= limitKb, `functions/ is ${sourceKb} KB against a ${limitKb} KB guard`);
+});
