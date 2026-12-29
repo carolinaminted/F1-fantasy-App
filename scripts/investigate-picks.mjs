@@ -18,7 +18,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { calculatePointsForEvent } from '../services/scoringService.ts';
-import { EVENTS } from '../constants.ts';
 import { parseLeagueDate } from '../utils/dateUtils.ts';
 
 const PROJECT = 'formula-fantasy-1';
@@ -118,9 +117,10 @@ const uid = authUser.localId;
 save('auth', { uid, email: authUser.email, createdAt: fmt(+authUser.createdAt), lastLoginAt: fmt(+authUser.lastLoginAt), lastRefreshAt: authUser.lastRefreshAt, disabled: !!authUser.disabled });
 say(`\n## Account\nuid ${uid}; created ${raw.auth.createdAt}; last sign-in ${raw.auth.lastLoginAt} (Auth keeps only the latest)`);
 
-const [profile, schedules, results, scoringConfig, entities] = await Promise.all(
-  ['users/' + uid, 'app_state/event_schedules', 'app_state/race_results', 'app_state/scoring_config', 'app_state/entities'].map((p) => getDoc(p)),
+const [profile, schedules, results, scoringConfig, entities, seasonCalendar] = await Promise.all(
+  ['users/' + uid, 'app_state/event_schedules', 'app_state/race_results', 'app_state/scoring_config', 'app_state/entities', 'app_state/season_calendar'].map((p) => getDoc(p)),
 );
+const calendar = fields(seasonCalendar?.fields)?.events || [];
 const displayName = fields(profile?.fields)?.displayName;
 say(`display name "${displayName ?? '—'}" — search by email or uid, never by name`);
 const schedule = fields(schedules?.fields) || {};
@@ -165,9 +165,10 @@ for (const eventId of args.events) {
   if (!(eventId in picks)) { say('  no picks for this event in the current document'); continue; }
   say(`  picks ${JSON.stringify(picks[eventId])}`);
   // The lock rule App.tsx applies to the picks form, so "before lock" means what the member saw.
-  const hasSprint = s?.hasSprint ?? EVENTS.find((e) => e.id === eventId)?.hasSprint;
+  const calendarEvent = calendar.find((e) => e.id === eventId);
+  const hasSprint = s?.hasSprint ?? calendarEvent?.hasSprint;
   const lockAt = parseLeagueDate(s?.customLockAt || (hasSprint ? s?.sprintQualifying || s?.qualifying : s?.qualifying)
-    || EVENTS.find((e) => e.id === eventId)?.lockAtUtc);
+    || calendarEvent?.lockAtUtc);
   const submittedAt = picks[eventId].submittedAt;
   if (!submittedAt) say(`  submittedAt none (saved before [PICK-02] shipped, or by an edit that dropped it); lock ${fmt(lockAt)}`);
   else {
