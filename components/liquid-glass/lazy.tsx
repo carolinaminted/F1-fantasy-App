@@ -2,6 +2,7 @@ import React, { Suspense, createContext, useContext } from 'react';
 import type { GlassLensProps } from './glass-lens';
 import type { GlassLayerProps } from './glass-layer';
 import { useTheme } from '../../contexts/ThemeContext.tsx';
+import { orNothing } from '../../utils/lazyOrNothing.ts';
 
 /**
  * Our only door into the vendored engine. Nothing else may import ./engine, ./glass-lens or
@@ -10,8 +11,10 @@ import { useTheme } from '../../contexts/ThemeContext.tsx';
  * admin, or before the chunk arrives, the slots render nothing and the flat glass-lens
  * highlight is the whole look.
  */
-const Lens = React.lazy(() => import('./glass-lens'));
-const Layer = React.lazy(() => import('./glass-layer'));
+// The slots sit outside the app's error boundary (tab bar, sign-in, toasts), and a tab left open
+// across a release asks for a chunk that is gone. Without the glass, the flat look is the look.
+const Lens = React.lazy(orNothing(() => import('./glass-lens')));
+const Layer = React.lazy(orNothing(() => import('./glass-layer')));
 
 const GlassEngineContext = createContext(true);
 export const GlassEngineProvider = GlassEngineContext.Provider;
