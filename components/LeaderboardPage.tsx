@@ -314,6 +314,9 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   // Fetch Picks on Modal Open if needed
   useEffect(() => {
+    // A read still in flight when the modal closes or moves to another member must not land: it
+    // would put the first member's lineups under the second member's name.
+    let live = true;
     if (selectedUserProfile) {
         // Check cache first
         const cached = leaderboardCache?.allPicks?.[selectedUserProfile.id];
@@ -324,19 +327,24 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
         // However, fetching a single user doc is cheap.
         if (cached && Object.keys(cached).length > 0) {
             setModalPicks(cached);
+            setIsLoadingPicks(false);
         } else {
+            setModalPicks(null);
             setIsLoadingPicks(true);
             getUserPicks(selectedUserProfile.id).then(picks => {
+                if (!live) return;
                 setModalPicks(picks);
                 setIsLoadingPicks(false);
             }).catch(err => {
                 console.error("Failed to fetch user picks", err);
-                setIsLoadingPicks(false);
+                if (live) setIsLoadingPicks(false);
             });
         }
     } else {
         setModalPicks(null);
+        setIsLoadingPicks(false);
     }
+    return () => { live = false; };
   }, [selectedUserProfile, leaderboardCache]);
 
   useEffect(() => {
