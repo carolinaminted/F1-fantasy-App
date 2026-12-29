@@ -171,7 +171,7 @@ const buildSeason = (rand: () => number) => {
         aDrivers: [slot(drivers[0]), slot(drivers[1]), slot(drivers[2])],
         bDrivers: [slot(drivers[3]), slot(drivers[4]), slot(drivers[5])],
         fastestLap: rand() < 0.9 ? oneOf(DRIVER_IDS) : null,
-        ...(rand() < 0.08 ? { penalty: oneOf([0.1, 0.2, 0.25, 0.33, 0.5]) } : {}),
+        ...(rand() < 0.08 ? { penalty: oneOf([0.1, 0.2, 0.25, 0.28, 0.33, 0.5, 0.07]) } : {}),
       };
     });
     return picks;

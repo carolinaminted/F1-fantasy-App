@@ -178,7 +178,9 @@ export const calculatePointsForEvent = (
     let totalPoints = rawTotal;
 
     if (picks.penalty && picks.penalty > 0) {
-        penaltyPoints = Math.ceil(rawTotal * picks.penalty); // Use ceil to be strict (round up the penalty)
+        // Rounded up to be strict, but from six places: 25 * 0.28 is 7.000000000000001, and
+        // rounding that up took 8. Must match functions/scoring.js.
+        penaltyPoints = Math.ceil(Math.round(rawTotal * picks.penalty * 1e6) / 1e6);
         totalPoints = rawTotal - penaltyPoints;
     }
 

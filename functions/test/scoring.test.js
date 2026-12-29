@@ -89,3 +89,12 @@ test('entries that would not score are neither read nor logged', () => {
   assert.deepEqual(rows, [{ userId: 'm1', totalPoints: 93, breakdown: BREAKDOWN }]);
   assert.deepEqual(logger.lines, []);
 });
+
+test('a penalty that comes to a whole number of points is not rounded up past it', () => {
+  // 25 * 0.28 is 7.000000000000001 in floating point; rounding that up took 8.
+  const picks = { aTeams: [], bTeam: null, aDrivers: ['d1'], bDrivers: [], fastestLap: null, penalty: 0.28 };
+  const system = { grandPrixFinish: [25], sprintFinish: [], gpQualifying: [], sprintQualifying: [], fastestLap: 0 };
+  assert.equal(calculateEventScore(picks, { grandPrixFinish: ['d1'] }, system, []).total, 18);
+  // A penalty with a fraction of a point still rounds up, as before.
+  assert.equal(calculateEventScore({ ...picks, penalty: 0.1 }, { grandPrixFinish: ['d1'] }, system, []).total, 22);
+});

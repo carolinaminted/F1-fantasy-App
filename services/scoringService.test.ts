@@ -146,3 +146,15 @@ test('the Qualifying category counts both qualifying sessions, as the standings 
   assert.equal(categoryPoints(points, 'sprint'), 8);
   assert.equal(categoryPoints(undefined, 'quali'), 0);
 });
+
+test('a penalty that comes to a whole number of points is not rounded up past it', async () => {
+  const { calculatePointsForEvent } = await import('./scoringService.ts');
+  // 25 * 0.28 is 7.000000000000001 in floating point; rounding that up took 8.
+  const picks = { aTeams: [], bTeam: null, aDrivers: ['d1'], bDrivers: [], fastestLap: null, penalty: 0.28 } as any;
+  const table = { grandPrixFinish: [25], sprintFinish: [], gpQualifying: [], sprintQualifying: [], fastestLap: 0 } as any;
+  const scored = calculatePointsForEvent(picks, { grandPrixFinish: ['d1'], fastestLap: null, p22Driver: null }, table, []);
+  assert.equal(scored.penaltyPoints, 7);
+  assert.equal(scored.totalPoints, 18);
+  const tenth = calculatePointsForEvent({ ...picks, penalty: 0.1 }, { grandPrixFinish: ['d1'], fastestLap: null, p22Driver: null }, table, []);
+  assert.equal(tenth.penaltyPoints, 3);
+});

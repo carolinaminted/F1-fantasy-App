@@ -64,7 +64,8 @@ const calculateEventScore = (picks, results, system, drivers) => {
     let total = gpPoints + sprintPoints + qualiPoints + flPoints;
 
     if (picks.penalty && picks.penalty > 0) {
-        const deduction = Math.ceil(total * picks.penalty);
+        // Rounded to six places first: 25 * 0.28 is 7.000000000000001, and rounding that up took 8.
+        const deduction = Math.ceil(Math.round(total * picks.penalty * 1e6) / 1e6);
         total -= deduction;
     }
 
