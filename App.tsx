@@ -328,6 +328,7 @@ const App: React.FC = () => {
 
   // Caches for the user profile snapshots to avoid race conditions and stale closures
   const publicProfileDataRef = useRef<{ rank?: number; totalPoints?: number } | null>(null);
+  const scoredAtRef = useRef<number | null | undefined>(undefined);
   const userProfileDataRef = useRef<User | null>(null);
   /**
    * What the last `onAuthStateChanged` callback saw. The login celebration is for people who
@@ -630,9 +631,15 @@ const App: React.FC = () => {
         });
 
         const publicProfileRef = doc(db, 'public_users', firebaseUser.uid);
+        scoredAtRef.current = undefined;
         unsubscribePublicProfile = onSnapshot(publicProfileRef, (snap) => {
             if (snap.exists()) {
                 const data = snap.data();
+                // Every recalculation restamps lastUpdated. The league cache is a one-off read, so
+                // without this Home and Standings keep the pre-race numbers for the whole session.
+                const scoredAt: number | null = data.lastUpdated?.toMillis?.() ?? null;
+                if (scoredAtRef.current !== undefined && scoredAtRef.current !== scoredAt) setLeaderboardCache(null);
+                scoredAtRef.current = scoredAt;
                 const safeRank = rankedPlace(data.rank);
                 publicProfileDataRef.current = { rank: safeRank, totalPoints: data.totalPoints };
                 
