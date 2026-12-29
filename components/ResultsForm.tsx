@@ -14,6 +14,7 @@ import { SaveIcon } from './icons/SaveIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
 import { XCircleIcon } from './icons/XCircleIcon.tsx';
 import { Chip } from './ui/index.ts';
+import { resultsForForm } from '../utils/resultsForm.ts';
 
 interface ResultsFormProps {
     event: Event;
@@ -26,19 +27,8 @@ interface ResultsFormProps {
     isCancelled?: boolean;
 }
 
-const emptyResults = (event: Event): EventResult => ({
-    grandPrixFinish: Array(10).fill(null),
-    gpQualifying: Array(3).fill(null),
-    fastestLap: null,
-    p22Driver: null,
-    ...(event.hasSprint && {
-        sprintFinish: Array(8).fill(null),
-        sprintQualifying: Array(3).fill(null),
-    }),
-});
-
 const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave, allDrivers, allConstructors, isLocked, onToggleLock, isCancelled = false }) => {
-    const [results, setResults] = useState<EventResult>(currentResults || emptyResults(event));
+    const [results, setResults] = useState<EventResult>(resultsForForm(event, currentResults));
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'success'>('idle');
     const [showP22Confirm, setShowP22Confirm] = useState(false);
     // Set 'gp' as default so the Grand Prix section is expanded on load for sprint weekends
@@ -47,7 +37,7 @@ const ResultsForm: React.FC<ResultsFormProps> = ({ event, currentResults, onSave
     const { showToast } = useToast();
 
     useEffect(() => {
-        setResults(currentResults || emptyResults(event));
+        setResults(resultsForForm(event, currentResults));
         setSaveState('idle'); 
         // Ensure reset to 'gp' when the event or current results change
         setActiveSession('gp'); 
