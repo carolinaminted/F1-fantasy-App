@@ -15,6 +15,7 @@ import { ConfirmModal, Toggle } from './admin/index.ts';
 import { validateLineup } from '../services/pickValidation.ts';
 import { useScoredEventIds } from '../contexts/SeasonContext.tsx';
 import { hasEventResults } from '../utils/eventStatus.ts';
+import { optionsWithStored } from '../utils/entityVisibility.ts';
 
 interface AdminUserProfileViewProps {
     targetUser: User;
@@ -389,7 +390,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                             className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                         >
                                             <option value="">-- Class A Team 1 --</option>
-                                            {aTeamsList.map(team => (
+                                            {optionsWithStored(aTeamsList, adminPicks.aTeams[0], allConstructors).map(team => (
                                                 <option key={team.id} value={team.id}>{team.name}</option>
                                             ))}
                                         </select>
@@ -405,7 +406,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                             className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                         >
                                             <option value="">-- Class A Team 2 --</option>
-                                            {aTeamsList.map(team => (
+                                            {optionsWithStored(aTeamsList, adminPicks.aTeams[1], allConstructors).map(team => (
                                                 <option key={team.id} value={team.id}>{team.name}</option>
                                             ))}
                                         </select>
@@ -427,7 +428,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                         className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                     >
                                         <option value="">-- Class B Team --</option>
-                                        {bTeamsList.map(team => (
+                                        {optionsWithStored(bTeamsList, adminPicks.bTeam, allConstructors).map(team => (
                                             <option key={team.id} value={team.id}>{team.name}</option>
                                         ))}
                                     </select>
@@ -448,7 +449,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                         className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                     >
                                         <option value="">-- Select Driver --</option>
-                                        {allDrivers.filter(d => d.isActive).map(driver => (
+                                        {optionsWithStored(allDrivers.filter(d => d.isActive), adminPicks.fastestLap, allDrivers).map(driver => (
                                             <option key={driver.id} value={driver.id}>{driver.name}</option>
                                         ))}
                                     </select>
@@ -476,7 +477,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                 className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                             >
                                                 <option value="">-- Driver {idx + 1} --</option>
-                                                {aDriversList.map(driver => (
+                                                {optionsWithStored(aDriversList, adminPicks.aDrivers[idx], allDrivers).map(driver => (
                                                     <option key={driver.id} value={driver.id}>{driver.name}</option>
                                                 ))}
                                             </select>
@@ -503,7 +504,7 @@ const AdminUserProfileView: React.FC<AdminUserProfileViewProps> = ({ targetUser,
                                                 className="glass-pill rounded-xl px-3 py-1.5 text-pure-white text-xs w-full"
                                             >
                                                 <option value="">-- Driver {idx + 1} --</option>
-                                                {bDriversList.map(driver => (
+                                                {optionsWithStored(bDriversList, adminPicks.bDrivers[idx], allDrivers).map(driver => (
                                                     <option key={driver.id} value={driver.id}>{driver.name}</option>
                                                 ))}
                                             </select>

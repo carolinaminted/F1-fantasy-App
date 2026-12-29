@@ -10,3 +10,14 @@ export const listedEntities = <T extends Retirable>(entities: T[], used: (id: st
 /** Selections still available across a group. A retired entity's unspent allowance can never be spent. */
 export const remainingBudget = (entities: Retirable[], usage: { [id: string]: number }, limit: number): number =>
   entities.reduce((n, e) => (e.isActive ? n + Math.max(0, limit - (usage[e.id] || 0)) : n), 0);
+
+/**
+ * A dropdown's options plus the entity already stored in its slot, when today's list no longer
+ * offers it (retired, or moved to the other class). Without its option a select shows its
+ * placeholder, and a slot holding a real, scored pick reads as empty.
+ */
+export const optionsWithStored = <T extends { id: string }>(options: T[], storedId: string | null | undefined, everyone: T[]): T[] => {
+  if (!storedId || options.some(o => o.id === storedId)) return options;
+  const stored = everyone.find(e => e.id === storedId);
+  return stored ? [...options, stored] : options;
+};

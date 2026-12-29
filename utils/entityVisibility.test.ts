@@ -26,3 +26,15 @@ test('the remaining budget counts active entities only', () => {
 test('an entity over its limit does not eat into another entity budget', () => {
   assert.equal(remainingBudget([racing, { id: 'lec', isActive: true }], { ver: 7 }, 5), 5);
 });
+
+test('a stored pick stays in its dropdown after it is retired or re-classed', async () => {
+  const { optionsWithStored } = await import('./entityVisibility.ts') as unknown as {
+    optionsWithStored: <T extends { id: string }>(options: T[], storedId: string | null | undefined, everyone: T[]) => T[];
+  };
+  const everyone = [racing, retiredUsed, retiredUnused];
+  // tsu is retired, so today's list does not offer him, but the lineup on screen holds him.
+  assert.deepEqual(optionsWithStored([racing], 'tsu', everyone), [racing, retiredUsed]);
+  // Nothing stored, or stored and already offered: the list is unchanged.
+  assert.deepEqual(optionsWithStored([racing], null, everyone), [racing]);
+  assert.deepEqual(optionsWithStored([racing], 'ver', everyone), [racing]);
+});
