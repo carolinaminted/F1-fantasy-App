@@ -4,6 +4,9 @@
  */
 export const OFFLINE_MESSAGE = "You're offline — your picks were NOT saved. Reconnect and tap Lock In again.";
 export const NOT_SAVED_MESSAGE = 'Your picks were NOT saved. Check your connection and tap Lock In again.';
+// The server gives one answer for a dead session and for a missing App Check token, with no reason
+// to tell them apart, so the message has to cover both.
+export const NOT_VERIFIED_MESSAGE = 'Your picks were NOT saved. Reload the page and sign in again. If it keeps happening, turn off any content blocker for this site.';
 
 const PRECONDITION_MESSAGES = new Map<string, string>([
   ['season_closed', 'Picks are closed until the new season opens.'],
@@ -29,7 +32,7 @@ export const submitPicksErrorMessage = (err: unknown, online: boolean): string =
   // crash, so the browser's own offline flag is the only way to tell the two apart.
   if (!online) return OFFLINE_MESSAGE;
   const code = codeOf(err);
-  if (code === 'unauthenticated') return 'Please sign in again.';
+  if (code === 'unauthenticated') return NOT_VERIFIED_MESSAGE;
   if (code === 'resource-exhausted') return 'Too many attempts — wait a few minutes.';
   if (code === 'failed-precondition') return PRECONDITION_MESSAGES.get(reasonOf(err)) ?? NOT_SAVED_MESSAGE;
   if (code === 'invalid-argument') {

@@ -7,7 +7,6 @@ const refusal = (code: string, reason?: string, message = code) =>
   ({ code: `functions/${code}`, message, details: reason ? { reason } : undefined });
 
 test('each server refusal maps to its member message', () => {
-  assert.equal(submitPicksErrorMessage(refusal('unauthenticated'), true), 'Please sign in again.');
   assert.equal(submitPicksErrorMessage(refusal('resource-exhausted', 'rate_limited'), true), 'Too many attempts — wait a few minutes.');
   assert.equal(submitPicksErrorMessage(refusal('failed-precondition', 'season_closed'), true), 'Picks are closed until the new season opens.');
   assert.equal(submitPicksErrorMessage(refusal('failed-precondition', 'not_scored'), true), "This race isn't open for picks.");
@@ -38,4 +37,13 @@ test('only a locked refusal flips the form to its locked view', () => {
   assert.equal(isLockedRefusal(refusal('failed-precondition', 'season_closed')), false);
   assert.equal(isLockedRefusal(refusal('invalid-argument', 'locked')), false);
   assert.equal(isLockedRefusal(new Error('locked')), false);
+});
+
+test('an unauthenticated refusal covers both of its causes: a dead session and a failed App Check', () => {
+  // The server answers unauthenticated for a missing App Check token as well as a missing sign-in,
+  // and the SDK passes no reason. Signing in again fixes only the first.
+  const message = submitPicksErrorMessage(refusal('unauthenticated'), true);
+  assert.match(message, /NOT saved/);
+  assert.match(message, /sign in again/);
+  assert.match(message, /content blocker/);
 });
