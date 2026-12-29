@@ -12,7 +12,7 @@ import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
 import { GlassButton, PageShell } from './ui/index.ts';
 import { alertTone } from './ui/tokens.ts';
 import { sendApiPasswordReset } from '../services/apiService.ts';
-import { sendCodeErrorMessage } from '../services/signupErrors.ts';
+import { sendCodeErrorMessage, mayAlreadyBeRegistered } from '../services/signupErrors.ts';
 
 const AuthScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -245,17 +245,25 @@ const AuthScreen: React.FC = () => {
           });
       } catch (error: any) {
           console.error(error);
-          setIsLoading(false);
+          if (!mayAlreadyBeRegistered(error)) setIsLoading(false);
           if (error.code === 'functions/already-exists') {
               resetFlows();
               setIsLogin(true);
               setError(error.message);
               return;
           }
-          if (error.code === 'functions/failed-precondition') {
-              setSignupStep('email');
-              setError(error.message);
-              return;
+          if (mayAlreadyBeRegistered(error)) {
+              // If these credentials sign in, the earlier attempt created the account.
+              try {
+                  await signInWithEmailAndPassword(auth, email, password);
+                  localStorage.setItem(SESSION_STORAGE_KEY, Date.now().toString());
+                  return;
+              } catch {
+                  setIsLoading(false);
+                  setSignupStep('email');
+                  setError(error.message);
+                  return;
+              }
           }
           setError(error.message || 'Failed to sign up. Please try again.');
           return;

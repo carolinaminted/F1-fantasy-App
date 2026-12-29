@@ -16,3 +16,13 @@ export const sendCodeErrorMessage = (err: unknown): string => {
   if (code === 'not-found' || code === 'functions/not-found') return INVITE_TIED_MESSAGE;
   return message || 'Failed to process request. Please check your connection.';
 };
+
+/**
+ * Whether a refused registration may follow one that went through. registerMember deletes the
+ * verification record when it commits, so a second tap after a reply that never arrived is
+ * refused as an expired verification although the account exists.
+ */
+export const mayAlreadyBeRegistered = (err: unknown): boolean => {
+  const code = (err as { code?: unknown } | null | undefined)?.code;
+  return code === 'failed-precondition' || code === 'functions/failed-precondition';
+};
