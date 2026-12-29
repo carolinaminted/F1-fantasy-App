@@ -337,6 +337,19 @@ export const clearReservation = async (code: string) => {
      });
 };
 
+/**
+ * Frees a code locked to the address that first asked for a verification code with it, so an
+ * invitee who mistyped their address can start again. It locks to the next address that asks.
+ */
+export const unlockInvitationCode = async (code: string) => {
+    const ref = doc(db, 'invitation_codes', code);
+    await updateDoc(ref, {
+        status: 'active',
+        reservedEmail: deleteField(),
+        reservedAt: deleteField()
+    });
+};
+
 export const getLeagueConfig = async (): Promise<LeagueConfig> => {
     const configRef = doc(db, 'app_state', 'league_config');
     const snapshot = await getDoc(configRef);

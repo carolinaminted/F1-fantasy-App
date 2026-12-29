@@ -12,6 +12,7 @@ import { EyeOffIcon } from './icons/EyeOffIcon.tsx';
 import { GlassButton, PageShell } from './ui/index.ts';
 import { alertTone } from './ui/tokens.ts';
 import { sendApiPasswordReset } from '../services/apiService.ts';
+import { sendCodeErrorMessage } from '../services/signupErrors.ts';
 
 const AuthScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -177,17 +178,7 @@ const AuthScreen: React.FC = () => {
 
     } catch (err: any) {
         console.error("Verification error:", err);
-        if (
-            err.code === 'resource-exhausted'
-            || err.code === 'functions/resource-exhausted'
-            || err.code === 'rate_limited'
-        ) {
-             setError("Too many requests. Please wait a moment before trying again.");
-        } else if (err.message) {
-             setError(err.message);
-        } else {
-             setError("Failed to process request. Please check your connection.");
-        }
+        setError(sendCodeErrorMessage(err));
     } finally {
         setIsLoading(false);
     }
@@ -402,6 +393,9 @@ const AuthScreen: React.FC = () => {
                           required
                           className="mt-1 block w-full glass-pill rounded-xl py-2 px-3 text-pure-white"
                         />
+                        <p className="mt-2 text-xs text-highlight-silver">
+                          Check it before you send: your invitation works with one email address only.
+                        </p>
                       </div>
                       <GlassButton
                         type="submit"

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { User, InvitationCode } from '../types.ts';
-import { getInvitationCodes, createInvitationCodes, deleteInvitationCode, reserveInvitationCode, clearReservation } from '../services/firestoreService.ts';
+import { getInvitationCodes, createInvitationCodes, deleteInvitationCode, reserveInvitationCode, clearReservation, unlockInvitationCode } from '../services/firestoreService.ts';
 import { TicketIcon } from './icons/TicketIcon.tsx';
 import { CopyIcon } from './icons/CopyIcon.tsx';
 import { TrashIcon } from './icons/TrashIcon.tsx';
@@ -132,6 +132,23 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
         } catch (error) {
             console.error(error);
             showToast("Failed to reserve code.", 'error');
+        } finally {
+            setIsReserving(false);
+        }
+    };
+
+    const handleUnlock = async () => {
+        if (!selectedCodeObj) return;
+
+        setIsReserving(true);
+        try {
+            await unlockInvitationCode(selectedCodeObj.code);
+            showToast("Code unlocked. It locks to the next address that asks for a verification code.", 'success');
+            setSelectedCodeObj(null);
+            await loadCodes();
+        } catch (error) {
+            console.error(error);
+            showToast("Failed to unlock code.", 'error');
         } finally {
             setIsReserving(false);
         }
@@ -373,6 +390,25 @@ const AdminInvitationPage: React.FC<AdminInvitationPageProps> = ({ setAdminSubPa
                                 Already used by{' '}
                                 <strong className="text-pure-white">{selectedCodeObj.usedByEmail}</strong>.
                             </p>
+                        )}
+
+                        {selectedCodeObj.status === 'reserved' && selectedCodeObj.reservedEmail && (
+                            <div className="mt-4 glass rounded-2xl p-3 text-center" style={alertTone('warning')}>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-tone-warning">
+                                    Locked to
+                                </p>
+                                <p className="break-all font-bold text-pure-white">{selectedCodeObj.reservedEmail}</p>
+                                <p className="mt-1 text-[11px] text-highlight-silver">
+                                    Only this address can finish signing up with it.
+                                </p>
+                                <button
+                                    onClick={handleUnlock}
+                                    disabled={isReserving}
+                                    className="mt-2 text-[11px] font-bold text-highlight-silver underline transition-colors hover:text-pure-white"
+                                >
+                                    Unlock it for another address
+                                </button>
+                            </div>
                         )}
 
                         {selectedCodeObj.reservedFor && !showReserveInput && (

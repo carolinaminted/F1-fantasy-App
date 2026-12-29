@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as subject from './signupErrors.ts';
+
+// Shaped like the SDK's FunctionsError: code is "functions/<code>".
+const refusal = (code: string, message = code) => ({ code: `functions/${code}`, message });
+
+test('an invitation the server refuses for this address says what the invitee can do about it', () => {
+  // sendAuthCode answers not-found with "Invalid or used invitation code." The code was accepted one
+  // step earlier, so here it means the invitation is locked to another address.
+  assert.equal(
+    subject.sendCodeErrorMessage(refusal('not-found', 'Invalid or used invitation code.')),
+    subject.INVITE_TIED_MESSAGE,
+  );
+  assert.match(subject.INVITE_TIED_MESSAGE, /league admin/);
+});
+
+test('a rate limit asks the invitee to wait', () => {
+  assert.equal(
+    subject.sendCodeErrorMessage(refusal('resource-exhausted')),
+    'Too many requests. Please wait a moment before trying again.',
+  );
+});
+
+test("any other refusal shows the server's message, and a silent failure points at the connection", () => {
+  assert.equal(subject.sendCodeErrorMessage(refusal('failed-precondition', 'Email service not configured.')), 'Email service not configured.');
+  assert.equal(subject.sendCodeErrorMessage({}), 'Failed to process request. Please check your connection.');
+});
