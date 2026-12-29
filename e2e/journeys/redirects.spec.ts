@@ -11,7 +11,8 @@ const title = (name: string): Marker => (page) => page.getByRole('heading', { le
 const SHOWS: Record<string, Marker> = {
   '/race?view=picks': tab('Picks'),
   '/race?view=weekend': tab('Weekend'),
-  '/race?view=results': tab('Results'),
+  // The race detail panel has its own Results tab, in the "Event details" list.
+  '/race?view=results': (page) => tab('Results')(page).and(page.locator(':not([role="tablist"][aria-label="Event details"] *)')),
   '/standings': title('LEAGUE STANDINGS'),
   '/standings?rules=1': (page) => page.getByRole('dialog', { name: 'Scoring Rules' }),
   '/league': title('LEAGUE'),

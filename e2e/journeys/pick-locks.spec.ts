@@ -45,16 +45,15 @@ test.describe('pick locks', () => {
     expect(await page.evaluate(() => (window as unknown as { e2eSamePage?: boolean }).e2eSamePage), 'no reload').toBe(true);
   });
 
-  test('J3: the admin can still edit the locked event', async ({ adminPage: page, requires }) => {
+  // Since C-1 there is no admin exception: submitPicks holds everyone's own picks to the lock.
+  test('J3: the lock holds the admin\'s own picks too', async ({ adminPage: page, requires }) => {
     test.setTimeout(120_000);
     await requires('maintenance-off', 'calendar-present', 'season-active', 'admin-is-admin');
     const { first, events, after } = await firstLock();
     await picksAt(page, after);
     await selectEvent(page, events, first);
-    // An admin's saved picks open on the confirmation screen, where Edit Picks stays enabled. The test never confirms.
-    await openPickForm(page);
-    await expect(page.getByRole('heading', LOCKED)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Event Locked', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^(Team|Driver|Select Driver)$|^Clear / }).first()).toBeEnabled();
+    await expect(page.getByRole('heading', LOCKED)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: /^(Lock In Picks|Lock In Partial Lineup|Edit Picks)$/ })).toHaveCount(0);
+    await expect(emptySlots(page)).toHaveCount(0);
   });
 });

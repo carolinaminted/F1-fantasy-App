@@ -39,7 +39,9 @@ export async function waitForMessage(opts: { to: string; subjectIncludes: string
     try {
       const lock = await c.getMailboxLock('INBOX');
       try {
-        const uids = (await c.search({ to: opts.to, since: opts.since }, { uid: true })) || [];
+        // IMAP SINCE compares whole days in the server's time zone; internalDate below does the exact check.
+        const dayBefore = new Date(opts.since.getTime() - 24 * 60 * 60 * 1000);
+        const uids = (await c.search({ to: opts.to, since: dayBefore }, { uid: true })) || [];
         for (const uid of [...uids].reverse()) {
           const msg = await c.fetchOne(String(uid), { envelope: true, source: true, internalDate: true }, { uid: true });
           if (!msg || !msg.envelope?.subject?.includes(opts.subjectIncludes)) continue;

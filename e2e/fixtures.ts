@@ -1,7 +1,7 @@
 import { test as base, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { authFile, guardContext, SESSION_PIN_KEY, SESSION_STORAGE_KEY, stampSession } from './lib/app.ts';
 import { loadStorageState } from './lib/storage-state.ts';
-import { dropBlockedWriteNoise } from './lib/capture-noise.ts';
+import { dropBlockedWriteNoise, dropRecaptchaNoise } from './lib/capture-noise.ts';
 import { RACE_RESULTS_SEED_NOTE, splitKnownIssues } from './lib/known-issues.ts';
 import { assertWriteAllowed } from './lib/run-mode.ts';
 import { unmetPreconditions, type Precondition } from './lib/preconditions.ts';
@@ -127,7 +127,7 @@ export const test = base.extend<Fixtures>({
     const known = splitKnownIssues(errors.map((text, i) => ({ text, pageId: errorPages[i] })), writeBodies);
     if (known.knownHit) testInfo.annotations.push({ type: 'known-app-issue', description: RACE_RESULTS_SEED_NOTE.replace('known-app-issue: ', '') });
     // Declared allowances are matched first, so the noise filter cannot swallow a line a test expects.
-    let unexpected = known.remaining.map((r) => r.text).filter((e) => {
+    let unexpected = dropRecaptchaNoise(known.remaining.map((r) => r.text)).filter((e) => {
       const hits = allowances.filter((a) => a.re.test(e));
       hits.forEach((a) => { a.used = true; });
       return hits.length === 0;

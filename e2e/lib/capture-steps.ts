@@ -17,11 +17,6 @@ export async function openLineupReview(page: Page): Promise<void> {
   await openReview(page);
 }
 
-export async function openAccountMenu(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Manage Account', exact: true }).click();
-}
-
 export async function openEditProfile(page: Page): Promise<void> {
-  await openAccountMenu(page);
-  await page.getByRole('button', { name: 'Edit Details', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
 }

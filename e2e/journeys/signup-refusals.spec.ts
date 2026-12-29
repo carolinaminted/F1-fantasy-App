@@ -10,7 +10,8 @@ import { lookupUserByEmail, patchDoc } from '../lib/staging-admin.ts';
 // also spends 1 of the 3 send_auth_code calls. Hence @rate-limited (E2E_RATE_LIMITED=1).
 const TAGS = { tag: ['@write', '@rate-limited'] };
 const LOAD_404 = /^console\.error: Failed to load resource: the server responded with a status of 404 \(\)$/;
-const LOAD_400 = /^console\.error: Failed to load resource: the server responded with a status of 400 \(\)$/;
+// One message and one status for every bad code, so an answer never says whether a code exists.
+const REFUSED = 'Invalid or used invitation code.';
 const LOGGED = /^console\.error: Invitation validation failed:/;
 
 async function enterInvite(page: Page, code: string): Promise<void> {
@@ -33,7 +34,7 @@ test.describe('sign-up refusals', () => {
     test.setTimeout(60_000);
     await requires('maintenance-off', 'calendar-present');
     await enterInvite(page, inviteCodeFor(newRunId())); // a code that was never minted
-    await expect(page.getByText('Invalid code', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(REFUSED, { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#signup-email')).toBeHidden();
     expectError(LOGGED);
     expectError(LOAD_404);
@@ -46,10 +47,10 @@ test.describe('sign-up refusals', () => {
     const code = await mintInvite(usedRun);
     await patchDoc(`invitation_codes/${code}`, { status: 'used' });
     await enterInvite(page, code);
-    await expect(page.getByText('Code used', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(REFUSED, { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#signup-email')).toBeHidden();
     expectError(LOGGED);
-    expectError(LOAD_400);
+    expectError(LOAD_404);
   });
 
   test('J15: a wrong email code is refused and no account is made', TAGS, async ({ anonPage: page, requires }) => {

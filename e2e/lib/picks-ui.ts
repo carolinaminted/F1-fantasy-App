@@ -8,7 +8,8 @@ export const emptySlots = (page: Page) => page.getByRole('button', { name: /^(Te
 // The pick form for the selected event. Saved picks open on a confirmation screen, so this clicks
 // Edit Picks; editing stays local until a confirm.
 export async function openPickForm(page: Page): Promise<void> {
-  const form = page.getByRole('heading', { level: 3, name: 'Class A Teams' });
+  // 'Class A Teams' is the heading before the redesign; compare.ts still opens older versions.
+  const form = page.getByRole('heading', { level: 3, name: /^Class A( Teams)?$/ });
   const edit = page.getByRole('button', { name: 'Edit Picks', exact: true });
   await expect(form.or(edit)).toBeVisible({ timeout: 30_000 });
   if (await edit.isVisible()) await edit.click();
@@ -56,7 +57,7 @@ export async function lineupNames(page: Page): Promise<string[]> {
   return labels.map((l) => l.slice('Clear '.length)).sort();
 }
 
-// One slot group ("Class B Team" and so on): the innermost element holding both its heading and a
+// One slot group ("Team" is Class B's; "Teams" is Class A's): the innermost element holding both its heading and a
 // button. The group's header row holds no button, so it is never the match.
 export const slotGroup = (page: Page, title: string): Locator =>
   page.locator('div')

@@ -4,6 +4,7 @@ import { AUTH_DIR } from './paths.ts';
 import { GuardError, isForbiddenRequestUrl, isForeignFirebaseAuthKey, isWriteRequest, redactKey, stagingWebApiKey } from './guards.ts';
 import { isFirestoreWriteBody } from './known-issues.ts';
 import { isWriteHandshakeOnly } from './write-channel.ts';
+import { useAppCheckToken } from './app-check.ts';
 
 // e2e deliberately imports no app code, so these two keys are re-declared here.
 // They mirror constants.ts (session activity) and contexts/ThemeContext.tsx (theme).
@@ -52,6 +53,7 @@ export async function guardContext(
   opts: { readOnly: boolean; blocked: string[]; writeBodies?: string[]; allowWriteHandshake?: boolean },
 ): Promise<void> {
   closeApiRequests(context);
+  await useAppCheckToken(context);
   const stagingKey = stagingWebApiKey();
   await context.route('**/*', (route) => {
     const req = route.request();

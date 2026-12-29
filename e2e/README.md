@@ -24,7 +24,8 @@ npm run e2e:provision           # dry run; then: npm run e2e:provision -- --appl
 `.env.e2e` (gitignored, mode 600) holds `E2E_MAIL_USER`, `E2E_MAIL_APP_PASSWORD`, then
 `E2E_ADMIN_*` / `E2E_MEMBER_*` written by provisioning. It may sit at the repo root. In a
 worktree it is found in the main checkout via git-common-dir. `E2E_ENV_FILE` overrides both.
-Google access impersonates `e2e-harness@formula-fantasy-staging` as `carolinaminted@gmail.com`.
+Staging refuses callables without App Check, so the harness sends its own debug token: `E2E_APPCHECK_TOKEN`, or on a
+Mac the Keychain item `LOL App Check e2e-harness` (account `staging`). Google access impersonates `e2e-harness@formula-fantasy-staging` as `carolinaminted@gmail.com`.
 
 ## Running
 
@@ -55,7 +56,7 @@ npm --prefix e2e run journeys:webkit               # @member journeys on WebKit 
 | `journeys/signup` (`@write`) | invite, email code, registration (`E2E_REAL_MAIL=1` reads the code from the bot inbox) |
 | `journeys/signup-refusals` (`@write`, `@rate-limited`) | J15: an unknown invite, a used invite and a wrong email code are each refused with a message, and no account is made |
 | `journeys/picks` (`@write`) | member makes picks, sees them on Profile and Home, edits them |
-| `journeys/pick-locks` | J1–J3 with the clock half a day either side of the first lock: a member sees the race locked, the lock passing mid-edit locks the form, the admin can still edit |
+| `journeys/pick-locks` | J1–J3 with the clock half a day either side of the first lock: a member sees the race locked, the lock passing mid-edit locks the form, the admin's own picks lock too |
 | `journeys/pick-saves` | J4 confirm while offline (message, draft kept); J5 a save the guard aborts ("Still waiting", Confirm stays disabled). Read-only |
 | `journeys/pick-persistence` (`@write`) | J6: a submitted lineup carries `submittedAt` and reads the same after a reload and in a second session |
 | `journeys/pick-limits` (`@write`) | J7: a Class B team whose 5 selections are spent elsewhere is disabled with "Limit reached" and cannot fill the slot |

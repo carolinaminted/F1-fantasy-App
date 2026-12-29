@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { openAccountMenu, openEditProfile, openLineupReview, openOptionSheet } from './lib/capture-steps.ts';
+import { openEditProfile, openLineupReview, openOptionSheet } from './lib/capture-steps.ts';
 
 export type Role = 'member' | 'admin' | 'anon';
 
@@ -59,7 +59,6 @@ export const SURFACES: Surface[] = [
   { id: 'league', path: '/league', role: 'member', entries: [LEAGUE] },
   { id: 'league-dues', path: '/league?dues=1', role: 'member', entries: [LEAGUE] },
   { id: 'profile', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'] },
-  { id: 'profile-account-menu', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'], steps: openAccountMenu, ready: (p) => p.getByRole('button', { name: 'Edit Details', exact: true }) },
   { id: 'profile-edit', path: '/profile', role: 'member', entries: ['components/ProfilePage.tsx'], steps: openEditProfile, ready: (p) => p.getByText('Display Name (Max 20)', { exact: true }) },
   { id: 'admin', path: '/admin', role: 'admin', entries: ['components/AdminPage.tsx'] },
   ...ADMIN_TOOLS.map((t): Surface => ({ id: `admin-${t}`, path: `/admin?tool=${t}`, role: 'admin', entries: [ADMIN_TOOL_ENTRY[t]] })),

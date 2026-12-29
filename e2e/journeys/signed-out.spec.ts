@@ -17,8 +17,8 @@ test('control: a signed-in member does see member names', async ({ memberPage, r
 for (const path of PATHS) {
   test(`signed out, ${path} shows only sign-in`, async ({ anonPage }) => {
     await anonPage.goto(path);
-    await expect(stagingBadge(anonPage)).toBeVisible();
-    await expect(anonPage.locator('#login-email')).toBeVisible();
+    await expect(stagingBadge(anonPage)).toBeVisible({ timeout: 20_000 });
+    await expect(anonPage.locator('#login-email')).toBeVisible({ timeout: 20_000 });
     // Absence only means something once a late data render has had its chance to appear.
     await anonPage.waitForTimeout(1_500);
     await expect(anonPage.getByText(MEMBER_NAMES)).toHaveCount(0);

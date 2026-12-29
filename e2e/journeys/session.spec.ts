@@ -1,8 +1,14 @@
 import { test, expect } from '../fixtures.ts';
 import type { Page } from '@playwright/test';
-import { SESSION_STORAGE_KEY, stagingBadge } from '../lib/app.ts';
+import { SESSION_STORAGE_KEY, signedInMarker, stagingBadge } from '../lib/app.ts';
 
 const signedIn = (page: Page) => expect(page.locator('#login-email')).toBeHidden({ timeout: 30_000 });
+// The guard checks once a second. Faking the clock before its timer has started can leave the timer stuck
+// (Playwright's clock, not the app: a plain Date offset showed the warning 12 times in 12, 2026-12-25).
+const guardRunning = async (page: Page) => {
+  await expect(signedInMarker(page, 'member')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(2_000);
+};
 const signedOut = (page: Page) => expect(page.locator('#login-email')).toBeVisible({ timeout: 20_000 });
 
 async function logOut(page: Page): Promise<void> {
@@ -33,6 +39,7 @@ test.describe('idle session', () => {
     await requires('maintenance-off', 'calendar-present');
     await page.goto('/');
     await signedIn(page);
+    await guardRunning(page);
     // Timers keep running under setFixedTime; the guard compares Date.now() with the last activity every second.
     const warnedAt = Date.now() + 11 * 60_000;
     await page.clock.setFixedTime(warnedAt);
@@ -52,6 +59,7 @@ test.describe('idle session', () => {
     await requires('maintenance-off', 'calendar-present');
     await page.goto('/');
     await signedIn(page);
+    await guardRunning(page);
     await page.clock.setFixedTime(Date.now() + 16 * 60_000);
     await expect(page.getByRole('alert').filter({ hasText: 'Your session has expired. Please log in again.' })).toBeVisible({ timeout: 10_000 });
     await signedOut(page);

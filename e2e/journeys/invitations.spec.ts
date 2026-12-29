@@ -29,7 +29,7 @@ test.describe('invitations', () => {
     await page.goto('/admin?tool=invitations');
     await expect(page.getByRole('heading', { level: 1, name: 'INVITE CODES', exact: true })).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: /created successfully\./ })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /created successfully\./ })).toBeVisible({ timeout: 30_000 }); // a callable, so a cold start
     await expect.poll(async () => {
       const fresh = (await codesByE2eAdmin()).filter((id) => !known.has(id));
       code = fresh.length === 1 ? fresh[0] : '';
@@ -40,7 +40,7 @@ test.describe('invitations', () => {
     await page.getByRole('row').filter({ hasText: code }).click();
     await page.getByRole('dialog').filter({ hasText: 'Invitation code' }).getByRole('button', { name: 'Delete this code', exact: true }).click();
     await page.getByRole('dialog').filter({ hasText: 'is removed for good' }).getByRole('button', { name: 'Delete code', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: `Code ${code} deleted permanently.` })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: `Code ${code} deleted permanently.` })).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => getDoc(`invitation_codes/${code}`), { message: 'the code is gone' }).toBeNull();
     // Known app bug: the delete confirm stays open afterwards (AdminInvitationPage executeDelete). Not asserted.
   });

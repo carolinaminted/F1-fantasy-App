@@ -5,11 +5,13 @@ const SAVED = { level: 2, name: 'Picks Locked In' } as const;
 
 // Both tests are read-only: the request guard aborts the app's write, so neither can save.
 test.describe('pick saves', () => {
-  test('J4: confirming while offline says so and keeps the draft', { tag: '@member' }, async ({ memberPage: page, requires, expectError }) => {
+  test('J4: confirming while offline says so and keeps the draft', { tag: '@member' }, async ({ memberPage: page, requires, expectError, allowances }) => {
     test.setTimeout(90_000);
     await requires('maintenance-off', 'calendar-present', 'season-active', 'member-is-not-admin');
     // Going offline kills the open Firestore listen stream and the SDK's connectivity probe; Chromium logs each.
     expectError(/^console\.error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED$/);
+    // Optional: the SDK's other connectivity probe is a Google image, which our img-src blocks ([SEC-07]).
+    allowances.push({ re: /^console\.error: Loading the image 'https:\/\/www\.google\.com\/images\/cleardot\.gif\?/, used: true });
     await page.goto('/race?view=picks');
     await openPickForm(page);
     await fillEmptySlots(page);
@@ -28,9 +30,10 @@ test.describe('pick saves', () => {
 
   // Since C-1 a save is the submitPicks callable, not a queued Firestore write, so a request that
   // never reaches the server fails at once with "NOT saved" instead of waiting.
-  test('J5: a save the server never receives says it was not saved, keeps the draft and was sent once', { tag: '@member' }, async ({ memberPage: page, requires, blocked }) => {
+  test('J5: a save the server never receives says it was not saved, keeps the draft and was sent once', { tag: '@member' }, async ({ memberPage: page, requires, blocked, expectError }) => {
     test.setTimeout(90_000);
     await requires('maintenance-off', 'calendar-present', 'season-active', 'member-is-not-admin');
+    expectError(/^console\.error: Failed to submit picks: FirebaseError: internal$/);
     await page.goto('/race?view=picks');
     await openPickForm(page);
     await fillEmptySlots(page);

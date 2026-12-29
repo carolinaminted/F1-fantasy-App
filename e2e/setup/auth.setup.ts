@@ -47,6 +47,7 @@ async function tryReuse(
 
 for (const role of ['admin', 'member'] as const) {
   setup(`sign in as ${role}`, async ({ page, browser, baseURL }, testInfo) => {
+    setup.setTimeout(90_000); // a failed reuse check and then a fresh sign-in, on a slow connection
     const blocked: string[] = [];
     const noForbidden = () => expect(blocked.filter((b) => b.startsWith('FORBIDDEN')), 'requests to production were attempted').toEqual([]);
 

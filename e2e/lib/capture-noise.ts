@@ -5,6 +5,13 @@ export const ABORTED_REQUEST_LOG = /^console\.error: Failed to load resource: ne
 // request that caused it, recorded in the worklog.
 export const BLOCKED_WRITE_NOISE: RegExp[] = [ABORTED_REQUEST_LOG];
 
+// Logged by the reCAPTCHA frame App Check loads ([SEC-06]), not by the app. Google sends both; neither blocks anything.
+export const RECAPTCHA_NOISE: RegExp[] = [
+  /^console\.error: requestStorageAccess: Permission denied\.$/,
+  /^console\.error: Framing 'https:\/\/www\.google\.com\/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'"\./,
+];
+export const dropRecaptchaNoise = (errors: string[]): string[] => errors.filter((e) => !RECAPTCHA_NOISE.some((re) => re.test(e)));
+
 // Blocked entries are reported; their query strings carry session ids, so they are dropped.
 export const stripQuery = (entry: string): string => entry.replace(/\?.*$/, '');
 

@@ -15,13 +15,12 @@ test.describe('profile', () => {
     await restoring([`users/${uid}`, `public_users/${uid}`]);
     const newName = `E2E M ${newRunId().slice(0, 6)}`; // display names are at most 20 characters
     await page.goto('/profile');
-    await page.getByRole('button', { name: 'Manage Account', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit Details', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const display = fieldByText(page, 'Display Name (Max 20)');
     await expect(display).toHaveCount(1);
     await display.fill(newName);
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 2, name: newName, exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('definition').filter({ hasText: newName })).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => (await getDoc(`users/${uid}`))?.displayName).toBe(newName);
     await expect.poll(async () => (await getDoc(`public_users/${uid}`))?.displayName, { message: 'the public name follows' }).toBe(newName);
   });

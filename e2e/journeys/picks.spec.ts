@@ -2,6 +2,7 @@ import { test, expect } from '../fixtures.ts';
 import { MEMBER_EMAIL } from '../lib/identities.ts';
 import { uidOf } from '../lib/staging-admin.ts';
 import { escapeRe, fillEmptySlots, lockIn, openPickForm } from '../lib/picks-ui.ts';
+import { canonical } from '../lib/snapshot.ts';
 import { submittedPicks as submitted, withoutTime } from '../lib/picks-store.ts';
 
 test.describe('picks', () => {
@@ -25,14 +26,14 @@ test.describe('picks', () => {
     let eventId = '';
     await expect.poll(async () => {
       const now = await submitted(uid);
-      eventId = Object.keys(now).find((id) => !before[id] || JSON.stringify(before[id]) !== JSON.stringify(now[id])) ?? '';
+      eventId = Object.keys(now).find((id) => !before[id] || canonical(before[id]) !== canonical(now[id])) ?? '';
       return eventId;
     }, { timeout: 20_000, message: 'a submitted lineup with submittedAt reaches userPicks' }).not.toBe('');
     const first = (await submitted(uid))[eventId];
     expect((first.aDrivers as unknown[]).filter(Boolean)).toHaveLength(3);
 
     // Seen afterwards: Profile history and Home's chip (League and Standings do not show a member's own picks).
-    await page.goto('/profile');
+    await page.goto('/profile?tab=history');
     const row = page.getByRole('button', { name: new RegExp(`R\\d+: ${escapeRe(eventName)}`) });
     await row.click();
     await expect(page.getByText(/^Submitted /).first()).toBeVisible();
